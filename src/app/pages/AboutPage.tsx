@@ -21,7 +21,7 @@ function LicenceList({ uses }: { uses: readonly LicenceUse[] }) {
   return (
     <ul>
       {uses.map((use) => (
-        <li key={`${use.licence.name}|${use.licence.holder}`}>
+        <li key={use.key}>
           <strong>{use.licence.name}</strong>, {use.licence.holder} ({use.files}{' '}
           {use.files === 1 ? 'file' : 'files'}
           {use.sample ? ', sample material' : ''})

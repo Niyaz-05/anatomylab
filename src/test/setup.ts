@@ -1,9 +1,32 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, beforeEach } from 'vitest';
+
+/**
+ * React reports its warnings (two children with the same key, a state update
+ * outside `act`, an unknown property) through `console.error`, and only in
+ * development builds. The end-to-end tests run the production bundle and never
+ * see them, so the component tests have to: a test fails when anything is
+ * written to `console.error`. A test that expects an error replaces
+ * `console.error` with its own spy, which says so in the test.
+ */
+const unexpectedErrors: string[] = [];
+const reportError = console.error.bind(console);
+
+beforeEach(() => {
+  unexpectedErrors.length = 0;
+  console.error = (...args: unknown[]): void => {
+    unexpectedErrors.push(args.map((arg) => String(arg)).join(' '));
+    reportError(...args);
+  };
+});
 
 afterEach(() => {
   cleanup();
+  console.error = reportError;
+  if (unexpectedErrors.length > 0) {
+    throw new Error(`console.error was called during this test:\n${unexpectedErrors.join('\n')}`);
+  }
 });
 
 // jsdom does not implement these; components only need them to exist.

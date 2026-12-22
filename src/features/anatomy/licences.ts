@@ -22,6 +22,11 @@ const licensedFileSchema = z.looseObject({
 });
 
 export interface LicenceUse {
+  /**
+   * Identifies the licence record. Two records with the same name and holder
+   * are different records when, for example, their attribution differs.
+   */
+  readonly key: string;
   readonly licence: Licence;
   /** Number of files that carry this licence. */
   readonly files: number;
@@ -32,7 +37,7 @@ export interface LicenceUse {
 function collect(
   records: readonly { licence: Licence; sample?: boolean | undefined }[],
 ): LicenceUse[] {
-  const uses = new Map<string, { licence: Licence; files: number; sample: boolean }>();
+  const uses = new Map<string, { key: string; licence: Licence; files: number; sample: boolean }>();
   for (const record of records) {
     const key = JSON.stringify(record.licence);
     const use = uses.get(key);
@@ -40,7 +45,7 @@ function collect(
       use.files += 1;
       use.sample &&= record.sample === true;
     } else {
-      uses.set(key, { licence: record.licence, files: 1, sample: record.sample === true });
+      uses.set(key, { key, licence: record.licence, files: 1, sample: record.sample === true });
     }
   }
   return [...uses.values()];
