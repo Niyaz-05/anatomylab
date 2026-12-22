@@ -1,0 +1,101 @@
+# Working rules for this repository
+
+AnatomyLab is an independent, browser-based 3D anatomy application. It is built in phases
+from a brief and a research folder. Read this file first in every session.
+
+## Hard rules
+
+1. **Work only inside this folder** (`D:\ANATOMY Complete`).
+2. **`D:\ANATOMY WORK\CompleteAnatomy_Research` is read-only.** Never modify, move or delete
+   anything there. New observations go into `docs/RESEARCH_ADDENDUM.md`.
+3. **The reference product:** do not install it and do not inspect its files, cache, memory
+   or network traffic. The owner has allowed looking at it through its normal interface
+   when it is already open, to check behaviour. In such a session never open its Store,
+   Settings or account, and never save anything into the account.
+4. **Nothing of the reference is copied:** no models or textures (not traced, not rebuilt
+   from screenshots), no description text (not transcribed), no logo, name, icons,
+   illustrations or exact colours. Behaviour, workflow and layout structure may be followed.
+5. **The names of the reference, its maker and its publisher never appear** in the
+   interface, in metadata or in code identifiers. Research notes may cite them.
+   The product name comes from `src/app/config.ts` only.
+6. **Mirror the reference's behaviour; do not redesign it.** When the brief, the research
+   and your own preference disagree, check the research (or the reference, see rule 3)
+   and follow what it does. The owner overruled two "improvements" this way (D-11, D-12).
+7. **Do not invent unobserved behaviour.** Where the research is silent, propose a design,
+   label it "our design (not observed)" in code comments and in `docs/DECISIONS.md`, and
+   ask before building it if it changes how the app is used.
+8. **One phase at a time.** Finish, verify, write `docs/PHASE_N_REPORT.md`, then stop and
+   wait for the owner's "go". Ask when a decision is the owner's to make.
+9. **Report honestly.** Say what is not finished and what is not verified.
+10. **No telemetry.** No third-party requests of any kind.
+
+## Before a phase is called done
+
+```powershell
+pnpm verify
+```
+
+```powershell
+pnpm build
+```
+
+```powershell
+pnpm e2e
+```
+
+Then: add Playwright tests for the new workflows, take screenshots of the running app at
+1102 x 866 and compare them with the screenshots and INT entries the phase refers to,
+update `docs/TRACEABILITY.md` and `docs/DECISIONS.md`, and write the phase report (what was
+built; each DR / F / INT ID as done, partial or deferred; known issues; what to check by
+hand). Commit after each verified step.
+
+## Architecture in one minute
+
+- `app → features → stores → domain`; `viewer` knows mesh IDs only; `design-system` knows
+  nothing about the product; `platform` is independent. ESLint enforces this (D-07).
+- The hierarchy is the backbone. Node IDs (`bone.femur.left`) are also mesh names and
+  content keys. It is generated: edit `content-src/`, then run `pnpm content:build`.
+- Content decides which tabs appear (`src/domain/content/tabs.ts`). Never hard-code a
+  feature per bone.
+- Every change of selection, camera or visibility goes through `actions`
+  (`src/stores/actions.ts`) so that it can be undone.
+- A missing mesh must never crash the app: placeholder plus a console warning.
+- Component files export components only; put constants and helpers in a `.ts` file.
+
+## Conventions that the linter insists on
+
+- Callback props are written as property types (`onClose: () => void`), not as methods.
+- Store methods are passed on inside arrow functions, never as bare references.
+- No `Date.now()` or other impure calls during render.
+- `console.log` is not allowed in `src/`; `warn`, `error` and `info` are.
+- Comments explain why, in plain English. Cite research IDs (DR-nn, F-nn, INT-nnn) and
+  check that the entry says what the comment claims.
+
+## Tests
+
+- Unit tests that only need logic: `*.test.ts` (run in Node). Tests that need the DOM:
+  `*.test.tsx`, or a `.test.ts` file that starts with `// @vitest-environment jsdom`.
+- Tests that read files from disk live in `scripts/` or `content-src/`.
+- End-to-end tests run against the production bundle built in mode `e2e`, which exposes
+  `window.__ANATOMY_TEST__` (find a structure on screen, read the camera). Helpers are in
+  `e2e/support.ts`. Every test fails on a console error.
+- The 3D view cannot render in jsdom; component tests replace it with a stand-in.
+
+## This machine
+
+- Windows 11, 2 cores, 6 GB RAM, integrated graphics. Run heavy jobs (build, end-to-end
+  tests, the test browser) one after another, never in parallel, and do not claim frame
+  rates measured here as proof of the performance targets.
+- Use Git Bash syntax for `pnpm` scripts. Scripts set environment variables through pnpm's
+  shell emulator (`shellEmulator: true`), so they also run from PowerShell.
+- The test browser is inside the project (`PLAYWRIGHT_BROWSERS_PATH=0`); install it with
+  `pnpm e2e:install`.
+
+## Roadmap
+
+Phase 0 foundation · 1 viewer and camera · 2 tree, search, selection sheet ·
+3 visibility and system layers · 4 isolate, parts, landmarks, surfaces, sutures,
+craniometrics, slices · 5 tools (ask before Fracture, Growth, Spurs, Pain) · 6 models
+picker, media, pronunciation, global search, library, save screen, hub · 7 quizzes
+(propose the question screens first) · 8 muscular system · 9+ one further system per
+phase (before each: list what will be built, say what is unverified, ask for recordings).

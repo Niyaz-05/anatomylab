@@ -1,0 +1,24 @@
+{
+  "measuredOn": "2026-12-22",
+  "browser": "chromium 161.0.8219.4 (headless)",
+  "project": "software",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "viewport": "1102 x 866",
+  "model": "placeholder skeleton",
+  "drawCallsPerFrame": 695,
+  "trianglesPerFrame": 111387,
+  "firstFrameMs": [
+    2923,
+    4043,
+    3418
+  ],
+  "firstFrameMedianMs": 3418,
+  "orbit": {
+    "seconds": 5.26,
+    "framesDrawn": 18,
+    "animationTicks": 18,
+    "longestGapMs": 317,
+    "framesPerSecond": 3.4,
+    "animationTicksPerSecond": 3.4
+  }
+}

@@ -1,0 +1,90 @@
+# AnatomyLab
+
+An independent, browser-based 3D human anatomy application for study and teaching.
+
+AnatomyLab has its own name, visual identity and code. Its 3D models and anatomy text are
+supplied separately under their own licences. Until they arrive, the app draws a
+**schematic placeholder skeleton** that it generates itself, and ships **sample text**
+marked as such. Neither is anatomically authoritative.
+
+**Status:** Phase 0 (foundation) is built. See `docs/PHASE_0_REPORT.md`.
+
+## Run it
+
+Requirements: Node.js 22.12 or newer and pnpm 12.
+
+```powershell
+pnpm install
+```
+
+```powershell
+pnpm dev
+```
+
+Then open <http://localhost:5173>.
+
+## Commands
+
+| Command              | What it does                                                                   |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `pnpm dev`           | Development server on port 5173                                                |
+| `pnpm build`         | Type-check, then build the production bundle into `dist/`                      |
+| `pnpm preview`       | Serve the production bundle on port 4173 (with the service worker)             |
+| `pnpm lint`          | ESLint, including the architecture boundaries; warnings fail                   |
+| `pnpm typecheck`     | TypeScript in strict mode over app, scripts and end-to-end tests               |
+| `pnpm test`          | Unit and component tests (Vitest)                                              |
+| `pnpm e2e:install`   | One-time download of the test browser into the project                         |
+| `pnpm e2e`           | End-to-end tests (Playwright) against the production bundle                    |
+| `pnpm screenshots`   | Take the pictures for a phase report into `docs/screenshots/`                  |
+| `pnpm measure`       | Measure start-up time and frame rate on this machine into `docs/measurements/` |
+| `pnpm content:build` | Regenerate the hierarchy and the content index from `content-src/`             |
+| `pnpm content:check` | Validate every content file, cross-reference and media file                    |
+| `pnpm assets:check`  | Validate delivered 3D models against `docs/ASSET_SPEC.md`                      |
+| `pnpm icons:build`   | Re-render the app icons from `public/favicon.svg`                              |
+| `pnpm verify`        | lint, typecheck, content check, assets check and unit tests in one go          |
+
+## Where things are
+
+```text
+content-src/        Generator for the anatomy hierarchy (TypeScript)
+content/            Generated hierarchy plus authored content (JSON, checked by schema)
+docs/               Specifications, decisions, traceability, phase reports
+e2e/                End-to-end tests
+public/             Static files: icons, the model manifest, sample media
+scripts/            Content and asset checks, icon rendering, build plug-ins
+src/
+  app/              Shell, routing, pages, global shortcuts
+  features/         One folder per feature: viewport, selection, tree, system bar, ...
+  stores/           State and undoable actions (Zustand)
+  domain/           Hierarchy, content and asset schemas; pure TypeScript
+  viewer/           The 3D view; knows mesh IDs only
+  design-system/    Tokens and components; no product knowledge
+  platform/         Storage adapters and the service worker registration
+```
+
+Imports may only go "downwards" (`app → features → stores → domain`); ESLint enforces it.
+
+## Documents
+
+| File                        | Contents                                                              |
+| --------------------------- | --------------------------------------------------------------------- |
+| `docs/PHASE_0_REPORT.md`    | What was built, what is verified, known issues, questions for you     |
+| `docs/DECISIONS.md`         | Architecture and design decisions, each with its reason               |
+| `docs/TRACEABILITY.md`      | Each research ID (DR / F / INT) and the files and tests that cover it |
+| `docs/ASSET_SPEC.md`        | The contract for the 3D models you supply                             |
+| `docs/CONTENT_SPEC.md`      | The contract for anatomy text, media, related models and quizzes      |
+| `docs/RESEARCH_ADDENDUM.md` | Observations made after the research folder was closed                |
+
+## Supplying models and content
+
+1. Export models as described in `docs/ASSET_SPEC.md`, copy them to `public/assets/`, list
+   them in `public/assets/manifest.json`, and run `pnpm assets:check`.
+2. Write content files as described in `docs/CONTENT_SPEC.md` and run `pnpm content:check`.
+
+Every model bundle and content file must name its licence and owner. The Help & About
+page lists them.
+
+## Privacy
+
+The app collects no usage data and makes no third-party requests. Settings are stored in
+the browser only.
