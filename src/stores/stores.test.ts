@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryStorageAdapter } from '@/platform/storage';
-import { actions, resetModelState } from './actions';
+import { actions, resetModelState, setCameraGestureFlusher } from './actions';
 import { type CameraPose, DEFAULT_CAMERA_POSE, posesEqual, useCameraStore } from './camera';
 import { composeCommands, HISTORY_LIMIT, useHistoryStore } from './history';
 import { DEFAULT_PREFERENCES, usePreferencesStore } from './preferences';
@@ -136,6 +136,23 @@ describe('Home', () => {
     actions.undo();
     expect(posesEqual(useCameraStore.getState().pose, zoomed)).toBe(true);
     expect(selected()).toEqual(['bone.frontal-bone']);
+  });
+
+  it('first records a camera gesture that has only just ended', () => {
+    // The view reports a gesture a moment after it ends. Home arrives within that moment.
+    let pending: CameraPose | null = zoomed;
+    setCameraGestureFlusher(() => {
+      const pose = pending;
+      pending = null;
+      if (pose) actions.commitCameraGesture(pose);
+    });
+    actions.home();
+    setCameraGestureFlusher(null);
+    expect(history().past.map((command) => command.label)).toEqual(['Move view', 'Home']);
+    actions.undo();
+    expect(posesEqual(useCameraStore.getState().pose, zoomed)).toBe(true);
+    actions.undo();
+    expect(useCameraStore.getState().isDefault).toBe(true);
   });
 
   it('leaves hidden structures and systems alone (INT-106)', () => {

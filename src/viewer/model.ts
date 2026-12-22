@@ -1,5 +1,6 @@
 import {
   type BufferGeometry,
+  type Camera,
   Color,
   DoubleSide,
   Group,
@@ -7,6 +8,8 @@ import {
   Mesh,
   MeshStandardMaterial,
   type Object3D,
+  Raycaster,
+  Vector2,
 } from 'three';
 import type {
   LoadedGeometries,
@@ -77,6 +80,8 @@ export class Model {
   private readonly meshes = new Map<string, Mesh>();
   private readonly roles = new Map<string, MeshRole>();
   private readonly materials: MaterialSet;
+  private readonly raycaster = new Raycaster();
+  private readonly pointer = new Vector2();
 
   constructor(
     descriptors: readonly MeshDescriptor[],
@@ -114,6 +119,18 @@ export class Model {
   meshIdOf(object: Object3D): string | undefined {
     const meshId: unknown = object.userData.meshId;
     return typeof meshId === 'string' && this.meshes.has(meshId) ? meshId : undefined;
+  }
+
+  /**
+   * The front-most mesh under a point of the view, if any. `x` and `y` are in
+   * normalised device coordinates: -1 to 1, with +y up. Hidden meshes are
+   * never picked; faded ones are.
+   */
+  pick(camera: Camera, x: number, y: number): string | undefined {
+    camera.updateMatrixWorld();
+    this.raycaster.setFromCamera(this.pointer.set(x, y), camera);
+    const [first] = this.raycaster.intersectObject(this.group, true);
+    return first ? this.meshIdOf(first.object) : undefined;
   }
 
   /** Shows the given display states and selection. Meshes without an entry are visible. */

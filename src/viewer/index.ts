@@ -8,6 +8,7 @@ export type {
   MeshDisplayState,
   MeshRole,
   ViewerDebugApi,
+  ViewerHandle,
   ViewerTheme,
   ViewPose,
 } from './types';

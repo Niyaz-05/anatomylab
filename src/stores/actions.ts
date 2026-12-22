@@ -11,12 +11,24 @@ import {
 /**
  * Undoable user actions. Components call these instead of the low-level store
  * setters, so every change of selection, camera or visibility lands in the
- * history (DR-29) and Undo / Redo treat them all alike (INT-107).
+ * history (DR-25) and Undo / Redo treat them all alike (F-32, INT-107).
  */
 
 const execute = (command: Command): void => {
   useHistoryStore.getState().execute(command);
 };
+
+/**
+ * The 3D view reports a camera gesture a moment after the view has come to
+ * rest. An action that arrives within that moment must get the report first:
+ * otherwise it would start from the pose before the gesture, and the gesture
+ * would be missing from the history. The view registers how to ask for it.
+ */
+let flushCameraGesture: () => void = () => undefined;
+
+export function setCameraGestureFlusher(flush: (() => void) | null): void {
+  flushCameraGesture = flush ?? (() => undefined);
+}
 
 function selectionCommand(label: string, next: readonly string[]): Command {
   const before = useSelectionStore.getState().selectedIds;
@@ -66,17 +78,19 @@ function overridesCommand(
 export const actions = {
   /** Selects one node. Selecting what is already selected records nothing. */
   select(nodeId: string, name: string): void {
+    flushCameraGesture();
     const current = useSelectionStore.getState().selectedIds;
     if (current.length === 1 && current[0] === nodeId) return;
     execute(selectionCommand(`Select ${name}`, [nodeId]));
   },
 
   clearSelection(): void {
+    flushCameraGesture();
     if (useSelectionStore.getState().selectedIds.length === 0) return;
     execute(selectionCommand('Deselect', []));
   },
 
-  /** Records a camera move after the gesture that made it has ended (DR-18). */
+  /** Records a camera move once the gesture that made it has ended: one gesture, one undo step. */
   commitCameraGesture(pose: CameraPose): void {
     if (posesEqual(pose, useCameraStore.getState().pose)) return;
     execute(cameraCommand('Move view', pose, true));
@@ -88,6 +102,7 @@ export const actions = {
    * hidden or faded structures are left as they are (INT-106).
    */
   home(): void {
+    flushCameraGesture();
     const steps: Command[] = [];
     if (!useCameraStore.getState().isDefault) {
       steps.push(cameraCommand('Reset view', DEFAULT_CAMERA_POSE, false));
@@ -100,6 +115,7 @@ export const actions = {
 
   /** Hides, fades or shows the given structures. */
   setVisibility(nodeIds: readonly string[], state: EffectiveVisibility, name: string): void {
+    flushCameraGesture();
     if (nodeIds.length === 0) return;
     const verb = state === 'hidden' ? 'Hide' : state === 'faded' ? 'Fade' : 'Show';
     execute(overridesCommand(`${verb} ${name}`, nodeIds, state));
@@ -107,6 +123,7 @@ export const actions = {
 
   /** "Show Hidden": removes every override of the given structures. */
   clearOverrides(nodeIds: readonly string[]): void {
+    flushCameraGesture();
     const overrides = useVisibilityStore.getState().overrides;
     const affected = nodeIds.filter((id): boolean => overrides[id] !== undefined);
     if (affected.length === 0) return;
@@ -114,6 +131,7 @@ export const actions = {
   },
 
   setSystemEnabled(systemId: string, enabled: boolean, name: string): void {
+    flushCameraGesture();
     const before = useVisibilityStore.getState().systems;
     const current = before[systemId] ?? { enabled: false, depth: 0 };
     if (current.enabled === enabled) return;
@@ -130,10 +148,12 @@ export const actions = {
   },
 
   undo(): void {
+    flushCameraGesture();
     useHistoryStore.getState().undo();
   },
 
   redo(): void {
+    flushCameraGesture();
     useHistoryStore.getState().redo();
   },
 };

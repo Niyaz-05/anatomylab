@@ -59,10 +59,18 @@ export interface ViewerTheme {
   readonly fadedOpacity: number;
 }
 
+/** What the application can ask of a running view. */
+export interface ViewerHandle {
+  /** Reports a camera gesture that has ended but has not been reported yet. */
+  flushGesture(): void;
+}
+
 /** Hooks for automated tests and debugging. Not used by the app itself. */
 export interface ViewerDebugApi {
   /** A point inside the canvas (CSS pixels from its top-left corner) where the mesh is the front-most thing. */
   pointOn(meshId: string): { x: number; y: number } | null;
   pose(): ViewPose;
   frameCount(): number;
+  /** What the last drawn frame cost; used to measure against the performance budget. */
+  renderStats(): { drawCalls: number; triangles: number };
 }

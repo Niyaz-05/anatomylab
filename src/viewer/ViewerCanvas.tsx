@@ -1,9 +1,15 @@
-import { Canvas, type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
-import { type Camera, DirectionalLight, Raycaster, Vector2, Vector3 } from 'three';
-import { CameraController } from './cameraController';
+import { type Camera, DirectionalLight, Vector3 } from 'three';
+import { CameraController, type ClickPoint } from './cameraController';
 import type { Model } from './model';
-import type { MeshDisplayState, ViewerDebugApi, ViewerTheme, ViewPose } from './types';
+import type {
+  MeshDisplayState,
+  ViewerDebugApi,
+  ViewerHandle,
+  ViewerTheme,
+  ViewPose,
+} from './types';
 
 export interface ViewerCanvasProps {
   model: Model;
@@ -28,12 +34,14 @@ export interface ViewerCanvasProps {
   onMiss: () => void;
   /** The user finished moving the view. */
   onGestureEnd: (pose: ViewPose) => void;
+  /** Called with a handle when the view is ready, and with null when it goes away. */
+  onReady?: ((handle: ViewerHandle | null) => void) | undefined;
   onDebugApi?: ((api: ViewerDebugApi | null) => void) | undefined;
 }
 
 /** The WebGL view of the model. It renders only when something has changed. */
 export function ViewerCanvas(props: ViewerCanvasProps) {
-  const { theme, pose, fieldOfView, maxPixelRatio, onMiss, label } = props;
+  const { theme, pose, fieldOfView, maxPixelRatio, label } = props;
   return (
     <Canvas
       frameloop="demand"
@@ -42,9 +50,6 @@ export function ViewerCanvas(props: ViewerCanvasProps) {
       camera={{ fov: fieldOfView, near: 0.02, far: 60, position: [...pose.position] }}
       role="img"
       aria-label={label}
-      onPointerMissed={(event) => {
-        if (event.button === 0) onMiss();
-      }}
     >
       <color attach="background" args={[theme.background]} />
       <hemisphereLight args={['#ffffff', '#4b5261', 1.15]} />
@@ -81,40 +86,65 @@ function Scene({
   moveRequest,
   reducedMotion,
   onPick,
+  onMiss,
   onGestureEnd,
+  onReady,
   onDebugApi,
 }: ViewerCanvasProps) {
   const camera = useThree((state) => state.camera);
-  const element = useThree((state) => state.gl.domElement);
+  const renderer = useThree((state) => state.gl);
+  const element = renderer.domElement;
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const controller = useRef<CameraController | null>(null);
-  const latest = useRef({ pose, moveRequest, reducedMotion, onGestureEnd, camera, size });
   const frames = useRef(0);
+  // What the long-lived callbacks below must see: always the values of the last render.
+  const current = { model, pose, moveRequest, reducedMotion, onPick, onMiss, onGestureEnd, camera };
+  const latest = useRef(current);
 
   // Keeps the controller in step with the props. Declared before the effect
   // that creates the controller, so on the first run there is nothing to do.
   useEffect(() => {
     const previous = latest.current;
-    latest.current = { pose, moveRequest, reducedMotion, onGestureEnd, camera, size };
-    const current = controller.current;
-    if (!current) return;
-    current.onGestureEnd = onGestureEnd;
-    current.setDamping(!reducedMotion);
-    if (moveRequest !== previous.moveRequest) current.moveTo(pose);
-  }, [pose, moveRequest, reducedMotion, onGestureEnd, camera, size]);
+    latest.current = current;
+    const active = controller.current;
+    if (!active) return;
+    active.setDamping(!current.reducedMotion);
+    if (current.moveRequest !== previous.moveRequest) active.moveTo(current.pose);
+  });
 
   useEffect(() => {
     const start = latest.current;
     const created = new CameraController(camera, element, invalidate, start.pose);
-    created.onGestureEnd = start.onGestureEnd;
+    created.onGestureEnd = (endPose) => {
+      latest.current.onGestureEnd(endPose);
+    };
+    // A click picks the front-most structure under the pointer, or reports a miss.
+    created.onClick = (point: ClickPoint) => {
+      const { model: shown, camera: view, onPick: pick, onMiss: miss } = latest.current;
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) return;
+      const meshId = shown.pick(
+        view,
+        ((point.clientX - box.left) / box.width) * 2 - 1,
+        1 - ((point.clientY - box.top) / box.height) * 2,
+      );
+      if (meshId === undefined) miss();
+      else pick(meshId);
+    };
     created.setDamping(!start.reducedMotion);
     controller.current = created;
+    onReady?.({
+      flushGesture: () => {
+        created.flushGesture();
+      },
+    });
     return () => {
+      onReady?.(null);
       created.dispose();
       controller.current = null;
     };
-  }, [camera, element, invalidate]);
+  }, [camera, element, invalidate, onReady]);
 
   useEffect(() => {
     model.apply(displayStates, selectedMeshIds);
@@ -129,27 +159,23 @@ function Scene({
   useEffect(() => {
     if (!onDebugApi) return;
     onDebugApi({
-      pointOn: (meshId) => pointOn(model, latest.current.camera, latest.current.size, meshId),
+      pointOn: (meshId) => pointOn(model, camera, size, meshId),
       pose: () => controller.current?.pose() ?? latest.current.pose,
       frameCount: () => frames.current,
+      renderStats: () => ({
+        drawCalls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+      }),
     });
     return () => {
       onDebugApi(null);
     };
-  }, [model, onDebugApi]);
+  }, [model, camera, size, renderer, onDebugApi]);
 
-  const onClick = (event: ThreeEvent<MouseEvent>): void => {
-    const meshId = model.meshIdOf(event.object);
-    if (meshId === undefined) return;
-    // The nearest hit wins; meshes behind it must not be picked as well.
-    event.stopPropagation();
-    onPick(meshId);
-  };
-
-  return <primitive object={model.group} onClick={onClick} />;
+  return <primitive object={model.group} />;
 }
 
-/** Finds a screen point where `meshId` is the front-most mesh, by trying points on its surface. */
+/** Finds a point of the view where `meshId` is the front-most mesh, by trying points on its surface. */
 function pointOn(
   model: Model,
   camera: Camera,
@@ -162,10 +188,8 @@ function pointOn(
   const index = mesh.geometry.getIndex();
   const triangles = (index ? index.count : position.count) / 3;
   const step = Math.max(1, Math.floor(triangles / 80));
-  const raycaster = new Raycaster();
   const corner = new Vector3();
   const centroid = new Vector3();
-  const screen = new Vector2();
   camera.updateMatrixWorld();
   for (let triangle = 0; triangle < triangles; triangle += step) {
     centroid.set(0, 0, 0);
@@ -175,10 +199,7 @@ function pointOn(
     }
     centroid.divideScalar(3).project(camera);
     if (Math.abs(centroid.x) > 0.97 || Math.abs(centroid.y) > 0.97 || centroid.z > 1) continue;
-    screen.set(centroid.x, centroid.y);
-    raycaster.setFromCamera(screen, camera);
-    const [first] = raycaster.intersectObject(model.group, true);
-    if (first?.object === mesh) {
+    if (model.pick(camera, centroid.x, centroid.y) === meshId) {
       return { x: ((centroid.x + 1) / 2) * size.width, y: ((1 - centroid.y) / 2) * size.height };
     }
   }

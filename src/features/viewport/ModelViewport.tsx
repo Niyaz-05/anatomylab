@@ -2,12 +2,18 @@ import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from 
 import { Button, viewportTokens } from '@/design-system';
 import { table } from '@/features/anatomy/anatomy';
 import { useReducedMotion } from '@/features/settings/useReducedMotion';
-import { actions } from '@/stores/actions';
+import { actions, setCameraGestureFlusher } from '@/stores/actions';
 import { CAMERA_FOV, useCameraStore } from '@/stores/camera';
 import { usePreferencesStore } from '@/stores/preferences';
 import { useSelectionStore } from '@/stores/selection';
 import { useVisibilityStore } from '@/stores/visibility';
-import { Model, placeholderSource, type ViewerDebugApi, type ViewPose } from '@/viewer';
+import {
+  Model,
+  placeholderSource,
+  type ViewerDebugApi,
+  type ViewerHandle,
+  type ViewPose,
+} from '@/viewer';
 import { ViewerCanvas } from '@/viewer/ViewerCanvas';
 import { createDisplayStates, createMeshDescriptors, selectedMeshIdsOf } from './descriptors';
 import styles from './ModelViewport.module.css';
@@ -91,6 +97,16 @@ const miss = (): void => {
 const commit = (pose: ViewPose): void => {
   actions.commitCameraGesture(pose);
 };
+// Lets an action ask for a camera gesture that has just ended to be recorded first.
+const connect = (handle: ViewerHandle | null): void => {
+  setCameraGestureFlusher(
+    handle
+      ? () => {
+          handle.flushGesture();
+        }
+      : null,
+  );
+};
 // Test hook: lets end-to-end tests find a structure on screen. Not in production builds.
 const exposeDebugApi =
   import.meta.env.MODE === 'production'
@@ -164,6 +180,7 @@ export default function ModelViewport() {
           onPick={pick}
           onMiss={miss}
           onGestureEnd={commit}
+          onReady={connect}
           onDebugApi={exposeDebugApi}
         />
       </ViewportErrorBoundary>

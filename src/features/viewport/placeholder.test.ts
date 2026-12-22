@@ -1,8 +1,9 @@
-import { Box3, type BufferGeometry, Vector3 } from 'three';
+import { Box3, type BufferGeometry, PerspectiveCamera, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { structureNodes, table } from '@/features/anatomy/anatomy';
 import { type LoadedGeometries, type MeshDescriptor, Model, placeholderSource } from '@/viewer';
 import { viewportTokens } from '@/design-system/tokens';
+import { CAMERA_FOV, DEFAULT_CAMERA_POSE } from '@/stores/camera';
 import { createDisplayStates, createMeshDescriptors, selectedMeshIdsOf } from './descriptors';
 
 const descriptors = createMeshDescriptors();
@@ -223,5 +224,54 @@ describe('model', () => {
     expect(model.mesh('bone.femur.left')?.visible).toBe(false);
     model.dispose();
     expect(model.meshCount).toBe(0);
+  });
+
+  it('picks the front-most visible mesh under a point of the view', () => {
+    const model = new Model(descriptors, loaded, viewportTokens);
+    const camera = new PerspectiveCamera(CAMERA_FOV, 1102 / 866, 0.02, 60);
+    camera.position.set(...DEFAULT_CAMERA_POSE.position);
+    camera.lookAt(new Vector3(...DEFAULT_CAMERA_POSE.target));
+    camera.updateMatrixWorld();
+
+    /** A point of the view (normalised device coordinates) where the mesh is in front, if there is one. */
+    const pointOn = (meshId: string): Vector3 | undefined => {
+      const position = loaded.geometries.get(meshId)!.getAttribute('position');
+      for (let i = 0; i < position.count; i += 7) {
+        const point = new Vector3().fromBufferAttribute(position, i).project(camera);
+        if (model.pick(camera, point.x, point.y) === meshId) return point;
+      }
+      return undefined;
+    };
+
+    // The whole body is inside the default view, with room to spare.
+    for (const meshId of [
+      'bone.parietal-bone.left',
+      'bone.calcaneus.left',
+      'bone.distal-phalanx-of-middle-finger.right',
+    ]) {
+      const point = centerOf(meshId).project(camera);
+      expect(Math.abs(point.x), meshId).toBeLessThan(0.9);
+      expect(Math.abs(point.y), meshId).toBeLessThan(0.9);
+    }
+
+    // Seen from the front, the body's left is on the viewer's right.
+    const left = pointOn('bone.femur.left');
+    const right = pointOn('bone.femur.right');
+    expect(left?.x).toBeGreaterThan(0);
+    expect(right?.x).toBeLessThan(0);
+    expect(model.pick(camera, -0.95, 0.9)).toBeUndefined();
+
+    // A hidden mesh is not picked: the click goes to whatever lies behind it, or to nothing.
+    model.apply(new Map([['bone.femur.left', 'hidden']]), new Set());
+    expect(model.pick(camera, left!.x, left!.y)).not.toBe('bone.femur.left');
+    expect(pointOn('bone.femur.left')).toBeUndefined();
+    // A faded mesh still is.
+    model.apply(new Map([['bone.femur.left', 'faded']]), new Set());
+    expect(model.pick(camera, left!.x, left!.y)).toBe('bone.femur.left');
+
+    // The sternum lies in front of the spine, so that is what a click on the chest picks.
+    const chest = centerOf('bone.sternum').project(camera);
+    expect(model.pick(camera, chest.x, chest.y)).toBe('bone.sternum');
+    model.dispose();
   });
 });
