@@ -32,7 +32,11 @@ export default defineConfig({
         // The research recordings were made in a 1102 x 866 window (narrow layout).
         viewport: { width: 1102, height: 866 },
         launchOptions: {
-          args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'],
+          args: [
+            '--enable-unsafe-swiftshader',
+            '--ignore-gpu-blocklist',
+            '--use-angle=swiftshader',
+          ],
         },
       },
     },

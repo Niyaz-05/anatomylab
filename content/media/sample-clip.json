@@ -12,7 +12,5 @@
   "src": "/sample-media/sample-clip.mp4",
   "mimeType": "video/mp4",
   "durationSeconds": 4,
-  "captions": [
-    { "src": "/sample-media/sample-clip.en.vtt", "language": "en", "label": "English" }
-  ]
+  "captions": [{ "src": "/sample-media/sample-clip.en.vtt", "language": "en", "label": "English" }]
 }

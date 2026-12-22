@@ -52,18 +52,38 @@
     { "key": "condyle", "name": "Condyle", "latinName": "Condylus humeri" }
   ],
   "surfaces": [
-    { "key": "anteromedial-surface", "name": "Anteromedial Surface", "latinName": "Facies anteromedialis" },
-    { "key": "anterolateral-surface", "name": "Anterolateral Surface", "latinName": "Facies anterolateralis" },
+    {
+      "key": "anteromedial-surface",
+      "name": "Anteromedial Surface",
+      "latinName": "Facies anteromedialis"
+    },
+    {
+      "key": "anterolateral-surface",
+      "name": "Anterolateral Surface",
+      "latinName": "Facies anterolateralis"
+    },
     { "key": "posterior-surface", "name": "Posterior Surface", "latinName": "Facies posterior" }
   ],
   "landmarks": [
     { "key": "greater-tubercle", "name": "Greater Tubercle", "latinName": "Tuberculum majus" },
     { "key": "lesser-tubercle", "name": "Lesser Tubercle", "latinName": "Tuberculum minus" },
-    { "key": "deltoid-tuberosity", "name": "Deltoid Tuberosity", "latinName": "Tuberositas deltoidea" },
+    {
+      "key": "deltoid-tuberosity",
+      "name": "Deltoid Tuberosity",
+      "latinName": "Tuberositas deltoidea"
+    },
     { "key": "capitulum", "name": "Capitulum", "latinName": "Capitulum humeri" },
     { "key": "trochlea", "name": "Trochlea", "latinName": "Trochlea humeri" },
-    { "key": "medial-epicondyle", "name": "Medial Epicondyle", "latinName": "Epicondylus medialis" },
-    { "key": "lateral-epicondyle", "name": "Lateral Epicondyle", "latinName": "Epicondylus lateralis" },
+    {
+      "key": "medial-epicondyle",
+      "name": "Medial Epicondyle",
+      "latinName": "Epicondylus medialis"
+    },
+    {
+      "key": "lateral-epicondyle",
+      "name": "Lateral Epicondyle",
+      "latinName": "Epicondylus lateralis"
+    },
     { "key": "olecranon-fossa", "name": "Olecranon Fossa", "latinName": "Fossa olecrani" }
   ],
   "sutures": [],

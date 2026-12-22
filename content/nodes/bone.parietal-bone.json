@@ -13,8 +13,18 @@
     "quickFacts": {
       "location": "Roof and sides of the cranial vault",
       "boneType": "Flat bone",
-      "keyFeatures": ["Parietal eminence", "Superior and inferior temporal lines", "Parietal foramen"],
-      "articulatesWith": ["Opposite parietal bone", "Frontal bone", "Occipital bone", "Temporal bone", "Sphenoid bone"],
+      "keyFeatures": [
+        "Parietal eminence",
+        "Superior and inferior temporal lines",
+        "Parietal foramen"
+      ],
+      "articulatesWith": [
+        "Opposite parietal bone",
+        "Frontal bone",
+        "Occipital bone",
+        "Temporal bone",
+        "Sphenoid bone"
+      ],
       "arterialSupply": "Branches of the middle meningeal, occipital and superficial temporal arteries"
     },
     "sections": [
@@ -39,21 +49,69 @@
   ],
   "landmarks": [
     { "key": "parietal-eminence", "name": "Parietal Eminence", "latinName": "Tuber parietale" },
-    { "key": "superior-temporal-line", "name": "Superior Temporal Line", "latinName": "Linea temporalis superior" },
-    { "key": "inferior-temporal-line", "name": "Inferior Temporal Line", "latinName": "Linea temporalis inferior" },
+    {
+      "key": "superior-temporal-line",
+      "name": "Superior Temporal Line",
+      "latinName": "Linea temporalis superior"
+    },
+    {
+      "key": "inferior-temporal-line",
+      "name": "Inferior Temporal Line",
+      "latinName": "Linea temporalis inferior"
+    },
     { "key": "parietal-foramen", "name": "Parietal Foramen", "latinName": "Foramen parietale" }
   ],
   "sutures": [
-    { "key": "coronal-suture", "name": "Coronal Suture", "latinName": "Sutura coronalis", "between": ["Frontal Bone", "Parietal Bones"], "summary": "Runs from side to side across the top of the skull." },
-    { "key": "sagittal-suture", "name": "Sagittal Suture", "latinName": "Sutura sagittalis", "between": ["Parietal Bone (Left)", "Parietal Bone (Right)"], "summary": "Runs front to back in the midline." },
-    { "key": "lambdoid-suture", "name": "Lambdoid Suture", "latinName": "Sutura lambdoidea", "between": ["Parietal Bones", "Occipital Bone"], "summary": "Shaped like an upside-down V at the back of the skull." },
-    { "key": "squamous-suture", "name": "Squamous Suture", "latinName": "Sutura squamosa", "between": ["Parietal Bone", "Temporal Bone"], "summary": "Curved, overlapping joint at the side of the skull." }
+    {
+      "key": "coronal-suture",
+      "name": "Coronal Suture",
+      "latinName": "Sutura coronalis",
+      "between": ["Frontal Bone", "Parietal Bones"],
+      "summary": "Runs from side to side across the top of the skull."
+    },
+    {
+      "key": "sagittal-suture",
+      "name": "Sagittal Suture",
+      "latinName": "Sutura sagittalis",
+      "between": ["Parietal Bone (Left)", "Parietal Bone (Right)"],
+      "summary": "Runs front to back in the midline."
+    },
+    {
+      "key": "lambdoid-suture",
+      "name": "Lambdoid Suture",
+      "latinName": "Sutura lambdoidea",
+      "between": ["Parietal Bones", "Occipital Bone"],
+      "summary": "Shaped like an upside-down V at the back of the skull."
+    },
+    {
+      "key": "squamous-suture",
+      "name": "Squamous Suture",
+      "latinName": "Sutura squamosa",
+      "between": ["Parietal Bone", "Temporal Bone"],
+      "summary": "Curved, overlapping joint at the side of the skull."
+    }
   ],
   "craniometricPoints": [
-    { "key": "bregma", "name": "Bregma", "definition": "Meeting point of the coronal and sagittal sutures." },
-    { "key": "lambda", "name": "Lambda", "definition": "Meeting point of the sagittal and lambdoid sutures." },
-    { "key": "pterion", "name": "Pterion", "definition": "Region at the side of the skull where the frontal, parietal, temporal and sphenoid bones come together." },
-    { "key": "asterion", "name": "Asterion", "definition": "Meeting point of the lambdoid, parietomastoid and occipitomastoid sutures." }
+    {
+      "key": "bregma",
+      "name": "Bregma",
+      "definition": "Meeting point of the coronal and sagittal sutures."
+    },
+    {
+      "key": "lambda",
+      "name": "Lambda",
+      "definition": "Meeting point of the sagittal and lambdoid sutures."
+    },
+    {
+      "key": "pterion",
+      "name": "Pterion",
+      "definition": "Region at the side of the skull where the frontal, parietal, temporal and sphenoid bones come together."
+    },
+    {
+      "key": "asterion",
+      "name": "Asterion",
+      "definition": "Meeting point of the lambdoid, parietomastoid and occipitomastoid sutures."
+    }
   ],
   "slices": [],
   "relatedModels": [],

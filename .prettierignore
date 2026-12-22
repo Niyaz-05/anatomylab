@@ -10,6 +10,9 @@ pnpm-lock.yaml
 content/hierarchy/*.json
 content/index.json
 
+# written by `pnpm measure`
+docs/measurements
+
 # binary / vendor drops
 public/assets
 public/sample-media

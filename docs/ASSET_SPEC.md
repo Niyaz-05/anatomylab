@@ -8,15 +8,15 @@ with the same IDs, so every feature can be built and tested now.
 
 ## 1. Scene conventions
 
-| Topic       | Rule                                                                                                           |
-| ----------- | -------------------------------------------------------------------------------------------------------------- |
-| Units       | Metres. A standing adult is about 1.7 units tall. **[checked]** (height between 1.3 and 2.2)                   |
-| Up axis     | +Y                                                                                                             |
-| Front       | The body faces +Z                                                                                              |
-| Left/right  | +X is the body's own **left** (anatomical left). Seen from the front, the left femur is on the viewer's right  |
-| Pose        | Anatomical position: standing, arms by the sides, palms forward, feet forward                                  |
-| Origin      | On the floor, midway between the feet. The lowest point of the model is at y ≈ 0. **[checked]** (warning)      |
-| Transforms  | Apply all transforms before export. Every mesh node and its parents must have identity transforms. **[checked]** |
+| Topic      | Rule                                                                                                             |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| Units      | Metres. A standing adult is about 1.7 units tall. **[checked]** (height between 1.3 and 2.2)                     |
+| Up axis    | +Y                                                                                                               |
+| Front      | The body faces +Z                                                                                                |
+| Left/right | +X is the body's own **left** (anatomical left). Seen from the front, the left femur is on the viewer's right    |
+| Pose       | Anatomical position: standing, arms by the sides, palms forward, feet forward                                    |
+| Origin     | On the floor, midway between the feet. The lowest point of the model is at y ≈ 0. **[checked]** (warning)        |
+| Transforms | Apply all transforms before export. Every mesh node and its parents must have identity transforms. **[checked]** |
 
 All bundles of all body systems share this one coordinate frame, so they line up when
 loaded together.
@@ -27,19 +27,20 @@ loaded together.
   glTF node with its own mesh. Left and right are separate meshes.
 - **The glTF node name equals the anatomy node ID** **[checked]**, for example:
 
-  | Structure                    | Node name                                |
-  | ---------------------------- | ---------------------------------------- |
-  | Left femur                   | `bone.femur.left`                        |
-  | Sternum                      | `bone.sternum`                           |
-  | Third cervical vertebra      | `bone.cervical-vertebra-3`               |
-  | First rib, right             | `bone.rib-1.right`                       |
-  | Upper left central incisor   | `tooth.maxillary-central-incisor.left`   |
-  | Head of the left femur (cartilage surface) | `feature.femur.head.left`  |
-  | Facet for dens of the atlas  | `feature.atlas.facet-for-dens`           |
+  | Structure                                  | Node name                              |
+  | ------------------------------------------ | -------------------------------------- |
+  | Left femur                                 | `bone.femur.left`                      |
+  | Sternum                                    | `bone.sternum`                         |
+  | Third cervical vertebra                    | `bone.cervical-vertebra-3`             |
+  | First rib, right                           | `bone.rib-1.right`                     |
+  | Upper left central incisor                 | `tooth.maxillary-central-incisor.left` |
+  | Head of the left femur (cartilage surface) | `feature.femur.head.left`              |
+  | Facet for dens of the atlas                | `feature.atlas.facet-for-dens`         |
 
   The full list of IDs is `content/hierarchy/skeletal.json` (`kind` = `bone`, `tooth` or
   `feature`). IDs are lower-case, words joined with `-`, parts joined with `.`, and end in
   `.left` or `.right` for paired structures.
+
 - In Blender the **object** name is exported as the node name; the mesh-data name is ignored.
 - Names that are not in the hierarchy (`Cube.001`, cameras, lights, empties with meshes) are
   errors. **[checked]**
@@ -68,15 +69,15 @@ mesh) named with the landmark ID; its position is used for the label and the cam
 
 ## 4. Quality targets
 
-| Item            | Target                                                                                         |
-| --------------- | ---------------------------------------------------------------------------------------------- |
-| Look            | Premium: clean topology, no visible faceting at study distance, correct proportions            |
-| Triangles       | Whole skeleton ≤ 1.5 million at LOD 0. **[checked]**                                            |
-| Levels of detail| LOD 0 (full), LOD 1 (about 35 %), LOD 2 (about 10 %), same node names in every level           |
-| Materials       | PBR metallic-roughness: base colour, normal, roughness, ambient occlusion                      |
-| Textures        | 2K per body region, 4K for hero structures (skull, hand, foot, pelvis); power-of-two sizes     |
-| Normals / UVs   | Exported; tangents optional (the app derives them)                                              |
-| Download size   | Core skeleton bundle ≤ about 30 MB compressed. **[checked]** (warning)                          |
+| Item             | Target                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| Look             | Premium: clean topology, no visible faceting at study distance, correct proportions        |
+| Triangles        | Whole skeleton ≤ 1.5 million at LOD 0. **[checked]**                                       |
+| Levels of detail | LOD 0 (full), LOD 1 (about 35 %), LOD 2 (about 10 %), same node names in every level       |
+| Materials        | PBR metallic-roughness: base colour, normal, roughness, ambient occlusion                  |
+| Textures         | 2K per body region, 4K for hero structures (skull, hand, foot, pelvis); power-of-two sizes |
+| Normals / UVs    | Exported; tangents optional (the app derives them)                                         |
+| Download size    | Core skeleton bundle ≤ about 30 MB compressed. **[checked]** (warning)                     |
 
 ## 5. File format
 
@@ -110,7 +111,12 @@ gltf-transform optimize in.glb out.glb --compress meshopt --texture-compress ktx
       "nodeIds": ["bone.frontal-bone", "bone.sternum", "bone.rib-1.left"],
       "regions": { "part.sternum.manubrium": "_REGION_PARTS:1" },
       "lods": [
-        { "level": 0, "file": "skeletal/axial.lod0.glb", "sizeBytes": 9876543, "triangles": 610000 },
+        {
+          "level": 0,
+          "file": "skeletal/axial.lod0.glb",
+          "sizeBytes": 9876543,
+          "triangles": 610000
+        },
         { "level": 1, "file": "skeletal/axial.lod1.glb", "sizeBytes": 3456789, "triangles": 210000 }
       ],
       "geometryCompression": "meshopt",

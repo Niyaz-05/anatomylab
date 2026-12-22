@@ -59,10 +59,7 @@ export default defineConfig({
       workbox: {
         // App shell: code, styles, fonts, icons, the bundled hierarchy and content,
         // and the list of model files. All of it is replaced together by an update.
-        globPatterns: [
-          '**/*.{js,css,html,svg,png,woff2,webmanifest,txt}',
-          'assets/manifest.json',
-        ],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,txt}', 'assets/manifest.json'],
         navigateFallback: 'index.html',
         // Addresses that name a file are files, not pages of the app.
         navigateFallbackDenylist: [/\/[^/?]+\.[^/]+$/],

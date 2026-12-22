@@ -65,22 +65,82 @@
     ]
   },
   "parts": [
-    { "key": "head", "name": "Head", "latinName": "Caput femoris", "summary": "Ball of the hip joint; about two thirds of a sphere." },
-    { "key": "neck", "name": "Neck", "latinName": "Collum femoris", "summary": "Narrow bridge between the head and the shaft." },
-    { "key": "shaft", "name": "Shaft", "latinName": "Corpus femoris", "summary": "Long, slightly bowed body of the bone." },
-    { "key": "medial-condyle", "name": "Medial Condyle", "latinName": "Condylus medialis", "summary": "Inner of the two rounded ends that meet the tibia." },
-    { "key": "lateral-condyle", "name": "Lateral Condyle", "latinName": "Condylus lateralis", "summary": "Outer of the two rounded ends that meet the tibia." }
+    {
+      "key": "head",
+      "name": "Head",
+      "latinName": "Caput femoris",
+      "summary": "Ball of the hip joint; about two thirds of a sphere."
+    },
+    {
+      "key": "neck",
+      "name": "Neck",
+      "latinName": "Collum femoris",
+      "summary": "Narrow bridge between the head and the shaft."
+    },
+    {
+      "key": "shaft",
+      "name": "Shaft",
+      "latinName": "Corpus femoris",
+      "summary": "Long, slightly bowed body of the bone."
+    },
+    {
+      "key": "medial-condyle",
+      "name": "Medial Condyle",
+      "latinName": "Condylus medialis",
+      "summary": "Inner of the two rounded ends that meet the tibia."
+    },
+    {
+      "key": "lateral-condyle",
+      "name": "Lateral Condyle",
+      "latinName": "Condylus lateralis",
+      "summary": "Outer of the two rounded ends that meet the tibia."
+    }
   ],
   "surfaces": [
-    { "key": "patellar-surface", "name": "Patellar Surface", "latinName": "Facies patellaris", "summary": "Smooth groove at the front of the lower end for the patella." },
-    { "key": "popliteal-surface", "name": "Popliteal Surface", "latinName": "Facies poplitea", "summary": "Flat triangular area at the back of the lower shaft." }
+    {
+      "key": "patellar-surface",
+      "name": "Patellar Surface",
+      "latinName": "Facies patellaris",
+      "summary": "Smooth groove at the front of the lower end for the patella."
+    },
+    {
+      "key": "popliteal-surface",
+      "name": "Popliteal Surface",
+      "latinName": "Facies poplitea",
+      "summary": "Flat triangular area at the back of the lower shaft."
+    }
   ],
   "landmarks": [
-    { "key": "greater-trochanter", "name": "Greater Trochanter", "latinName": "Trochanter major", "summary": "Large outer prominence at the top of the shaft; felt at the side of the hip." },
-    { "key": "lesser-trochanter", "name": "Lesser Trochanter", "latinName": "Trochanter minor", "summary": "Smaller prominence on the inner back side, below the neck." },
-    { "key": "linea-aspera", "name": "Linea Aspera", "latinName": "Linea aspera", "summary": "Rough ridge along the back of the shaft." },
-    { "key": "adductor-tubercle", "name": "Adductor Tubercle", "latinName": "Tuberculum adductorium", "summary": "Small point at the top of the medial condyle." },
-    { "key": "fovea-for-ligament-of-head", "name": "Fovea for Ligament of Head", "latinName": "Fovea capitis femoris", "summary": "Small pit near the centre of the head." }
+    {
+      "key": "greater-trochanter",
+      "name": "Greater Trochanter",
+      "latinName": "Trochanter major",
+      "summary": "Large outer prominence at the top of the shaft; felt at the side of the hip."
+    },
+    {
+      "key": "lesser-trochanter",
+      "name": "Lesser Trochanter",
+      "latinName": "Trochanter minor",
+      "summary": "Smaller prominence on the inner back side, below the neck."
+    },
+    {
+      "key": "linea-aspera",
+      "name": "Linea Aspera",
+      "latinName": "Linea aspera",
+      "summary": "Rough ridge along the back of the shaft."
+    },
+    {
+      "key": "adductor-tubercle",
+      "name": "Adductor Tubercle",
+      "latinName": "Tuberculum adductorium",
+      "summary": "Small point at the top of the medial condyle."
+    },
+    {
+      "key": "fovea-for-ligament-of-head",
+      "name": "Fovea for Ligament of Head",
+      "latinName": "Fovea capitis femoris",
+      "summary": "Small pit near the centre of the head."
+    }
   ],
   "sutures": [],
   "craniometricPoints": [],
@@ -96,13 +156,27 @@
           "src": "/sample-media/slices/thigh-axial-1.svg",
           "alt": "Schematic cross-section of the upper thigh with the femur outlined.",
           "position": 0.35,
-          "highlight": [[0.46, 0.4], [0.56, 0.38], [0.62, 0.46], [0.6, 0.56], [0.5, 0.6], [0.43, 0.52]]
+          "highlight": [
+            [0.46, 0.4],
+            [0.56, 0.38],
+            [0.62, 0.46],
+            [0.6, 0.56],
+            [0.5, 0.6],
+            [0.43, 0.52]
+          ]
         },
         {
           "src": "/sample-media/slices/thigh-axial-2.svg",
           "alt": "Schematic cross-section of the lower thigh with the femur outlined.",
           "position": 0.7,
-          "highlight": [[0.44, 0.42], [0.57, 0.4], [0.63, 0.5], [0.58, 0.6], [0.47, 0.61], [0.41, 0.52]]
+          "highlight": [
+            [0.44, 0.42],
+            [0.57, 0.4],
+            [0.63, 0.5],
+            [0.58, 0.6],
+            [0.47, 0.61],
+            [0.41, 0.52]
+          ]
         }
       ]
     }

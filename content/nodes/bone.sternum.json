@@ -39,19 +39,54 @@
     ]
   },
   "parts": [
-    { "key": "manubrium", "name": "Manubrium", "latinName": "Manubrium sterni", "summary": "Broad upper piece." },
-    { "key": "body", "name": "Body", "latinName": "Corpus sterni", "summary": "Long middle piece." },
-    { "key": "xiphoid-process", "name": "Xiphoid Process", "latinName": "Processus xiphoideus", "summary": "Small lower tip, cartilage in the young." }
+    {
+      "key": "manubrium",
+      "name": "Manubrium",
+      "latinName": "Manubrium sterni",
+      "summary": "Broad upper piece."
+    },
+    {
+      "key": "body",
+      "name": "Body",
+      "latinName": "Corpus sterni",
+      "summary": "Long middle piece."
+    },
+    {
+      "key": "xiphoid-process",
+      "name": "Xiphoid Process",
+      "latinName": "Processus xiphoideus",
+      "summary": "Small lower tip, cartilage in the young."
+    }
   ],
   "surfaces": [
     { "key": "anterior-surface", "name": "Anterior Surface", "latinName": "Facies anterior" },
     { "key": "posterior-surface", "name": "Posterior Surface", "latinName": "Facies posterior" }
   ],
   "landmarks": [
-    { "key": "jugular-notch", "name": "Jugular Notch", "latinName": "Incisura jugularis", "summary": "Hollow at the top edge, between the clavicles." },
-    { "key": "clavicular-notch", "name": "Clavicular Notch", "latinName": "Incisura clavicularis", "summary": "Shallow socket for the clavicle on each side." },
-    { "key": "sternal-angle", "name": "Sternal Angle", "latinName": "Angulus sterni", "summary": "Ridge where the manubrium meets the body." },
-    { "key": "costal-notches", "name": "Costal Notches", "latinName": "Incisurae costales", "summary": "Notches along the sides for the costal cartilages." }
+    {
+      "key": "jugular-notch",
+      "name": "Jugular Notch",
+      "latinName": "Incisura jugularis",
+      "summary": "Hollow at the top edge, between the clavicles."
+    },
+    {
+      "key": "clavicular-notch",
+      "name": "Clavicular Notch",
+      "latinName": "Incisura clavicularis",
+      "summary": "Shallow socket for the clavicle on each side."
+    },
+    {
+      "key": "sternal-angle",
+      "name": "Sternal Angle",
+      "latinName": "Angulus sterni",
+      "summary": "Ridge where the manubrium meets the body."
+    },
+    {
+      "key": "costal-notches",
+      "name": "Costal Notches",
+      "latinName": "Incisurae costales",
+      "summary": "Notches along the sides for the costal cartilages."
+    }
   ],
   "sutures": [],
   "craniometricPoints": [],
