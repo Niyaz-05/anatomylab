@@ -78,16 +78,28 @@ export async function viewPose(page: Page): Promise<ViewPose> {
   });
 }
 
-/** Waits until the view has stopped moving (inertia, animated moves) and returns where it is. */
+/**
+ * Waits until the view has stopped moving (inertia, animated moves) and returns where it is.
+ *
+ * The pose only changes when a frame is drawn, and the software renderer of the test
+ * browser can take longer than a poll for one frame. Two equal readings therefore prove
+ * nothing; the view itself is asked whether it is still moving.
+ */
 export async function settledPose(page: Page): Promise<ViewPose> {
-  let previous = JSON.stringify(await viewPose(page));
+  const read = (): Promise<{ moving: boolean; pose: string }> =>
+    page.evaluate(() => {
+      const api = window.__ANATOMY_TEST__;
+      if (!api) throw new Error('The 3D view is not ready');
+      return { moving: api.moving(), pose: JSON.stringify(api.pose()) };
+    });
+  let previous = (await read()).pose;
   await expect
     .poll(
       async () => {
         await page.waitForTimeout(200);
-        const current = JSON.stringify(await viewPose(page));
-        const still = current === previous;
-        previous = current;
+        const current = await read();
+        const still = !current.moving && current.pose === previous;
+        previous = current.pose;
         return still;
       },
       { timeout: 20_000, message: 'the view should come to rest' },

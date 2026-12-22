@@ -112,6 +112,18 @@ export class CameraController {
   }
 
   /**
+   * True while the view is moving or is about to: a press is held, a requested
+   * move is running, or a gesture has not yet come to rest and been reported.
+   * The pose only changes when a frame is drawn, so two equal readings of it
+   * do not show that the view is at rest; this does.
+   */
+  isBusy(): boolean {
+    return (
+      this.press !== null || this.move !== null || this.dirty || this.settleTimer !== undefined
+    );
+  }
+
+  /**
    * Reports, now, a gesture that has ended but whose end has not been reported
    * yet (the view may still be coasting). Call it before acting on the pose:
    * otherwise a command issued within a moment of a gesture would start from

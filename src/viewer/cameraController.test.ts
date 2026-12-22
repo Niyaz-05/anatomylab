@@ -289,6 +289,45 @@ describe('camera controller', () => {
     expect(gestures).toEqual([]);
   });
 
+  it('says that it is busy until the view is at rest and the gesture is reported', () => {
+    expect(controller.isBusy()).toBe(false);
+    // A press that may still become a drag.
+    fire('pointerdown', 400, 300);
+    expect(controller.isBusy()).toBe(true);
+    fire('pointermove', 460, 300);
+    fire('pointermove', 520, 310);
+    fire('pointerup', 520, 310);
+    // Released, but the view is still coasting and nothing has been reported.
+    controller.update();
+    expect(controller.isBusy()).toBe(true);
+    expect(gestures).toEqual([]);
+    vi.advanceTimersByTime(1000);
+    expect(gestures).toHaveLength(1);
+    expect(controller.isBusy()).toBe(false);
+
+    // A requested move keeps it busy from the request to the last frame of the move.
+    controller.moveTo(START);
+    expect(controller.isBusy()).toBe(true);
+    vi.advanceTimersByTime(240);
+    controller.update();
+    expect(controller.isBusy()).toBe(true);
+    vi.advanceTimersByTime(2000);
+    controller.update();
+    expect(controller.isBusy()).toBe(false);
+    expectPose(controller.pose(), START);
+  });
+
+  it('is not busy after a click, which moves nothing', () => {
+    drag([
+      [400, 300],
+      [401, 300],
+    ]);
+    controller.update();
+    expect(clicks).toHaveLength(1);
+    vi.advanceTimersByTime(1000);
+    expect(controller.isBusy()).toBe(false);
+  });
+
   it('jumps to a requested pose when motion is reduced', () => {
     const top: ViewPose = { position: [0, 3, 2], target: [0, 1, 0] };
     controller.setDamping(false);

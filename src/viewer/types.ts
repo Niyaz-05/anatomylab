@@ -70,6 +70,12 @@ export interface ViewerDebugApi {
   /** A point inside the canvas (CSS pixels from its top-left corner) where the mesh is the front-most thing. */
   pointOn(meshId: string): { x: number; y: number } | null;
   pose(): ViewPose;
+  /**
+   * True while the view is moving or about to move (a press is held, a requested
+   * move is running, a gesture has not been reported yet). A test waits for
+   * false before it reads the pose of a view that should be at rest.
+   */
+  moving(): boolean;
   frameCount(): number;
   /** What the last drawn frame cost; used to measure against the performance budget. */
   renderStats(): { drawCalls: number; triangles: number };

@@ -166,8 +166,7 @@ test.describe('model view', () => {
       Math.hypot(moved.target[0] - zoomed.target[0], moved.target[2] - zoomed.target[2]),
     ).toBeGreaterThan(0.02);
 
-    // Home glides back to the front view and then has nothing left to do. It is pressed
-    // the moment the view has come to rest, before the last gesture has been recorded.
+    // Home glides back to the front view and then has nothing left to do.
     await home.click();
     expectPoseClose(await settledPose(page), DEFAULT_POSE);
     await expect(home).toHaveCount(0);
@@ -189,6 +188,49 @@ test.describe('model view', () => {
     await expect(undo).toHaveCount(0);
     expectPoseClose(await settledPose(page), DEFAULT_POSE);
     await expect(home).toHaveCount(0);
+  });
+
+  test('keeps a turn that has only just ended when Home is pressed at once', async ({ page }) => {
+    await openModel(page);
+    const start = await pointOn(page, 'bone.sternum');
+    const turn = async (dx: number): Promise<void> => {
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(start.x + dx, start.y, { steps: 8 });
+      await page.mouse.up();
+    };
+
+    // A first turn, left to come to rest, makes the Home button appear.
+    await turn(120);
+    const home = page.getByRole('button', { name: 'Home' });
+    await expect(home).toBeVisible();
+    const first = await settledPose(page);
+    const box = (await home.boundingBox())!;
+
+    // A second turn, and Home as soon as the view has begun to follow it. The view is
+    // then still coasting and, on a fast machine, the turn has not been recorded yet.
+    // The plain mouse click does not wait for anything.
+    await turn(-200);
+    await expect
+      .poll(async () => Math.abs((await viewPose(page)).position[0] - first.position[0]))
+      .toBeGreaterThan(0.1);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    expectPoseClose(await settledPose(page), DEFAULT_POSE);
+    await expect(home).toHaveCount(0);
+
+    // Nothing was lost: Undo takes back Home, then the second turn, then the first.
+    const undo = page.getByRole('button', { name: 'Undo' });
+    await expect(undo).toHaveAttribute('title', 'Undo: Home (Ctrl+Z)');
+    await undo.click();
+    const second = await settledPose(page);
+    expect(distanceOf(second)).toBeCloseTo(distanceOf(DEFAULT_POSE), 2);
+    expect(Math.abs(second.position[0] - first.position[0])).toBeGreaterThan(0.1);
+    await expect(undo).toHaveAttribute('title', 'Undo: Move view (Ctrl+Z)');
+    await undo.click();
+    expectPoseClose(await settledPose(page), first);
+    await undo.click();
+    expectPoseClose(await settledPose(page), DEFAULT_POSE);
+    await expect(undo).toHaveCount(0);
   });
 
   test('hides and fades a structure and shows it again', async ({ page }) => {

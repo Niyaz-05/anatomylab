@@ -161,6 +161,7 @@ function Scene({
     onDebugApi({
       pointOn: (meshId) => pointOn(model, camera, size, meshId),
       pose: () => controller.current?.pose() ?? latest.current.pose,
+      moving: () => controller.current?.isBusy() ?? false,
       frameCount: () => frames.current,
       renderStats: () => ({
         drawCalls: renderer.info.render.calls,
