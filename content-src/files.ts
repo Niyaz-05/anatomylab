@@ -31,7 +31,10 @@ export function listJson(directory: string): string[] {
 }
 
 /** Parses every file of a directory with one schema; collects readable errors. */
-export function readAll<T>(directory: string, schema: z.ZodType<T>): { items: T[]; errors: string[] } {
+export function readAll<T>(
+  directory: string,
+  schema: z.ZodType<T>,
+): { items: T[]; errors: string[] } {
   const items: T[] = [];
   const errors: string[] = [];
   for (const path of listJson(directory)) {

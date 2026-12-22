@@ -8,7 +8,11 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
   label: string;
   icon: ReactNode;
   showLabel?: boolean;
-  /** Second line above the label, e.g. the state of a system ("Off", "Bone"). */
+  /**
+   * Second line, shown above the label, e.g. the state of a system ("Off", "Bone").
+   * It follows the label in the markup, so that the accessible name
+   * ("Skeletal, Bone") begins with the visible label (WCAG 2.5.3).
+   */
   caption?: string;
   /** Makes the button a toggle and reports its state to assistive technology. */
   pressed?: boolean;
@@ -52,8 +56,13 @@ export function IconButton({
       </span>
       {showLabel ? (
         <span className={styles.text} aria-hidden="true">
-          {caption ? <span className={styles.caption}>{caption}</span> : null}
           <span className={styles.label}>{label}</span>
+          {caption ? (
+            <>
+              {' '}
+              <span className={styles.caption}>{caption}</span>
+            </>
+          ) : null}
         </span>
       ) : null}
     </>

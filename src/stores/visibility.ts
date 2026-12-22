@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-/** A structure is visible unless it carries one of these overrides (DR-15). */
+/** A structure is visible unless it carries one of these overrides (DR-24). */
 export type VisibilityOverride = 'faded' | 'hidden';
 export type EffectiveVisibility = 'visible' | VisibilityOverride;
 
@@ -14,7 +14,7 @@ export interface SystemVisibility {
 export type OverrideMap = Readonly<Record<string, VisibilityOverride>>;
 export type SystemMap = Readonly<Record<string, SystemVisibility>>;
 
-/** The app opens with the skeletal system only, as in the research (INT-001). */
+/** The app opens with the skeletal system only: every other system is Off (F-01). */
 export const DEFAULT_SYSTEMS: SystemMap = {
   'system.skeletal': { enabled: true, depth: 0 },
 };
@@ -64,7 +64,7 @@ export function effectiveVisibility(
   return overrides[node.id] ?? 'visible';
 }
 
-/** A system shows a badge while any of its structures is hidden or faded (INT-104). */
+/** A system shows a badge while any of its structures is hidden or faded (DR-24, INT-106). */
 export function systemHasOverrides(
   systemId: string,
   overrides: OverrideMap,

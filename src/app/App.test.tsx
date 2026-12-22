@@ -69,7 +69,7 @@ describe('app shell', () => {
       within(nav)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['Search', 'Anatomy Tree', 'Tools', 'Settings']);
+    ).toEqual(['Search', 'Anatomy Tree', 'Tools', 'Settings', 'Save Screen']);
 
     const systems = screen.getByRole('group', { name: 'Body systems' });
     const names = within(systems)
@@ -78,7 +78,7 @@ describe('app shell', () => {
     expect(names).toEqual([
       'Models',
       'Skeletal, Bone',
-      'Connective, Off',
+      'Connective T., Off',
       'Muscular, Off',
       'Arterial, Off',
       'Venous, Off',
@@ -101,10 +101,12 @@ describe('app shell', () => {
     ).toEqual([]);
   });
 
-  it('says so when a system that is not built yet is pressed', async () => {
+  it('says so when something that is not built yet is pressed', async () => {
     const user = await renderApp();
     await user.click(screen.getByRole('button', { name: 'Muscular, Off' }));
     expect(await screen.findByText('Muscular: not available yet')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Screen' }));
+    expect(await screen.findByText('Saving a view is planned for Phase 6.')).toBeInTheDocument();
   });
 
   it('selects a structure from the tree and shows its path and its sheet', async () => {
@@ -278,6 +280,25 @@ describe('app shell', () => {
     await user.keyboard('{Control>}z{/Control}');
     await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
     expect(useSelectionStore.getState().selectedIds).toEqual([]);
+  });
+
+  it('moves the focus into a side panel and back to its button', async () => {
+    const user = await renderApp();
+    const button = screen.getByRole('button', { name: 'Settings' });
+    await user.click(button);
+    const panel = screen.getByRole('region', { name: 'Settings' });
+    expect(panel).toHaveFocus();
+    await user.tab();
+    expect(within(panel).getByRole('button', { name: 'Close' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('region', { name: 'Settings' })).toBeNull();
+    expect(button).toHaveFocus();
+
+    // Closing with the button itself leaves the focus on the button.
+    await user.click(button);
+    await user.click(button);
+    expect(screen.queryByRole('region', { name: 'Settings' })).toBeNull();
+    expect(button).toHaveFocus();
   });
 
   it('opens one side panel at a time and closes it with Escape', async () => {

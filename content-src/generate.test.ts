@@ -84,7 +84,8 @@ describe('generated skeletal hierarchy', () => {
   });
 
   it('reproduces the observed breadcrumb paths', () => {
-    const labels = (id: string): string[] => table.path(id).map((node) => node.shortName ?? node.name);
+    const labels = (id: string): string[] =>
+      table.path(id).map((node) => node.shortName ?? node.name);
     // INT-019
     expect(labels('bone.frontal-bone')).toEqual([
       'Skeletal System',

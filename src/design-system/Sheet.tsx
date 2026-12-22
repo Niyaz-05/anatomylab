@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Maximize2, Minimize2, X } from 'lucide-react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useRef } from 'react';
 import { IconButton } from './IconButton';
 import styles from './Sheet.module.css';
 
@@ -14,6 +14,12 @@ export interface SheetProps {
   onClose: () => void;
   /** Shows the button that switches between the two sizes. Default: true. */
   resizable?: boolean;
+  /**
+   * Moves the keyboard focus to the container when it appears and back to where
+   * it was when it goes. For a panel that a button opens; not for one that just
+   * accompanies what the user is doing elsewhere. Default: false.
+   */
+  takesFocus?: boolean;
   /** Extra buttons in the header, before the size and close buttons. */
   headerActions?: ReactNode;
   children: ReactNode;
@@ -32,6 +38,7 @@ export function Sheet({
   onSizeChange,
   onClose,
   resizable = true,
+  takesFocus = false,
   headerActions,
   children,
   className,
@@ -43,13 +50,30 @@ export function Sheet({
     }
   };
   const expanded = size === 'expanded';
+  const container = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const element = container.current;
+    if (!takesFocus || !element) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    element.focus({ preventScroll: true });
+    return () => {
+      // Give the focus back only if it was still here (it is on the body once
+      // the focused control has been removed). The user may have moved on.
+      const active = document.activeElement;
+      const lost = active === null || active === document.body || element.contains(active);
+      if (lost && opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [takesFocus]);
 
   return (
     // A region landmark that handles Escape for everything inside it.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <section
+      ref={container}
       className={clsx(styles.sheet, styles[placement], styles[size], className)}
       aria-label={title}
+      tabIndex={takesFocus ? -1 : undefined}
       onKeyDown={onKeyDown}
     >
       <header className={styles.header}>

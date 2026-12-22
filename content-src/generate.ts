@@ -43,17 +43,77 @@ const SYSTEM_BAR: readonly SystemBarEntry[] = [
     icon: 'skeletal',
     layers: [{ depth: 0, label: 'Bone' }],
   },
-  { id: 'bar.connective', label: 'Connective', systemId: 'system.connective-tissue', icon: 'connective', layers: [] },
-  { id: 'bar.muscular', label: 'Muscular', systemId: 'system.muscular', icon: 'muscular', layers: [] },
-  { id: 'bar.arterial', label: 'Arterial', systemId: 'system.cardiovascular', icon: 'arterial', layers: [] },
-  { id: 'bar.venous', label: 'Venous', systemId: 'system.cardiovascular', icon: 'venous', layers: [] },
-  { id: 'bar.lymphatic', label: 'Lymphatic', systemId: 'system.lymphoid', icon: 'lymphatic', layers: [] },
+  {
+    id: 'bar.connective',
+    label: 'Connective T.',
+    systemId: 'system.connective-tissue',
+    icon: 'connective',
+    layers: [],
+  },
+  {
+    id: 'bar.muscular',
+    label: 'Muscular',
+    systemId: 'system.muscular',
+    icon: 'muscular',
+    layers: [],
+  },
+  {
+    id: 'bar.arterial',
+    label: 'Arterial',
+    systemId: 'system.cardiovascular',
+    icon: 'arterial',
+    layers: [],
+  },
+  {
+    id: 'bar.venous',
+    label: 'Venous',
+    systemId: 'system.cardiovascular',
+    icon: 'venous',
+    layers: [],
+  },
+  {
+    id: 'bar.lymphatic',
+    label: 'Lymphatic',
+    systemId: 'system.lymphoid',
+    icon: 'lymphatic',
+    layers: [],
+  },
   { id: 'bar.nervous', label: 'Nervous', systemId: 'system.nervous', icon: 'nervous', layers: [] },
-  { id: 'bar.respiratory', label: 'Respiratory', systemId: 'system.respiratory', icon: 'respiratory', layers: [] },
-  { id: 'bar.digestive', label: 'Digestive', systemId: 'system.digestive', icon: 'digestive', layers: [] },
-  { id: 'bar.endocrine', label: 'Endocrine', systemId: 'system.endocrine-glands', icon: 'endocrine', layers: [] },
-  { id: 'bar.urogenital', label: 'Urogenital', systemId: 'system.urogenital', icon: 'urogenital', layers: [] },
-  { id: 'bar.integumentary', label: 'Integumentary', systemId: 'system.integumentary', icon: 'integumentary', layers: [] },
+  {
+    id: 'bar.respiratory',
+    label: 'Respiratory',
+    systemId: 'system.respiratory',
+    icon: 'respiratory',
+    layers: [],
+  },
+  {
+    id: 'bar.digestive',
+    label: 'Digestive',
+    systemId: 'system.digestive',
+    icon: 'digestive',
+    layers: [],
+  },
+  {
+    id: 'bar.endocrine',
+    label: 'Endocrine',
+    systemId: 'system.endocrine-glands',
+    icon: 'endocrine',
+    layers: [],
+  },
+  {
+    id: 'bar.urogenital',
+    label: 'Urogenital',
+    systemId: 'system.urogenital',
+    icon: 'urogenital',
+    layers: [],
+  },
+  {
+    id: 'bar.integumentary',
+    label: 'Integumentary',
+    systemId: 'system.integumentary',
+    icon: 'integumentary',
+    layers: [],
+  },
 ];
 
 export function generateSystems(): SystemsFile {
@@ -88,7 +148,10 @@ const REGION_LISTS: readonly (readonly [NodeKind, 'parts' | 'surfaces' | 'landma
  * entry becomes one node under every structure that reads that content, so a
  * paired bone gets a left and a right copy.
  */
-function regionNodes(structures: readonly AnatomyNode[], contents: readonly NodeContent[]): AnatomyNode[] {
+function regionNodes(
+  structures: readonly AnatomyNode[],
+  contents: readonly NodeContent[],
+): AnatomyNode[] {
   const out: AnatomyNode[] = [];
   for (const content of contents) {
     const owners = structures.filter((node) => stripSide(node.id) === content.key);

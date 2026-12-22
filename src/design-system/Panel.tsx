@@ -12,7 +12,11 @@ export interface PanelProps {
 
 const ignoreSize = (): void => undefined;
 
-/** A titled side panel with a close button, e.g. the anatomy tree. Escape closes it. */
+/**
+ * A titled side panel with a close button, e.g. the anatomy tree. It takes
+ * the keyboard focus when it opens and returns it when it closes; Escape
+ * closes it.
+ */
 export function Panel(props: PanelProps) {
   return (
     <Sheet
@@ -20,6 +24,7 @@ export function Panel(props: PanelProps) {
       placement="side"
       size="expanded"
       resizable={false}
+      takesFocus
       onSizeChange={ignoreSize}
     />
   );

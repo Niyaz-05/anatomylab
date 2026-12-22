@@ -111,8 +111,7 @@ export function DesignGallery() {
   visit(undefined, 0);
 
   return (
-    <main className={styles.page}>
-      <h1 className={styles.title}>Design system</h1>
+    <div className={styles.page}>
       <p className={styles.lead}>
         Tokens and core components. Everything in the app is built from what is shown here.
       </p>
@@ -336,6 +335,6 @@ export function DesignGallery() {
           </Sheet>
         </div>
       </Section>
-    </main>
+    </div>
   );
 }

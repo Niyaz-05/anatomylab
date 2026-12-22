@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import {
+  breadcrumbOf,
+  isPlanned,
+  structureNodes,
+  structuresOf,
+  systemBar,
+  table,
+  tabsOf,
+  treeChildrenOf,
+} from './anatomy';
+
+describe('anatomy data of the app', () => {
+  it('loads the hierarchy with the skeletal system in place', () => {
+    expect(table.roots.map((node) => node.id)).toContain('system.skeletal');
+    expect(structureNodes).toHaveLength(695);
+    expect(systemBar).toHaveLength(12);
+  });
+
+  it('gives the tabs of a structure from its content (DR-05)', () => {
+    expect(tabsOf(table.require('bone.femur.left'))).toEqual([
+      'description',
+      'isolate',
+      'parts',
+      'surfaces',
+      'landmarks',
+      'slices',
+      'models',
+      'conditions',
+      'exercises',
+      'stretches',
+    ]);
+    // No content yet: the names and the isolated view are still offered.
+    expect(tabsOf(table.require('bone.tibia.left'))).toEqual(['description', 'isolate']);
+    // Left and right share one content file.
+    expect(tabsOf(table.require('bone.femur.right'))).toEqual(
+      tabsOf(table.require('bone.femur.left')),
+    );
+  });
+
+  it('does not offer a whole system for isolation', () => {
+    expect(tabsOf(table.require('system.skeletal'))).not.toContain('isolate');
+    expect(tabsOf(table.require('system.muscular'))).toEqual(['description']);
+    expect(tabsOf(table.require('group.appendicular-skeleton'))).toContain('isolate');
+  });
+
+  it('writes the path without sides, repeating a bone that sits in a group of its name', () => {
+    expect(breadcrumbOf('bone.femur.left').map((crumb) => crumb.label)).toEqual([
+      'Skeletal System',
+      'Appendicular',
+      'Lower Limb',
+      'Free Part of Lower Limb',
+      'Thigh & Leg',
+      'Femur',
+      'Femur',
+    ]);
+    expect(breadcrumbOf('bone.sternum').map((crumb) => crumb.id)).toEqual([
+      'system.skeletal',
+      'group.axial-skeleton',
+      'group.bones-of-thorax',
+      'bone.sternum',
+    ]);
+    expect(breadcrumbOf('no.such.node')).toEqual([]);
+  });
+
+  it('lists the structures a group stands for', () => {
+    const femur = structuresOf('group.femur.left').map((node) => node.id);
+    expect(femur[0]).toBe('bone.femur.left');
+    expect(femur.length).toBeGreaterThan(1);
+    expect(femur.every((id) => id.endsWith('.left'))).toBe(true);
+    expect(structuresOf('bone.femur.left').map((node) => node.id)).toEqual(['bone.femur.left']);
+    expect(structuresOf('system.skeletal')).toHaveLength(695);
+    expect(structuresOf('system.muscular')).toEqual([]);
+    expect(structuresOf('no.such.node')).toEqual([]);
+  });
+
+  it('lists tree rows and knows which systems are still to come', () => {
+    expect(treeChildrenOf('system.skeletal').map((node) => node.name)).toEqual([
+      'Axial Skeleton',
+      'Appendicular Skeleton',
+    ]);
+    expect(isPlanned(table.require('system.muscular'))).toBe(true);
+    expect(isPlanned(table.require('bone.femur.left'))).toBe(false);
+  });
+});

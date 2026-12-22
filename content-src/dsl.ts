@@ -37,7 +37,12 @@ export interface Spec {
 
 type Extra = Pick<Spec, 'short' | 'latin' | 'synonyms' | 'paired' | 'features'>;
 
-export function group(slug: string, name: string, children: readonly Spec[], extra: Extra = {}): Spec {
+export function group(
+  slug: string,
+  name: string,
+  children: readonly Spec[],
+  extra: Extra = {},
+): Spec {
   return { kind: 'group', slug, name, children, ...extra };
 }
 
@@ -52,7 +57,8 @@ export function tooth(slug: string, name: string, extra: Extra = {}): Spec {
 /** Array access that fails loudly instead of returning undefined. */
 export function at<T>(items: readonly T[], index: number): T {
   const item = items[index];
-  if (item === undefined) throw new Error(`Index ${index} is out of range (length ${items.length})`);
+  if (item === undefined)
+    throw new Error(`Index ${index} is out of range (length ${items.length})`);
   return item;
 }
 

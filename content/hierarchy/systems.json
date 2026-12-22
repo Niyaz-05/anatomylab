@@ -16,7 +16,7 @@
   ],
   "systemBar": [
     {"id":"bar.skeletal","label":"Skeletal","systemId":"system.skeletal","icon":"skeletal","layers":[{"depth":0,"label":"Bone"}]},
-    {"id":"bar.connective","label":"Connective","systemId":"system.connective-tissue","icon":"connective","layers":[]},
+    {"id":"bar.connective","label":"Connective T.","systemId":"system.connective-tissue","icon":"connective","layers":[]},
     {"id":"bar.muscular","label":"Muscular","systemId":"system.muscular","icon":"muscular","layers":[]},
     {"id":"bar.arterial","label":"Arterial","systemId":"system.cardiovascular","icon":"arterial","layers":[]},
     {"id":"bar.venous","label":"Venous","systemId":"system.cardiovascular","icon":"venous","layers":[]},

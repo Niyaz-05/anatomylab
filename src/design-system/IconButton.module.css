@@ -81,9 +81,10 @@
   box-shadow: 0 0 0 2px var(--color-canvas);
 }
 
+/* The caption comes second in the markup and is drawn first. */
 .text {
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   align-items: center;
   line-height: var(--leading-tight);
 }

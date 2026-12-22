@@ -48,7 +48,11 @@ function neighbourFacets(shortName: string, neighbours: readonly string[]): Feat
   });
 }
 
-function endFacets(name: string, proximal: readonly string[], distal?: readonly string[]): FeatureSpec[] {
+function endFacets(
+  name: string,
+  proximal: readonly string[],
+  distal?: readonly string[],
+): FeatureSpec[] {
   const facets: FeatureSpec[] = [
     {
       slug: 'proximal-articular-facet',
@@ -250,67 +254,72 @@ const armAndForearm = group(
   { short: 'Arm & Forearm' },
 );
 
-const CARPALS: readonly (readonly [string, string, string, readonly string[], readonly string[]])[] =
+const CARPALS: readonly (readonly [
+  string,
+  string,
+  string,
+  readonly string[],
+  readonly string[],
+])[] = [
   [
+    'scaphoid-bone',
+    'Scaphoid',
+    'Os scaphoideum',
+    ['Navicular Bone of Hand'],
+    ['radius', 'lunate-bone', 'capitate-bone', 'trapezium-bone', 'trapezoid-bone'],
+  ],
+  [
+    'lunate-bone',
+    'Lunate',
+    'Os lunatum',
+    ['Semilunar Bone'],
+    ['radius', 'scaphoid-bone', 'capitate-bone', 'hamate-bone', 'triquetrum-bone'],
+  ],
+  [
+    'triquetrum-bone',
+    'Triquetrum',
+    'Os triquetrum',
+    ['Triquetral Bone'],
+    ['lunate-bone', 'pisiform-bone', 'hamate-bone'],
+  ],
+  ['pisiform-bone', 'Pisiform', 'Os pisiforme', [], ['triquetrum-bone']],
+  [
+    'trapezium-bone',
+    'Trapezium',
+    'Os trapezium',
+    ['Greater Multangular Bone'],
+    ['scaphoid-bone', 'trapezoid-bone', 'metacarpal-1', 'metacarpal-2'],
+  ],
+  [
+    'trapezoid-bone',
+    'Trapezoid',
+    'Os trapezoideum',
+    ['Lesser Multangular Bone'],
+    ['scaphoid-bone', 'trapezium-bone', 'capitate-bone', 'metacarpal-2'],
+  ],
+  [
+    'capitate-bone',
+    'Capitate',
+    'Os capitatum',
+    ['Os Magnum'],
     [
       'scaphoid-bone',
-      'Scaphoid',
-      'Os scaphoideum',
-      ['Navicular Bone of Hand'],
-      ['radius', 'lunate-bone', 'capitate-bone', 'trapezium-bone', 'trapezoid-bone'],
-    ],
-    [
       'lunate-bone',
-      'Lunate',
-      'Os lunatum',
-      ['Semilunar Bone'],
-      ['radius', 'scaphoid-bone', 'capitate-bone', 'hamate-bone', 'triquetrum-bone'],
-    ],
-    [
-      'triquetrum-bone',
-      'Triquetrum',
-      'Os triquetrum',
-      ['Triquetral Bone'],
-      ['lunate-bone', 'pisiform-bone', 'hamate-bone'],
-    ],
-    ['pisiform-bone', 'Pisiform', 'Os pisiforme', [], ['triquetrum-bone']],
-    [
-      'trapezium-bone',
-      'Trapezium',
-      'Os trapezium',
-      ['Greater Multangular Bone'],
-      ['scaphoid-bone', 'trapezoid-bone', 'metacarpal-1', 'metacarpal-2'],
-    ],
-    [
       'trapezoid-bone',
-      'Trapezoid',
-      'Os trapezoideum',
-      ['Lesser Multangular Bone'],
-      ['scaphoid-bone', 'trapezium-bone', 'capitate-bone', 'metacarpal-2'],
-    ],
-    [
-      'capitate-bone',
-      'Capitate',
-      'Os capitatum',
-      ['Os Magnum'],
-      [
-        'scaphoid-bone',
-        'lunate-bone',
-        'trapezoid-bone',
-        'hamate-bone',
-        'metacarpal-2',
-        'metacarpal-3',
-        'metacarpal-4',
-      ],
-    ],
-    [
       'hamate-bone',
-      'Hamate',
-      'Os hamatum',
-      ['Unciform Bone'],
-      ['lunate-bone', 'triquetrum-bone', 'capitate-bone', 'metacarpal-4', 'metacarpal-5'],
+      'metacarpal-2',
+      'metacarpal-3',
+      'metacarpal-4',
     ],
-  ];
+  ],
+  [
+    'hamate-bone',
+    'Hamate',
+    'Os hamatum',
+    ['Unciform Bone'],
+    ['lunate-bone', 'triquetrum-bone', 'capitate-bone', 'metacarpal-4', 'metacarpal-5'],
+  ],
+];
 
 const METACARPAL_BASE = [
   ['trapezium-bone'],
@@ -380,9 +389,14 @@ const upperLimb = group(
   'Bones of Upper Limb',
   [
     pectoralGirdle,
-    group('bones-of-free-part-of-upper-limb', 'Bones of Free Part of Upper Limb', [armAndForearm, hand], {
-      short: 'Free Part of Upper Limb',
-    }),
+    group(
+      'bones-of-free-part-of-upper-limb',
+      'Bones of Free Part of Upper Limb',
+      [armAndForearm, hand],
+      {
+        short: 'Free Part of Upper Limb',
+      },
+    ),
   ],
   { short: 'Upper Limb', latin: 'Ossa membri superioris', paired: true },
 );
@@ -690,9 +704,14 @@ const lowerLimb = group(
   'Bones of Lower Limb',
   [
     hipBone,
-    group('bones-of-free-part-of-lower-limb', 'Bones of Free Part of Lower Limb', [thighAndLeg, foot], {
-      short: 'Free Part of Lower Limb',
-    }),
+    group(
+      'bones-of-free-part-of-lower-limb',
+      'Bones of Free Part of Lower Limb',
+      [thighAndLeg, foot],
+      {
+        short: 'Free Part of Lower Limb',
+      },
+    ),
   ],
   { short: 'Lower Limb', latin: 'Ossa membri inferioris', paired: true },
 );

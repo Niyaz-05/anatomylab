@@ -33,7 +33,8 @@ function main(): void {
     console.log(`wrote ${relative(ROOT, path)} (${(text.length / 1024).toFixed(1)} kB)`);
   }
 
-  const count = (kind: string): number => skeletal.nodes.filter((node) => node.kind === kind).length;
+  const count = (kind: string): number =>
+    skeletal.nodes.filter((node) => node.kind === kind).length;
   console.log(
     `skeletal: ${skeletal.nodes.length} nodes - ${count('bone')} bones, ${count('tooth')} teeth, ` +
       `${count('feature')} features, ${count('group')} groups, ` +

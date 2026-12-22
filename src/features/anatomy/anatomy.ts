@@ -55,10 +55,14 @@ export function treeChildrenOf(nodeId: string): readonly AnatomyNode[] {
   return table.children(nodeId).filter((node) => TREE_KINDS.has(node.kind));
 }
 
-/** Tabs of the selection sheet for a node, decided by its content. */
+/**
+ * Tabs of the selection sheet for a node, decided by its content (DR-05).
+ * A whole body system is not offered for isolation: in the research the root
+ * system shows Description and Models only (User Interface Inventory, section 3).
+ */
 export function tabsOf(node: AnatomyNode): TabId[] {
   return getAvailableTabs({
-    hasMeshes: table.meshIds(node.id).length > 0,
+    hasMeshes: node.kind !== 'system' && table.meshIds(node.id).length > 0,
     contentTabs: contentIndex.entries[contentKeyOf(node)]?.tabs,
   });
 }

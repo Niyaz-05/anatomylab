@@ -10,9 +10,12 @@ interface UiState {
   readonly sheetSize: SheetSize;
   /** Tab shown in the selection sheet. Kept as a string: tab IDs belong to the domain. */
   readonly activeTab: string;
-  /** Expanded tree rows. Remembered while the panel is closed (INT-061). */
+  /** Expanded tree rows. Remembered while the panel is closed (INT-006). */
   readonly expandedTreeIds: Readonly<Record<string, true>>;
-  /** Text in the tree search field. It survives closing the panel (INT-122). */
+  /**
+   * Text in the tree search field. The reference keeps it while the panel is
+   * closed (INT-122); whether to clear it on reopening is settled in Phase 2 (DR-32).
+   */
   readonly treeQuery: string;
   togglePanel: (panel: PanelId) => void;
   closePanel: () => void;

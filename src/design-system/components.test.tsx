@@ -214,6 +214,41 @@ describe('Sheet', () => {
 });
 
 describe('Panel', () => {
+  it('takes the focus when it opens and gives it back when it closes', async () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            Open
+          </button>
+          {open ? (
+            <Panel
+              title="Tools"
+              onClose={() => {
+                setOpen(false);
+              }}
+            >
+              Content
+            </Panel>
+          ) : null}
+        </>
+      );
+    }
+    render(<Harness />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(opener);
+    expect(screen.getByRole('region', { name: 'Tools' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Tools' })).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+
   it('is a titled region with a close button and no size button', async () => {
     const onClose = vi.fn();
     render(

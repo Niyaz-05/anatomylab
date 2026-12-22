@@ -3,7 +3,7 @@ import { create } from 'zustand';
 /**
  * One undoable change. Every user action that changes the model state
  * (selection, camera, visibility, tool edits) is wrapped in a command so that
- * Undo and Redo work the same way everywhere (INT-107, DR-29).
+ * Undo and Redo work the same way everywhere (DR-25, F-32, INT-107).
  */
 export interface Command {
   /** Shown in the Undo and Redo tooltips, e.g. "Select Femur (Left)". */

@@ -41,6 +41,7 @@ export function ModelScreen() {
 
   return (
     <div className={styles.screen}>
+      <h1 className="visually-hidden">3D model</h1>
       <div className={styles.stage}>
         <TopBar />
         <main className={styles.viewport} aria-label="3D model">

@@ -10,7 +10,7 @@ import {
   Waypoints,
   Zap,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import { IconButton, Panel } from '@/design-system';
 import { PlannedNote } from '@/features/shared/PlannedNote';
 import { useUiStore } from '@/stores/ui';
@@ -52,6 +52,7 @@ const GROUPS: readonly { title: string; tools: readonly { label: string; icon: R
 
 export function ToolsPanel() {
   const close = useUiStore((state) => state.closePanel);
+  const headingId = useId();
   return (
     <Panel title="Tools" onClose={close}>
       <div className={styles.body}>
@@ -59,8 +60,10 @@ export function ToolsPanel() {
           The tools are not built yet. This is the list that is planned.
         </PlannedNote>
         {GROUPS.map((group) => (
-          <section key={group.title} aria-label={`${group.title} tools`}>
-            <h3 className={styles.heading}>{group.title}</h3>
+          <div key={group.title} role="group" aria-labelledby={`${headingId}-${group.title}`}>
+            <h3 id={`${headingId}-${group.title}`} className={styles.heading}>
+              {group.title} tools
+            </h3>
             <div className={styles.grid}>
               {group.tools.map((tool) => (
                 <IconButton
@@ -73,7 +76,7 @@ export function ToolsPanel() {
                 />
               ))}
             </div>
-          </section>
+          </div>
         ))}
       </div>
     </Panel>
