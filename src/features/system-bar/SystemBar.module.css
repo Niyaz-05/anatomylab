@@ -1,0 +1,33 @@
+.bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-height: var(--size-system-bar);
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+  background: linear-gradient(to top, var(--color-canvas) 35%, transparent);
+}
+
+.bar > * {
+  flex: 1 0 auto;
+  max-width: 6rem;
+}
+
+/* A system that is switched on stands out from the ones that are off. */
+.on {
+  color: var(--color-text);
+}
+
+.on span:last-child span:last-child {
+  font-weight: var(--weight-semibold);
+}
+
+.popover {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}

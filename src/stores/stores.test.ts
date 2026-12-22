@@ -6,7 +6,12 @@ import { composeCommands, HISTORY_LIMIT, useHistoryStore } from './history';
 import { DEFAULT_PREFERENCES, usePreferencesStore } from './preferences';
 import { useSelectionStore } from './selection';
 import { useUiStore } from './ui';
-import { effectiveVisibility, systemHasOverrides, useVisibilityStore, withOverrides } from './visibility';
+import {
+  effectiveVisibility,
+  systemHasOverrides,
+  useVisibilityStore,
+  withOverrides,
+} from './visibility';
 
 const selected = (): readonly string[] => useSelectionStore.getState().selectedIds;
 const history = () => useHistoryStore.getState();
@@ -48,7 +53,11 @@ describe('history', () => {
 
   it('keeps a bounded number of steps', () => {
     for (let index = 0; index < HISTORY_LIMIT + 25; index += 1) {
-      history().execute({ label: `step ${index}`, apply: () => undefined, revert: () => undefined });
+      history().execute({
+        label: `step ${index}`,
+        apply: () => undefined,
+        revert: () => undefined,
+      });
     }
     expect(history().past).toHaveLength(HISTORY_LIMIT);
     expect(history().past[0]?.label).toBe('step 25');
@@ -180,13 +189,18 @@ describe('visibility', () => {
   });
 
   it('reports the badge state of a system', () => {
-    const systemOf = (id: string): string => (id.startsWith('bone.') ? 'system.skeletal' : 'system.other');
+    const systemOf = (id: string): string =>
+      id.startsWith('bone.') ? 'system.skeletal' : 'system.other';
     const overrides = withOverrides({}, ['bone.femur.left'], 'hidden');
     expect(systemHasOverrides('system.skeletal', overrides, systemOf)).toBe(true);
     expect(systemHasOverrides('system.muscular', overrides, systemOf)).toBe(false);
-    expect(systemHasOverrides('system.skeletal', withOverrides(overrides, ['bone.femur.left'], 'visible'), systemOf)).toBe(
-      false,
-    );
+    expect(
+      systemHasOverrides(
+        'system.skeletal',
+        withOverrides(overrides, ['bone.femur.left'], 'visible'),
+        systemOf,
+      ),
+    ).toBe(false);
   });
 });
 
@@ -210,10 +224,16 @@ describe('preferences', () => {
   it('loads defaults, saves changes and reads them back', async () => {
     const adapter = new MemoryStorageAdapter();
     await usePreferencesStore.getState().hydrate(adapter);
-    expect(usePreferencesStore.getState()).toMatchObject({ preferences: DEFAULT_PREFERENCES, loaded: true });
+    expect(usePreferencesStore.getState()).toMatchObject({
+      preferences: DEFAULT_PREFERENCES,
+      loaded: true,
+    });
 
     usePreferencesStore.getState().update({ quality: 'low' });
-    expect(await adapter.get('preferences', 'ui')).toEqual({ ...DEFAULT_PREFERENCES, quality: 'low' });
+    expect(await adapter.get('preferences', 'ui')).toEqual({
+      ...DEFAULT_PREFERENCES,
+      quality: 'low',
+    });
 
     usePreferencesStore.setState({ preferences: DEFAULT_PREFERENCES, loaded: false });
     await usePreferencesStore.getState().hydrate(adapter);

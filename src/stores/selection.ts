@@ -7,7 +7,7 @@ interface SelectionState {
    */
   readonly selectedIds: readonly string[];
   /** Low-level setter. UI code uses the undoable actions in `actions.ts`. */
-  replace(ids: readonly string[]): void;
+  replace: (ids: readonly string[]) => void;
 }
 
 export const useSelectionStore = create<SelectionState>()((set) => ({

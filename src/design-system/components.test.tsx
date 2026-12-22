@@ -8,6 +8,7 @@ import {
   clearToasts,
   IconButton,
   Modal,
+  Panel,
   Popover,
   SearchField,
   Sheet,
@@ -181,13 +182,84 @@ describe('Sheet', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it('has no size button as a side panel', () => {
-    render(
-      <Sheet title="Femur" placement="side" size="compact" onSizeChange={vi.fn()} onClose={vi.fn()}>
+  it('can be resized in either placement unless that is switched off', async () => {
+    const onSizeChange = vi.fn();
+    const { rerender } = render(
+      <Sheet
+        title="Femur"
+        placement="side"
+        size="expanded"
+        onSizeChange={onSizeChange}
+        onClose={vi.fn()}
+      >
+        Text
+      </Sheet>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Make panel smaller' }));
+    expect(onSizeChange).toHaveBeenCalledWith('compact');
+    rerender(
+      <Sheet
+        title="Femur"
+        placement="side"
+        size="expanded"
+        resizable={false}
+        onSizeChange={onSizeChange}
+        onClose={vi.fn()}
+      >
         Text
       </Sheet>,
     );
     expect(screen.queryByRole('button', { name: /Make panel/ })).toBeNull();
+  });
+});
+
+describe('Panel', () => {
+  it('is a titled region with a close button and no size button', async () => {
+    const onClose = vi.fn();
+    render(
+      <Panel title="Anatomy Tree" onClose={onClose}>
+        Rows
+      </Panel>,
+    );
+    expect(screen.getByRole('region', { name: 'Anatomy Tree' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Make panel/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe('IconButton as a link', () => {
+  it('gives the child element the look, the name and the content of the button', () => {
+    render(
+      <IconButton asChild label="Hub" showLabel icon={<svg data-testid="glyph" />}>
+        {/* The button supplies the content of the link. */}
+        {/* eslint-disable-next-line jsx-a11y/anchor-has-content */}
+        <a href="/hub" />
+      </IconButton>,
+    );
+    const link = screen.getByRole('link', { name: 'Hub' });
+    expect(link).toHaveAttribute('href', '/hub');
+    expect(within(link).getByTestId('glyph')).toBeInTheDocument();
+    expect(link).toHaveTextContent('Hub');
+  });
+});
+
+describe('Toast with an action', () => {
+  it('runs the action from its button', async () => {
+    const onSelect = vi.fn();
+    render(
+      <ToastProvider>
+        <span>App</span>
+      </ToastProvider>,
+    );
+    act(() => {
+      showToast({ title: 'A new version is ready', action: { label: 'Reload', onSelect } });
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Reload' }));
+    expect(onSelect).toHaveBeenCalledOnce();
+    act(() => {
+      clearToasts();
+    });
   });
 });
 

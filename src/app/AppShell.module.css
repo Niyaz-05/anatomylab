@@ -1,0 +1,18 @@
+.app {
+  position: fixed;
+  inset: 0;
+  background: var(--color-canvas);
+}
+
+.model {
+  position: absolute;
+  inset: 0;
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-modal);
+  overflow-y: auto;
+  background: var(--color-canvas);
+}

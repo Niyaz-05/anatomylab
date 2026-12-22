@@ -1,0 +1,69 @@
+.screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* The viewport fills the stage; everything else is laid over it in three rows. */
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.viewport {
+  position: absolute;
+  inset: 0;
+}
+
+.stage > :not(.viewport) {
+  position: relative;
+  z-index: var(--z-chrome);
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+
+/* Clicks between the panels go through to the model. */
+.middle {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  pointer-events: none;
+}
+
+.left,
+.right {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 0;
+}
+
+.left > *,
+.right > * {
+  pointer-events: auto;
+}
+
+.right {
+  z-index: var(--z-panel);
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  pointer-events: none;
+}

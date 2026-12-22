@@ -1,0 +1,112 @@
+.sheet {
+  pointer-events: auto;
+}
+
+.tabs {
+  flex: 1;
+}
+
+.panel {
+  padding: var(--space-3) var(--space-4) var(--space-5);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-1);
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+.actions button {
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.floating {
+  align-self: flex-start;
+  margin: 0 0 var(--space-2) var(--space-3);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-1);
+  box-shadow: var(--shadow-1);
+  pointer-events: auto;
+}
+
+.description {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 44rem;
+}
+
+.description section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.description h3 {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.description p,
+.description dd,
+.description li {
+  color: var(--color-text-muted);
+}
+
+.sample {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  border: 1px dashed var(--color-accent);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.description .sample {
+  color: var(--color-accent-strong);
+}
+
+.synonyms {
+  font-size: var(--text-sm);
+}
+
+.term {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 9.5rem) 1fr;
+  gap: var(--space-3);
+}
+
+.facts dt {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.references {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+  list-style: decimal;
+  font-size: var(--text-sm);
+}
+
+.message {
+  padding: var(--space-2) 0;
+  color: var(--color-text-muted);
+}

@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { Toast as RadixToast } from 'radix-ui';
 import { type ReactNode, useSyncExternalStore } from 'react';
+import { Button } from './Button';
 import { IconButton } from './IconButton';
 import styles from './Overlay.module.css';
 import { currentToasts, dismissToast, subscribeToToasts } from './toastStore';
@@ -26,6 +27,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <RadixToast.Description className={styles.toastDescription}>
               {toast.description}
             </RadixToast.Description>
+          ) : null}
+          {toast.action ? (
+            <RadixToast.Action asChild altText={toast.action.label}>
+              <Button size="sm" className={styles.toastAction} onClick={toast.action.onSelect}>
+                {toast.action.label}
+              </Button>
+            </RadixToast.Action>
           ) : null}
           <RadixToast.Close asChild>
             <IconButton className={styles.toastClose} label="Dismiss" icon={<X />} />

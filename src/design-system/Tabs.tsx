@@ -16,6 +16,11 @@ export interface TabsProps {
   value: string;
   onValueChange: (id: string) => void;
   orientation?: 'horizontal' | 'vertical';
+  /**
+   * "automatic": moving the focus with the arrow keys switches the tab.
+   * "manual": the arrow keys only move the focus; Enter or Space switches.
+   */
+  activation?: 'automatic' | 'manual';
   /** `TabPanel` elements, one per tab. */
   children: ReactNode;
   className?: string;
@@ -33,6 +38,7 @@ export function Tabs({
   value,
   onValueChange,
   orientation = 'horizontal',
+  activation = 'automatic',
   children,
   className,
 }: TabsProps) {
@@ -77,6 +83,7 @@ export function Tabs({
       value={value}
       onValueChange={onValueChange}
       orientation={orientation}
+      activationMode={activation}
       className={clsx(styles.root, styles[orientation], className)}
     >
       <div className={styles.bar}>

@@ -1,9 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
+import { thirdPartyNotices } from './scripts/vite/thirdPartyNotices.ts';
 import { APP_DESCRIPTION, APP_NAME, APP_THEME_COLOR } from './src/app/config.ts';
+
+const packageJson = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as {
+  version: string;
+};
 
 /** Injects the product identity from src/app/config.ts into index.html. */
 function appIdentity(): Plugin {
@@ -22,6 +30,7 @@ export default defineConfig({
   plugins: [
     react(),
     appIdentity(),
+    thirdPartyNotices(APP_NAME),
     VitePWA({
       // The app registers the worker itself (src/platform/pwa) so that it can
       // tell the user when an update is ready instead of reloading under them.
@@ -49,7 +58,7 @@ export default defineConfig({
       },
       workbox: {
         // App shell: code, styles, fonts, icons and the bundled hierarchy/content.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,txt}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [
@@ -78,6 +87,7 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
+  define: { __APP_VERSION__: JSON.stringify(packageJson.version) },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

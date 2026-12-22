@@ -72,7 +72,8 @@ export function parseGlbJson(data: Uint8Array): GltfJson {
 
 const IDENTITY_MATRIX = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const near = (a: number[] | undefined, b: number[]): boolean =>
-  a === undefined || (a.length === b.length && a.every((value, i) => Math.abs(value - (b[i] ?? 0)) < 1e-6));
+  a === undefined ||
+  (a.length === b.length && a.every((value, i) => Math.abs(value - (b[i] ?? 0)) < 1e-6));
 
 function hasIdentityTransform(node: GltfNode): boolean {
   return (
@@ -127,8 +128,12 @@ export function summarizeGlb(data: Uint8Array): GlbSummary {
       const pMin = vec3(position?.min);
       const pMax = vec3(position?.max);
       if (pMin && pMax) {
-        min = min ? [Math.min(min[0], pMin[0]), Math.min(min[1], pMin[1]), Math.min(min[2], pMin[2])] : pMin;
-        max = max ? [Math.max(max[0], pMax[0]), Math.max(max[1], pMax[1]), Math.max(max[2], pMax[2])] : pMax;
+        min = min
+          ? [Math.min(min[0], pMin[0]), Math.min(min[1], pMin[1]), Math.min(min[2], pMin[2])]
+          : pMin;
+        max = max
+          ? [Math.max(max[0], pMax[0]), Math.max(max[1], pMax[1]), Math.max(max[2], pMax[2])]
+          : pMax;
       }
     }
     meshes.push({

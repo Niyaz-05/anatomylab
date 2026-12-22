@@ -46,7 +46,8 @@ describe('content schema', () => {
     };
     expect(nodeContentSchema.safeParse(content({ description })).success).toBe(true);
     expect(
-      nodeContentSchema.safeParse({ ...content(), parts: [{ key: 'Not Kebab', name: 'Head' }] }).success,
+      nodeContentSchema.safeParse({ ...content(), parts: [{ key: 'Not Kebab', name: 'Head' }] })
+        .success,
     ).toBe(false);
   });
 
@@ -61,13 +62,17 @@ describe('content schema', () => {
       captions: [{ src: '/sample-media/clip.en.vtt', language: 'en', label: 'English' }],
     };
     expect(mediaItemSchema.safeParse(video).success).toBe(true);
-    expect(mediaItemSchema.safeParse({ ...video, src: 'http://insecure.example/clip.mp4' }).success).toBe(false);
+    expect(
+      mediaItemSchema.safeParse({ ...video, src: 'http://insecure.example/clip.mp4' }).success,
+    ).toBe(false);
 
     const quiz = {
       id: 'quiz.test',
       licence,
       title: 'Quiz',
-      questions: [{ type: 'identify-structure', key: 'q1', prompt: 'Select it.', answer: 'bone.test' }],
+      questions: [
+        { type: 'identify-structure', key: 'q1', prompt: 'Select it.', answer: 'bone.test' },
+      ],
     };
     expect(quizSchema.safeParse(quiz).success).toBe(true);
     expect(quizSchema.safeParse({ ...quiz, questions: [] }).success).toBe(false);
@@ -106,11 +111,8 @@ describe('tab rules', () => {
   it('always offers Description, and Isolate only for something that can be shown', () => {
     expect(getAvailableTabs({ hasMeshes: true })).toEqual(['description', 'isolate']);
     expect(getAvailableTabs({ hasMeshes: false })).toEqual(['description']);
-    expect(getAvailableTabs({ hasMeshes: true, contentTabs: ['sutures', 'parts', 'description'] })).toEqual([
-      'description',
-      'isolate',
-      'parts',
-      'sutures',
-    ]);
+    expect(
+      getAvailableTabs({ hasMeshes: true, contentTabs: ['sutures', 'parts', 'description'] }),
+    ).toEqual(['description', 'isolate', 'parts', 'sutures']);
   });
 });

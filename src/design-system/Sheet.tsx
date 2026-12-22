@@ -12,6 +12,8 @@ export interface SheetProps {
   size: 'compact' | 'expanded';
   onSizeChange: (size: 'compact' | 'expanded') => void;
   onClose: () => void;
+  /** Shows the button that switches between the two sizes. Default: true. */
+  resizable?: boolean;
   /** Extra buttons in the header, before the size and close buttons. */
   headerActions?: ReactNode;
   children: ReactNode;
@@ -29,6 +31,7 @@ export function Sheet({
   size,
   onSizeChange,
   onClose,
+  resizable = true,
   headerActions,
   children,
   className,
@@ -60,7 +63,7 @@ export function Sheet({
         </div>
         <div className={styles.actions}>
           {headerActions}
-          {placement === 'bottom' ? (
+          {resizable ? (
             <IconButton
               label={expanded ? 'Make panel smaller' : 'Make panel larger'}
               icon={expanded ? <Minimize2 /> : <Maximize2 />}

@@ -72,6 +72,10 @@
   white-space: nowrap;
 }
 
+.strong {
+  font-weight: var(--weight-semibold);
+}
+
 .hint {
   flex: none;
   color: var(--color-text-subtle);

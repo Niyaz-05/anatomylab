@@ -71,7 +71,8 @@ export function checkAssets(
       owner.set(nodeId, file.id);
     }
     for (const regionId of Object.keys(file.regions ?? {})) {
-      if (!byId.has(regionId)) add('error', `${file.id}: region ${regionId} is not in the hierarchy`);
+      if (!byId.has(regionId))
+        add('error', `${file.id}: region ${regionId} is not in the hierarchy`);
     }
 
     const levels = file.lods.map((lod) => lod.level);
@@ -85,7 +86,10 @@ export function checkAssets(
         continue;
       }
       if (bytes.byteLength !== lod.sizeBytes) {
-        add('error', `${file.id}: ${lod.file} is ${bytes.byteLength} bytes, manifest says ${lod.sizeBytes}`);
+        add(
+          'error',
+          `${file.id}: ${lod.file} is ${bytes.byteLength} bytes, manifest says ${lod.sizeBytes}`,
+        );
       }
       if (lod.level === 0 && file.core) coreBytes += bytes.byteLength;
 
@@ -96,7 +100,8 @@ export function checkAssets(
         add('error', `${file.id}: ${lod.file} cannot be read: ${String(error)}`);
         continue;
       }
-      if (summary.version !== '2.0') add('error', `${lod.file}: glTF version is ${summary.version}`);
+      if (summary.version !== '2.0')
+        add('error', `${lod.file}: glTF version is ${summary.version}`);
       if (summary.unnamedMeshNodes > 0) {
         add('error', `${lod.file}: ${summary.unnamedMeshNodes} mesh node(s) have no name`);
       }
@@ -109,10 +114,16 @@ export function checkAssets(
         if (found.has(mesh.name)) add('error', `${lod.file}: mesh name ${mesh.name} is used twice`);
         found.add(mesh.name);
         if (!expected.has(mesh.name)) {
-          add('error', `${lod.file}: mesh "${mesh.name}" is not listed in nodeIds (names must equal node IDs)`);
+          add(
+            'error',
+            `${lod.file}: mesh "${mesh.name}" is not listed in nodeIds (names must equal node IDs)`,
+          );
         }
         if (!mesh.identityTransform) {
-          add('error', `${lod.file}: mesh "${mesh.name}" has a transform; apply all transforms before export`);
+          add(
+            'error',
+            `${lod.file}: mesh "${mesh.name}" has a transform; apply all transforms before export`,
+          );
         }
         if (lod.level === 0 && mesh.min && mesh.max) {
           minY = Math.min(minY, mesh.min[1]);
@@ -131,11 +142,17 @@ export function checkAssets(
       const usesDraco = summary.extensionsUsed.includes('KHR_draco_mesh_compression');
       const declared = file.geometryCompression;
       if ((declared === 'meshopt') !== usesMeshopt || (declared === 'draco') !== usesDraco) {
-        add('warning', `${lod.file}: geometry compression does not match the manifest (${declared})`);
+        add(
+          'warning',
+          `${lod.file}: geometry compression does not match the manifest (${declared})`,
+        );
       }
       const usesKtx2 = summary.extensionsUsed.includes('KHR_texture_basisu');
       if ((file.textureCompression === 'ktx2') !== usesKtx2) {
-        add('warning', `${lod.file}: texture compression does not match the manifest (${file.textureCompression})`);
+        add(
+          'warning',
+          `${lod.file}: texture compression does not match the manifest (${file.textureCompression})`,
+        );
       }
     }
   }
@@ -155,7 +172,10 @@ export function checkAssets(
     add('error', `No mesh for: ${shown}${more}`);
   }
   if (missingOptional > 0) {
-    add('warning', `${missingOptional} feature mesh(es) are missing; placeholders will be shown for them`);
+    add(
+      'warning',
+      `${missingOptional} feature mesh(es) are missing; placeholders will be shown for them`,
+    );
   }
 
   if (lod0Triangles > BUDGET.lod0Triangles) {
@@ -168,10 +188,16 @@ export function checkAssets(
     const height = maxY - minY;
     const fullBody = manifest.files.some((file) => file.core);
     if (fullBody && (height < BUDGET.minBodyHeight || height > BUDGET.maxBodyHeight)) {
-      add('error', `Model height is ${height.toFixed(3)} units; expected metres (about 1.7). Check the export scale`);
+      add(
+        'error',
+        `Model height is ${height.toFixed(3)} units; expected metres (about 1.7). Check the export scale`,
+      );
     }
     if (Math.abs(minY) > 0.05) {
-      add('warning', `Lowest point is at y = ${minY.toFixed(3)}; the origin should be on the floor between the feet`);
+      add(
+        'warning',
+        `Lowest point is at y = ${minY.toFixed(3)}; the origin should be on the floor between the feet`,
+      );
     }
   }
 

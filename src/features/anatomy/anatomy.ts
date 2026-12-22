@@ -1,0 +1,86 @@
+import {
+  type ContentIndex,
+  contentIndexSchema,
+  getAvailableTabs,
+  type TabId,
+} from '@/domain/content/tabs';
+import { loadAnatomy } from '@/domain/hierarchy/load';
+import { type AnatomyNode, TREE_KINDS } from '@/domain/hierarchy/schema';
+import { contentKeyOf, stripSideLabel } from '@/domain/ids';
+
+/**
+ * The anatomy data of the app: the hierarchy and the content index, read from
+ * the generated files in /content and validated once at start-up.
+ *
+ * The files are imported through a glob so that TypeScript does not have to
+ * infer a type for several hundred kilobytes of JSON.
+ */
+const hierarchyFiles = import.meta.glob<unknown>('/content/hierarchy/*.json', {
+  eager: true,
+  import: 'default',
+});
+const indexFiles = import.meta.glob<unknown>('/content/index.json', {
+  eager: true,
+  import: 'default',
+});
+
+const SYSTEMS_FILE = '/content/hierarchy/systems.json';
+const systemFiles = Object.keys(hierarchyFiles)
+  .filter((path) => path !== SYSTEMS_FILE)
+  .sort()
+  .map((path) => hierarchyFiles[path]);
+
+const loaded = loadAnatomy(hierarchyFiles[SYSTEMS_FILE], systemFiles);
+
+export const table = loaded.table;
+export const systemBar = loaded.systemBar;
+export const contentIndex: ContentIndex = contentIndexSchema.parse(
+  indexFiles['/content/index.json'],
+);
+
+/** Nodes that own a mesh: the things that can be shown, hidden and picked. */
+export const structureNodes: readonly AnatomyNode[] = table
+  .all()
+  .filter((node) => node.meshIds.length > 0);
+
+/** The structures at or below a node: what "hide" or "fade" acts on for a group. */
+export function structuresOf(nodeId: string): readonly AnatomyNode[] {
+  const node = table.get(nodeId);
+  if (!node) return [];
+  return [node, ...table.descendants(nodeId)].filter((item) => item.meshIds.length > 0);
+}
+
+/** Rows shown under a node in the anatomy tree. */
+export function treeChildrenOf(nodeId: string): readonly AnatomyNode[] {
+  return table.children(nodeId).filter((node) => TREE_KINDS.has(node.kind));
+}
+
+/** Tabs of the selection sheet for a node, decided by its content. */
+export function tabsOf(node: AnatomyNode): TabId[] {
+  return getAvailableTabs({
+    hasMeshes: table.meshIds(node.id).length > 0,
+    contentTabs: contentIndex.entries[contentKeyOf(node)]?.tabs,
+  });
+}
+
+export interface Crumb {
+  readonly id: string;
+  readonly label: string;
+}
+
+/**
+ * Path from the system down to the node. Labels are short and carry no side,
+ * as recorded in the research (INT-019); a bone inside a group of the same
+ * name appears twice, as it does there.
+ */
+export function breadcrumbOf(nodeId: string): Crumb[] {
+  return table.path(nodeId).map((node) => ({
+    id: node.id,
+    label: stripSideLabel(node.shortName ?? node.name),
+  }));
+}
+
+/** True for a system that is listed but has no structures yet. */
+export function isPlanned(node: AnatomyNode): boolean {
+  return table.require(node.systemId).status === 'planned';
+}

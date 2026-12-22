@@ -27,6 +27,12 @@
   border-right: 1px solid var(--color-border);
 }
 
+/* A vertical list with no panel beside it (a menu of sections) uses the full width. */
+.vertical .bar:only-child {
+  flex: 1;
+  border-right: 0;
+}
+
 .list {
   display: flex;
   flex: 1;

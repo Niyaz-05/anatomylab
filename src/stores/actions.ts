@@ -45,7 +45,11 @@ function cameraCommand(label: string, next: CameraPose, viewAlreadyThere: boolea
   };
 }
 
-function overridesCommand(label: string, nodeIds: readonly string[], state: EffectiveVisibility): Command {
+function overridesCommand(
+  label: string,
+  nodeIds: readonly string[],
+  state: EffectiveVisibility,
+): Command {
   const before = useVisibilityStore.getState().overrides;
   const after = withOverrides(before, nodeIds, state);
   return {
@@ -140,6 +144,9 @@ export type { VisibilityOverride };
 export function resetModelState(): void {
   useSelectionStore.getState().replace([]);
   useCameraStore.setState({ pose: DEFAULT_CAMERA_POSE, moveRequest: 0, isDefault: true });
-  useVisibilityStore.setState({ overrides: {}, systems: { 'system.skeletal': { enabled: true, depth: 0 } } });
+  useVisibilityStore.setState({
+    overrides: {},
+    systems: { 'system.skeletal': { enabled: true, depth: 0 } },
+  });
   useHistoryStore.getState().clear();
 }

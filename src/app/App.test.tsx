@@ -1,0 +1,379 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearToasts } from '@/design-system';
+import { actions, resetModelState } from '@/stores/actions';
+import { useCameraStore } from '@/stores/camera';
+import { DEFAULT_PREFERENCES, usePreferencesStore } from '@/stores/preferences';
+import { useSelectionStore } from '@/stores/selection';
+import { DEFAULT_TAB, useUiStore } from '@/stores/ui';
+import { useVisibilityStore } from '@/stores/visibility';
+import { App } from './App';
+
+// The 3D view needs WebGL, which jsdom does not have. The shell is tested around a stand-in.
+vi.mock('@/features/viewport/ModelViewport', () => ({
+  default: () => <div data-testid="viewport-stub" />,
+}));
+
+const FEMUR_PATH = [
+  'system.skeletal',
+  'group.appendicular-skeleton',
+  'group.bones-of-lower-limb.left',
+  'group.bones-of-free-part-of-lower-limb.left',
+  'group.bones-of-thigh-and-leg.left',
+  'group.femur.left',
+];
+
+function resetApp(): void {
+  resetModelState();
+  useUiStore.setState({
+    openPanel: null,
+    sheetSize: 'compact',
+    activeTab: DEFAULT_TAB,
+    expandedTreeIds: {},
+    treeQuery: '',
+  });
+  usePreferencesStore.setState({ preferences: DEFAULT_PREFERENCES, loaded: false });
+  clearToasts();
+  window.localStorage.clear();
+  delete document.documentElement.dataset.reducedMotion;
+  window.history.pushState({}, '', '/');
+}
+
+async function renderApp(): Promise<ReturnType<typeof userEvent.setup>> {
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByTestId('viewport-stub');
+  return user;
+}
+
+const selectFemur = (): void => {
+  act(() => {
+    actions.select('bone.femur.left', 'Femur (Left)');
+  });
+};
+
+beforeEach(resetApp);
+afterEach(resetApp);
+
+describe('app shell', () => {
+  it('lays out the navigation, the system bar and an empty top bar', async () => {
+    await renderApp();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('aria-label')),
+    ).toEqual(['Hub', 'Library', 'Help & About']);
+    expect(
+      within(nav)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Search', 'Anatomy Tree', 'Tools', 'Settings']);
+
+    const systems = screen.getByRole('group', { name: 'Body systems' });
+    const names = within(systems)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'));
+    expect(names).toEqual([
+      'Models',
+      'Skeletal, Bone',
+      'Connective, Off',
+      'Muscular, Off',
+      'Arterial, Off',
+      'Venous, Off',
+      'Lymphatic, Off',
+      'Nervous, Off',
+      'Respiratory, Off',
+      'Digestive, Off',
+      'Endocrine, Off',
+      'Urogenital, Off',
+      'Integumentary, Off',
+    ]);
+
+    // Nothing has happened yet: no Home, no Undo, no Redo, no path, no sheet.
+    for (const name of ['Home', 'Undo', 'Redo'])
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Location of the selection' })).toBeNull();
+    // The only region on screen is the (empty) notification area.
+    expect(
+      screen.queryAllByRole('region').filter((region) => region.tagName === 'SECTION'),
+    ).toEqual([]);
+  });
+
+  it('says so when a system that is not built yet is pressed', async () => {
+    const user = await renderApp();
+    await user.click(screen.getByRole('button', { name: 'Muscular, Off' }));
+    expect(await screen.findByText('Muscular: not available yet')).toBeInTheDocument();
+  });
+
+  it('selects a structure from the tree and shows its path and its sheet', async () => {
+    const user = await renderApp();
+    act(() => {
+      useUiStore.getState().expandTreeRows(FEMUR_PATH);
+    });
+    const treeButton = screen.getByRole('button', { name: 'Anatomy Tree' });
+    expect(treeButton).toHaveAttribute('aria-expanded', 'false');
+    await user.click(treeButton);
+    expect(treeButton).toHaveAttribute('aria-expanded', 'true');
+
+    const tree = screen.getByRole('tree', { name: 'Structures' });
+    // The reference structure: a group row, then the bone itself and its articular surfaces.
+    const rows = within(tree).getAllByRole('treeitem', { name: 'Femur (Left)' });
+    expect(rows).toHaveLength(2);
+    await user.click(rows[1]!);
+    expect(useSelectionStore.getState().selectedIds).toEqual(['bone.femur.left']);
+
+    const path = screen.getByRole('navigation', { name: 'Location of the selection' });
+    expect(
+      within(path)
+        .getAllByRole('button')
+        .map((crumb) => crumb.textContent),
+    ).toEqual([
+      'Skeletal System',
+      'Appendicular',
+      'Lower Limb',
+      'Free Part of Lower Limb',
+      'Thigh & Leg',
+      'Femur',
+      'Femur',
+    ]);
+
+    const sheet = screen.getByRole('region', { name: 'Femur (Left)' });
+    expect(within(sheet).getByText('Femur', { selector: '[lang="la"]' })).toBeInTheDocument();
+    // The tabs come from the content of the structure (DR-05), in a fixed order.
+    expect(
+      within(sheet)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual([
+      'Description',
+      'Isolate',
+      'Parts',
+      'Surfaces',
+      'Landmarks',
+      'Slices',
+      'Models',
+      'Conditions',
+      'Exercises',
+      'Stretches',
+    ]);
+    // While the sheet is small no section is open.
+    expect(within(sheet).queryByRole('tabpanel')).toBeNull();
+
+    // A level of the path selects that group.
+    await user.click(within(path).getByRole('button', { name: 'Thigh & Leg' }));
+    expect(useSelectionStore.getState().selectedIds).toEqual(['group.bones-of-thigh-and-leg.left']);
+    expect(screen.getByRole('region', { name: 'Bones of Thigh & Leg (Left)' })).toBeInTheDocument();
+  });
+
+  it('opens a section, which makes the sheet larger, and reads the description', async () => {
+    const user = await renderApp();
+    selectFemur();
+    const sheet = screen.getByRole('region', { name: 'Femur (Left)' });
+    await user.click(within(sheet).getByRole('tab', { name: 'Description' }));
+    expect(useUiStore.getState().sheetSize).toBe('expanded');
+    const panel = await within(sheet).findByRole('tabpanel');
+    expect(await within(panel).findByText(/longest and strongest bone/)).toBeInTheDocument();
+    expect(within(panel).getByText('Quick facts')).toBeInTheDocument();
+    expect(within(panel).getByText('Long bone')).toBeInTheDocument();
+    expect(within(panel).getByText(/Sample text written for development/)).toBeInTheDocument();
+
+    // A section that has no view yet says in which phase it comes.
+    await user.click(within(sheet).getByRole('tab', { name: 'Parts' }));
+    expect(within(sheet).getByRole('tabpanel')).toHaveTextContent('Planned · Phase 4');
+
+    await user.click(within(sheet).getByRole('button', { name: 'Make panel smaller' }));
+    expect(within(sheet).queryByRole('tabpanel')).toBeNull();
+  });
+
+  it('describes a structure that has no content yet without failing', async () => {
+    const user = await renderApp();
+    act(() => {
+      actions.select('bone.tibia.left', 'Tibia (Left)');
+    });
+    const sheet = screen.getByRole('region', { name: 'Tibia (Left)' });
+    expect(
+      within(sheet)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual(['Description', 'Isolate']);
+    await user.click(within(sheet).getByRole('tab', { name: 'Description' }));
+    expect(await within(sheet).findByText(/No description has been written/)).toBeInTheDocument();
+  });
+
+  it('hides and fades the selection, marks the system and brings everything back', async () => {
+    const user = await renderApp();
+    selectFemur();
+    const toolbar = screen.getByRole('group', { name: 'Visibility of the selection' });
+    const hide = within(toolbar).getByRole('button', { name: 'Hide' });
+    const fade = within(toolbar).getByRole('button', { name: 'Fade' });
+
+    await user.click(fade);
+    expect(fade).toHaveAttribute('aria-pressed', 'true');
+    expect(useVisibilityStore.getState().overrides).toEqual({ 'bone.femur.left': 'faded' });
+    await user.click(fade);
+    expect(useVisibilityStore.getState().overrides).toEqual({});
+
+    await user.click(hide);
+    expect(hide).toHaveAttribute('aria-pressed', 'true');
+    // The sheet stays open on a hidden structure, as in the reference.
+    expect(screen.getByRole('region', { name: 'Femur (Left)' })).toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByRole('region', { name: 'Femur (Left)' })).getByRole('button', {
+        name: 'Close',
+      }),
+    );
+    expect(screen.queryByRole('region', { name: 'Femur (Left)' })).toBeNull();
+    // Closing the sheet leaves the structure hidden; the system button says so.
+    const skeletal = screen.getByRole('button', {
+      name: 'Skeletal, Bone, some structures are hidden or faded',
+    });
+    await user.click(skeletal);
+    await user.click(await screen.findByRole('button', { name: 'Show hidden' }));
+    expect(useVisibilityStore.getState().overrides).toEqual({});
+    expect(screen.getByRole('button', { name: 'Skeletal, Bone' })).toBeInTheDocument();
+  });
+
+  it('switches the skeletal system off and on from its layer control', async () => {
+    const user = await renderApp();
+    await user.click(screen.getByRole('button', { name: 'Skeletal, Bone' }));
+    await user.click(await screen.findByRole('button', { name: 'Show fewer layers' }));
+    expect(useVisibilityStore.getState().systems['system.skeletal']?.enabled).toBe(false);
+    expect(screen.getByRole('button', { name: 'Skeletal, Off' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show more layers' }));
+    expect(useVisibilityStore.getState().systems['system.skeletal']?.enabled).toBe(true);
+  });
+
+  it('shows Home, Undo and Redo only while they can act, and undoes from the keyboard', async () => {
+    const user = await renderApp();
+    selectFemur();
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveAttribute(
+      'title',
+      'Undo: Select Femur (Left) (Ctrl+Z)',
+    );
+    expect(screen.queryByRole('button', { name: 'Redo' })).toBeNull();
+    // The view has not moved, so there is nothing for Home to do.
+    expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
+
+    act(() => {
+      actions.commitCameraGesture({ position: [1, 1, 3], target: [0, 1, 0] });
+    });
+    await user.click(screen.getByRole('button', { name: 'Home' }));
+    // Home returns the view and clears the selection in one step.
+    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(useSelectionStore.getState().selectedIds).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
+
+    await user.keyboard('{Control>}z{/Control}');
+    expect(useSelectionStore.getState().selectedIds).toEqual(['bone.femur.left']);
+    expect(useCameraStore.getState().isDefault).toBe(false);
+    expect(screen.getByRole('button', { name: 'Redo' })).toHaveAttribute(
+      'title',
+      'Redo: Home (Ctrl+Y)',
+    );
+    await user.keyboard('{Control>}y{/Control}');
+    expect(useSelectionStore.getState().selectedIds).toEqual([]);
+    await user.keyboard('{Control>}z{/Control}');
+    await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+    expect(useSelectionStore.getState().selectedIds).toEqual([]);
+  });
+
+  it('opens one side panel at a time and closes it with Escape', async () => {
+    const user = await renderApp();
+    await user.click(screen.getByRole('button', { name: 'Tools' }));
+    const tools = screen.getByRole('region', { name: 'Tools' });
+    expect(within(tools).getByRole('button', { name: 'Labels' })).toBeDisabled();
+    expect(tools).toHaveTextContent('Planned · Phase 5');
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(screen.queryByRole('region', { name: 'Tools' })).toBeNull();
+    const search = screen.getByRole('region', { name: 'Search' });
+    await user.click(within(search).getByRole('button', { name: 'Browse the Anatomy Tree' }));
+    const tree = screen.getByRole('region', { name: 'Anatomy Tree' });
+    within(tree).getAllByRole('treeitem')[0]!.focus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Anatomy Tree' })).toBeNull();
+  });
+
+  it('keeps the model state while another page is open', async () => {
+    const user = await renderApp();
+    selectFemur();
+    const hub = screen.getByRole('link', { name: 'Hub' });
+    await user.click(hub);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hub' })).toHaveFocus();
+    expect(document.title).toBe('Hub · AnatomyLab');
+    // The model view is still there, but out of reach while the page covers it.
+    expect(screen.getByTestId('viewport-stub').closest('[inert]')).not.toBeNull();
+
+    await user.click(screen.getByRole('link', { name: 'Back to the model' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { level: 1, name: 'Hub' })).toBeNull();
+    });
+    expect(screen.getByTestId('viewport-stub').closest('[inert]')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Femur (Left)' })).toBeInTheDocument();
+    expect(document.title).toBe('AnatomyLab');
+    expect(hub).toHaveFocus();
+  });
+
+  it('has an About page with the attribution list, and a page for unknown addresses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              schemaVersion: 1,
+              units: 'metres',
+              upAxis: 'Y',
+              forwardAxis: '+Z',
+              files: [],
+            }),
+          ),
+        ),
+      ),
+    );
+    window.history.pushState({}, '', '/about');
+    render(<App />);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Help & About' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/No model files are installed yet/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Sample content - replace before release/).length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.getByRole('link', { name: 'Open-source licences and notices' })).toHaveAttribute(
+      'href',
+      '/third-party-notices.txt',
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it('shows a not-found page for an unknown address', async () => {
+    window.history.pushState({}, '', '/nowhere');
+    render(<App />);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Page not found' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the model' })).toHaveAttribute('href', '/');
+  });
+
+  it('applies and remembers the motion setting', async () => {
+    const user = await renderApp();
+    await waitFor(() => {
+      expect(usePreferencesStore.getState().loaded).toBe(true);
+    });
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Motion' }), 'Reduce motion');
+    expect(document.documentElement.dataset.reducedMotion).toBe('on');
+    await waitFor(() => {
+      expect(window.localStorage.getItem('alab:preferences:ui')).toContain('"reducedMotion":"on"');
+    });
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Motion' }),
+      'Follow the system setting',
+    );
+    expect(document.documentElement.dataset.reducedMotion).toBeUndefined();
+  });
+});

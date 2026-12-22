@@ -71,10 +71,11 @@
   padding-top: var(--space-2);
 }
 
+/* Clear of the navigation rail and of the system bar. */
 .toastViewport {
   position: fixed;
-  right: var(--space-4);
-  bottom: var(--space-4);
+  right: calc(var(--size-rail) + var(--space-3));
+  bottom: calc(var(--size-system-bar) + var(--space-3));
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
@@ -120,8 +121,14 @@
 }
 
 .toastClose {
-  grid-row: 1 / span 2;
+  grid-row: 1 / span 3;
   grid-column: 2;
+}
+
+.toastAction {
+  grid-column: 1;
+  justify-self: start;
+  margin-top: var(--space-1);
 }
 
 @keyframes rise {

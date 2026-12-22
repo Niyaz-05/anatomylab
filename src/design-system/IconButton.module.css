@@ -21,16 +21,33 @@
   color: var(--color-text);
 }
 
-.button[aria-pressed='true'] {
+.button {
+  text-decoration: none;
+}
+
+.button[aria-pressed='true'],
+.button[aria-expanded='true'],
+.button[aria-current='page'] {
   color: var(--color-text);
 }
 
-.button[aria-pressed='true'] .icon {
+.button[aria-pressed='true'] .icon,
+.button[aria-expanded='true'] .icon,
+.button[aria-current='page'] .icon {
   color: var(--color-accent);
 }
 
 .button:disabled {
   opacity: 0.4;
+}
+
+/* Announced as unavailable but still reachable, so that it can explain itself. */
+.button[aria-disabled='true'] {
+  color: var(--color-text-subtle);
+}
+
+.button[aria-disabled='true'] .icon {
+  opacity: 0.55;
 }
 
 .stacked {
@@ -83,6 +100,7 @@
   white-space: nowrap;
 }
 
-.button[aria-pressed='true'] .label {
+.button[aria-pressed='true'] .label,
+.button[aria-expanded='true'] .label {
   font-weight: var(--weight-semibold);
 }

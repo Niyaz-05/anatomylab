@@ -2,7 +2,11 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PATHS, readJson, ROOT } from '../content-src/files';
-import { type AnatomyNode, hierarchyFileSchema, systemsFileSchema } from '../src/domain/hierarchy/schema';
+import {
+  type AnatomyNode,
+  hierarchyFileSchema,
+  systemsFileSchema,
+} from '../src/domain/hierarchy/schema';
 import { BUDGET, checkAssets, type CheckIssue } from './lib/assetsCheck';
 import { checkContent } from './lib/contentCheck';
 import { buildGlb, type GltfJson, summarizeGlb } from './lib/glb';
@@ -21,7 +25,10 @@ describe('content:check', () => {
 });
 
 /** A .glb holding one named mesh per ID, each a quad standing between y = 0 and `height`. */
-function glb(ids: readonly string[], options: { height?: number; translate?: boolean } = {}): Uint8Array {
+function glb(
+  ids: readonly string[],
+  options: { height?: number; translate?: boolean } = {},
+): Uint8Array {
   const height = options.height ?? 1.7;
   const json: GltfJson = {
     asset: { version: '2.0' },
@@ -31,15 +38,16 @@ function glb(ids: readonly string[], options: { height?: number; translate?: boo
       ...(options.translate ? { translation: [0, 1, 0] } : {}),
     })),
     meshes: ids.map(() => ({ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] })),
-    accessors: [
-      { count: 4, min: [-0.2, 0, -0.1], max: [0.2, height, 0.1] },
-      { count: 6 },
-    ],
+    accessors: [{ count: 4, min: [-0.2, 0, -0.1], max: [0.2, height, 0.1] }, { count: 6 }],
   };
   return buildGlb(json);
 }
 
-function manifest(ids: readonly string[], bytes: Uint8Array, extra: Record<string, unknown> = {}): unknown {
+function manifest(
+  ids: readonly string[],
+  bytes: Uint8Array,
+  extra: Record<string, unknown> = {},
+): unknown {
   return {
     schemaVersion: 1,
     units: 'metres',
@@ -50,7 +58,14 @@ function manifest(ids: readonly string[], bytes: Uint8Array, extra: Record<strin
         id: 'skeletal-test',
         systemId: 'system.skeletal',
         nodeIds: ids,
-        lods: [{ level: 0, file: 'skeletal/test.glb', sizeBytes: bytes.byteLength, triangles: ids.length * 2 }],
+        lods: [
+          {
+            level: 0,
+            file: 'skeletal/test.glb',
+            sizeBytes: bytes.byteLength,
+            triangles: ids.length * 2,
+          },
+        ],
         geometryCompression: 'none',
         textureCompression: 'none',
         core: true,
@@ -62,15 +77,25 @@ function manifest(ids: readonly string[], bytes: Uint8Array, extra: Record<strin
 }
 
 const requiredIds = nodes
-  .filter((node) => node.systemId === 'system.skeletal' && (node.kind === 'bone' || node.kind === 'tooth'))
+  .filter(
+    (node) =>
+      node.systemId === 'system.skeletal' && (node.kind === 'bone' || node.kind === 'tooth'),
+  )
   .map((node) => node.id);
 
 describe('assets:check', () => {
   it('reads mesh names, triangle counts and bounds from a .glb', () => {
     const summary = summarizeGlb(glb(['bone.femur.left', 'bone.femur.right']));
     expect(summary.version).toBe('2.0');
-    expect(summary.meshes.map((mesh) => mesh.name)).toEqual(['bone.femur.left', 'bone.femur.right']);
-    expect(summary.meshes[0]).toMatchObject({ triangles: 2, identityTransform: true, max: [0.2, 1.7, 0.1] });
+    expect(summary.meshes.map((mesh) => mesh.name)).toEqual([
+      'bone.femur.left',
+      'bone.femur.right',
+    ]);
+    expect(summary.meshes[0]).toMatchObject({
+      triangles: 2,
+      identityTransform: true,
+      max: [0.2, 1.7, 0.1],
+    });
     expect(() => summarizeGlb(new Uint8Array(32))).toThrow(/Not a binary glTF/);
   });
 
@@ -84,7 +109,9 @@ describe('assets:check', () => {
     const bytes = glb(requiredIds);
     const issues = checkAssets(manifest(requiredIds, bytes), nodes, () => bytes);
     expect(errors(issues)).toEqual([]);
-    expect(issues.some((issue) => issue.level === 'warning' && issue.message.includes('feature mesh'))).toBe(true);
+    expect(
+      issues.some((issue) => issue.level === 'warning' && issue.message.includes('feature mesh')),
+    ).toBe(true);
   });
 
   it('reports missing bones, unknown names and names that are not listed', () => {
@@ -101,8 +128,8 @@ describe('assets:check', () => {
   it('reports wrong units, unapplied transforms and missing files', () => {
     const centimetres = glb(requiredIds, { height: 170 });
     expect(
-      errors(checkAssets(manifest(requiredIds, centimetres), nodes, () => centimetres)).some((message) =>
-        message.includes('expected metres'),
+      errors(checkAssets(manifest(requiredIds, centimetres), nodes, () => centimetres)).some(
+        (message) => message.includes('expected metres'),
       ),
     ).toBe(true);
 
@@ -125,15 +152,29 @@ describe('assets:check', () => {
     expect(BUDGET.lod0Triangles).toBe(1_500_000);
     const bytes = glb(requiredIds);
     const wrongSize = manifest(requiredIds, new Uint8Array(3));
-    expect(errors(checkAssets(wrongSize, nodes, () => bytes)).some((m) => m.includes('manifest says 3'))).toBe(true);
-    expect(errors(checkAssets({ files: [] }, nodes, () => undefined))[0]).toMatch(/does not match the schema/);
+    expect(
+      errors(checkAssets(wrongSize, nodes, () => bytes)).some((m) => m.includes('manifest says 3')),
+    ).toBe(true);
+    expect(errors(checkAssets({ files: [] }, nodes, () => undefined))[0]).toMatch(
+      /does not match the schema/,
+    );
   });
 });
 
 /** Product identity: the names of the reference product must never ship. */
 describe('identity', () => {
   const FORBIDDEN = /complete\s*anatomy|3d4medical|elsevier/i;
-  const TEXT = new Set(['.ts', '.tsx', '.css', '.html', '.json', '.svg', '.vtt', '.webmanifest', '.js']);
+  const TEXT = new Set([
+    '.ts',
+    '.tsx',
+    '.css',
+    '.html',
+    '.json',
+    '.svg',
+    '.vtt',
+    '.webmanifest',
+    '.js',
+  ]);
 
   function* walk(directory: string): Generator<string> {
     for (const name of readdirSync(directory)) {
@@ -145,7 +186,9 @@ describe('identity', () => {
 
   it('keeps the reference product names out of code, content and metadata', () => {
     const offenders: string[] = [];
-    const roots = ['src', 'content', 'content-src', 'public', 'e2e'].map((name) => join(ROOT, name));
+    const roots = ['src', 'content', 'content-src', 'public', 'e2e'].map((name) =>
+      join(ROOT, name),
+    );
     for (const path of [...roots.flatMap((root) => [...walk(root)]), join(ROOT, 'index.html')]) {
       // This file names the forbidden words in order to search for them.
       if (path.endsWith('checks.test.ts')) continue;

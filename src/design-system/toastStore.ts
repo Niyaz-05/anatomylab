@@ -4,6 +4,8 @@ export interface ToastMessage {
   tone?: 'info' | 'success' | 'danger';
   /** Milliseconds before the toast leaves by itself. Default 5000. */
   duration?: number;
+  /** A button inside the toast, e.g. "Reload". Pressing it also closes the toast. */
+  action?: { label: string; onSelect: () => void };
 }
 
 export interface ActiveToast extends ToastMessage {

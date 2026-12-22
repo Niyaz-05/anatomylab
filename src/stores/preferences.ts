@@ -20,8 +20,8 @@ interface PreferencesState {
   /** False until stored preferences have been read. */
   readonly loaded: boolean;
   /** Reads stored preferences and keeps the adapter for later writes. */
-  hydrate(adapter: StorageAdapter): Promise<void>;
-  update(change: Partial<Preferences>): void;
+  hydrate: (adapter: StorageAdapter) => Promise<void>;
+  update: (change: Partial<Preferences>) => void;
 }
 
 let storage: StorageAdapter | undefined;

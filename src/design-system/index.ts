@@ -2,6 +2,7 @@ export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from './Breadcr
 export { Button, type ButtonProps } from './Button';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { Modal, type ModalProps } from './Modal';
+export { Panel, type PanelProps } from './Panel';
 export { Popover, type PopoverProps } from './Popover';
 export { SearchField, type SearchFieldProps } from './SearchField';
 export { Sheet, type SheetProps } from './Sheet';
@@ -12,5 +13,6 @@ export { SYSTEM_ICON_NAMES } from './systemGlyphs';
 export { type TabItem, TabPanel, Tabs, type TabsProps } from './Tabs';
 export { ToastProvider } from './Toast';
 export { clearToasts, showToast, type ToastMessage } from './toastStore';
+export { useMediaQuery } from './useMediaQuery';
 export { viewportTokens, type ViewportTokens, WIDE_LAYOUT_MIN_WIDTH } from './tokens';
 export { Tree, type TreeProps, type TreeRow } from './Tree';

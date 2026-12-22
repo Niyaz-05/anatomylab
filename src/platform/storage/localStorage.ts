@@ -1,4 +1,10 @@
-import { assertStorageName, settle, type StorageAdapter, StorageError, toStoredJson } from './types';
+import {
+  assertStorageName,
+  settle,
+  type StorageAdapter,
+  StorageError,
+  toStoredJson,
+} from './types';
 
 /**
  * Stores each value under `<namespace>:<collection>:<key>` in Web Storage.

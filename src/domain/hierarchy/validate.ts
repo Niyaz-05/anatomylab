@@ -121,7 +121,11 @@ export function validateHierarchy(nodes: readonly AnatomyNode[]): HierarchyIssue
     const key = `${node.parentId ?? ''}|${node.kind}`;
     const names = siblingNames.get(key) ?? new Set<string>();
     if (names.has(node.name)) {
-      report('duplicate-sibling-name', node.id, `Another ${node.kind} sibling is named "${node.name}"`);
+      report(
+        'duplicate-sibling-name',
+        node.id,
+        `Another ${node.kind} sibling is named "${node.name}"`,
+      );
     }
     names.add(node.name);
     siblingNames.set(key, names);

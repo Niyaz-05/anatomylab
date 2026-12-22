@@ -1,19 +1,25 @@
 import clsx from 'clsx';
+import { Slot } from 'radix-ui';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import styles from './IconButton.module.css';
 
-export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
+export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Accessible name. Shown under the icon when `showLabel` is set, otherwise as a tooltip. */
   label: string;
   icon: ReactNode;
   showLabel?: boolean;
-  /** Second line under the label, e.g. the state of a system ("Off", "Bone"). */
+  /** Second line above the label, e.g. the state of a system ("Off", "Bone"). */
   caption?: string;
   /** Makes the button a toggle and reports its state to assistive technology. */
   pressed?: boolean;
-  /** Text for a small dot badge, e.g. "Some structures are hidden". */
+  /** Text for a small dot badge, e.g. "some structures are hidden". */
   badge?: string;
   size?: 'md' | 'lg';
+  /**
+   * Render the single child element (for example a router link) with the
+   * look and content of the button, instead of a `<button>`.
+   */
+  asChild?: boolean;
 }
 
 export function IconButton({
@@ -24,20 +30,22 @@ export function IconButton({
   pressed,
   badge,
   size = 'md',
+  asChild = false,
   className,
   type = 'button',
+  children,
   ...rest
 }: IconButtonProps) {
   const name = [label, caption, badge].filter(Boolean).join(', ');
-  return (
-    <button
-      type={type}
-      className={clsx(styles.button, styles[size], showLabel && styles.stacked, className)}
-      aria-label={name}
-      aria-pressed={pressed}
-      title={showLabel ? undefined : label}
-      {...rest}
-    >
+  const shared = {
+    className: clsx(styles.button, styles[size], showLabel && styles.stacked, className),
+    'aria-label': name,
+    'aria-pressed': pressed,
+    title: showLabel ? undefined : label,
+    ...rest,
+  };
+  const content = (
+    <>
       <span className={styles.icon} aria-hidden="true">
         {icon}
         {badge ? <span className={styles.badge} data-testid="badge" /> : null}
@@ -48,6 +56,19 @@ export function IconButton({
           <span className={styles.label}>{label}</span>
         </span>
       ) : null}
+    </>
+  );
+  if (asChild) {
+    return (
+      <Slot.Root {...shared}>
+        {content}
+        <Slot.Slottable>{children}</Slot.Slottable>
+      </Slot.Root>
+    );
+  }
+  return (
+    <button type={type} {...shared}>
+      {content}
     </button>
   );
 }

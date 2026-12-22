@@ -14,14 +14,14 @@ interface UiState {
   readonly expandedTreeIds: Readonly<Record<string, true>>;
   /** Text in the tree search field. It survives closing the panel (INT-122). */
   readonly treeQuery: string;
-  togglePanel(panel: PanelId): void;
-  closePanel(): void;
-  setSheetSize(size: SheetSize): void;
-  setActiveTab(tab: string): void;
-  setTreeExpanded(nodeId: string, expanded: boolean): void;
+  togglePanel: (panel: PanelId) => void;
+  closePanel: () => void;
+  setSheetSize: (size: SheetSize) => void;
+  setActiveTab: (tab: string) => void;
+  setTreeExpanded: (nodeId: string, expanded: boolean) => void;
   /** Expands every row in `nodeIds`, e.g. the ancestors of the selection. */
-  expandTreeRows(nodeIds: readonly string[]): void;
-  setTreeQuery(query: string): void;
+  expandTreeRows: (nodeIds: readonly string[]) => void;
+  setTreeQuery: (query: string) => void;
 }
 
 export const DEFAULT_TAB = 'description';

@@ -27,7 +27,9 @@ const NAME_PATTERN = /^[a-z0-9][a-z0-9._-]*$/i;
 /** Collections and keys become parts of storage keys, so their alphabet is restricted. */
 export function assertStorageName(kind: 'collection' | 'key', value: string): void {
   if (!NAME_PATTERN.test(value)) {
-    throw new StorageError(`Invalid storage ${kind} "${value}": use letters, digits, ".", "_" and "-"`);
+    throw new StorageError(
+      `Invalid storage ${kind} "${value}": use letters, digits, ".", "_" and "-"`,
+    );
   }
 }
 

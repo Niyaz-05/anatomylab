@@ -12,16 +12,21 @@ export const CAMERA_FOV = 30;
 
 /**
  * Anterior view of the whole body (INT-021, INT-041). The model stands on the
- * origin facing +Z, so the camera sits on +Z and looks at mid-body height.
+ * origin facing +Z, so the camera sits on +Z. It looks a little below
+ * mid-body height, which lifts the body clear of the system bar; at this
+ * distance a 1.70 m body fills about four fifths of the view height, as in
+ * the reference screenshots.
  */
 export const DEFAULT_CAMERA_POSE: CameraPose = {
-  position: [0, 0.86, 4.5],
-  target: [0, 0.86, 0],
+  position: [0, 0.82, 4.05],
+  target: [0, 0.82, 0],
 };
 
 export function posesEqual(a: CameraPose, b: CameraPose, epsilon = 1e-3): boolean {
   const close = (p: Vec3, q: Vec3): boolean =>
-    Math.abs(p[0] - q[0]) < epsilon && Math.abs(p[1] - q[1]) < epsilon && Math.abs(p[2] - q[2]) < epsilon;
+    Math.abs(p[0] - q[0]) < epsilon &&
+    Math.abs(p[1] - q[1]) < epsilon &&
+    Math.abs(p[2] - q[2]) < epsilon;
   return close(a.position, b.position) && close(a.target, b.target);
 }
 
@@ -35,7 +40,7 @@ interface CameraState {
   /** True while the view is the default one; the Home button hides itself then. */
   readonly isDefault: boolean;
   /** Low-level setter. UI code uses the undoable actions in `actions.ts`. */
-  setPose(pose: CameraPose, options: { moveView: boolean }): void;
+  setPose: (pose: CameraPose, options: { moveView: boolean }) => void;
 }
 
 export const useCameraStore = create<CameraState>()((set) => ({

@@ -34,7 +34,12 @@ export function checkContent(): CheckIssue[] {
   const media = readAll(PATHS.media, mediaItemSchema);
   const models = readAll(PATHS.models, modelPresetSchema);
   const quizzes = readAll(PATHS.quizzes, quizSchema);
-  for (const message of [...contents.errors, ...media.errors, ...models.errors, ...quizzes.errors]) {
+  for (const message of [
+    ...contents.errors,
+    ...media.errors,
+    ...models.errors,
+    ...quizzes.errors,
+  ]) {
     error(message);
   }
   if (contents.errors.length > 0) return issues;
@@ -91,7 +96,8 @@ export function checkContent(): CheckIssue[] {
     const where = `content ${content.key}`;
     if (!contentKeys.has(content.key)) error(`${where}: no node in the hierarchy uses this key`);
     for (const id of content.media) if (!mediaIds.has(id)) error(`${where}: unknown media ${id}`);
-    for (const id of content.relatedModels) if (!modelIds.has(id)) error(`${where}: unknown model ${id}`);
+    for (const id of content.relatedModels)
+      if (!modelIds.has(id)) error(`${where}: unknown model ${id}`);
     for (const id of content.quizzes) if (!quizIds.has(id)) error(`${where}: unknown quiz ${id}`);
     if (content.pronunciation?.audio) publicFile(where, content.pronunciation.audio.src);
     for (const set of content.slices) for (const image of set.images) publicFile(where, image.src);
@@ -99,9 +105,15 @@ export function checkContent(): CheckIssue[] {
       const keys = list.map((entry) => entry.key);
       if (new Set(keys).size !== keys.length) error(`${where}: duplicate region key`);
     }
-    for (const list of [content.treatments, content.conditions, content.exercises, content.stretches]) {
+    for (const list of [
+      content.treatments,
+      content.conditions,
+      content.exercises,
+      content.stretches,
+    ]) {
       for (const entry of list) {
-        if (entry.mediaId && !mediaIds.has(entry.mediaId)) error(`${where}: unknown media ${entry.mediaId}`);
+        if (entry.mediaId && !mediaIds.has(entry.mediaId))
+          error(`${where}: unknown media ${entry.mediaId}`);
       }
     }
   }

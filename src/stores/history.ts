@@ -19,10 +19,10 @@ interface HistoryState {
   readonly past: readonly Command[];
   readonly future: readonly Command[];
   /** Runs a command and records it. A new action discards everything that could be redone. */
-  execute(command: Command): void;
-  undo(): void;
-  redo(): void;
-  clear(): void;
+  execute: (command: Command) => void;
+  undo: () => void;
+  redo: () => void;
+  clear: () => void;
 }
 
 export const useHistoryStore = create<HistoryState>()((set, get) => ({

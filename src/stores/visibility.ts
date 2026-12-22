@@ -24,8 +24,8 @@ interface VisibilityState {
   readonly overrides: OverrideMap;
   readonly systems: SystemMap;
   /** Low-level setters. UI code uses the undoable actions in `actions.ts`. */
-  replaceOverrides(overrides: OverrideMap): void;
-  replaceSystems(systems: SystemMap): void;
+  replaceOverrides: (overrides: OverrideMap) => void;
+  replaceSystems: (systems: SystemMap) => void;
 }
 
 export const useVisibilityStore = create<VisibilityState>()((set) => ({

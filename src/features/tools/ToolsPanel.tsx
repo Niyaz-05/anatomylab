@@ -1,0 +1,81 @@
+import {
+  CircleDot,
+  Pencil,
+  Scissors,
+  Spline,
+  Sprout,
+  Tag,
+  Type,
+  Upload,
+  Waypoints,
+  Zap,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
+import { IconButton, Panel } from '@/design-system';
+import { PlannedNote } from '@/features/shared/PlannedNote';
+import { useUiStore } from '@/stores/ui';
+import styles from './ToolsPanel.module.css';
+
+/** Tool groups as listed in the research (INT-126). None of them works yet. */
+const GROUPS: readonly { title: string; tools: readonly { label: string; icon: ReactNode }[] }[] = [
+  {
+    title: 'Annotate',
+    tools: [
+      { label: 'Pen', icon: <Pencil /> },
+      { label: 'Labels', icon: <Tag /> },
+      { label: 'Textbox', icon: <Type /> },
+      { label: 'Sketch', icon: <Spline /> },
+    ],
+  },
+  {
+    title: 'Cutting',
+    tools: [
+      { label: 'Cut', icon: <Scissors /> },
+      { label: 'Fracture', icon: <Zap /> },
+    ],
+  },
+  {
+    title: 'Growth',
+    tools: [
+      { label: 'Growth', icon: <Sprout /> },
+      { label: 'Spurs', icon: <Waypoints /> },
+    ],
+  },
+  {
+    title: 'Other',
+    tools: [
+      { label: 'Pain', icon: <CircleDot /> },
+      { label: 'Import', icon: <Upload /> },
+    ],
+  },
+];
+
+export function ToolsPanel() {
+  const close = useUiStore((state) => state.closePanel);
+  return (
+    <Panel title="Tools" onClose={close}>
+      <div className={styles.body}>
+        <PlannedNote phase={5}>
+          The tools are not built yet. This is the list that is planned.
+        </PlannedNote>
+        {GROUPS.map((group) => (
+          <section key={group.title} aria-label={`${group.title} tools`}>
+            <h3 className={styles.heading}>{group.title}</h3>
+            <div className={styles.grid}>
+              {group.tools.map((tool) => (
+                <IconButton
+                  key={tool.label}
+                  label={tool.label}
+                  showLabel
+                  size="lg"
+                  icon={tool.icon}
+                  disabled
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </Panel>
+  );
+}

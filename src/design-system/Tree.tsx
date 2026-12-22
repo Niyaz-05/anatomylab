@@ -16,6 +16,8 @@ export interface TreeRow {
   setSize?: number;
   /** Dimmed style, e.g. for a hidden structure or a system that is not available. */
   muted?: boolean;
+  /** Bold label, e.g. for a row that matches the search text. */
+  strong?: boolean;
   /** Small text after the label. */
   hint?: string | undefined;
 }
@@ -163,7 +165,7 @@ export function Tree({
           >
             {row.hasChildren ? <ChevronRight /> : null}
           </span>
-          <span className={styles.label}>{row.label}</span>
+          <span className={clsx(styles.label, row.strong && styles.strong)}>{row.label}</span>
           {row.hint ? <span className={styles.hint}>{row.hint}</span> : null}
           {renderActions ? (
             <span className={styles.actions} data-tree-actions="">

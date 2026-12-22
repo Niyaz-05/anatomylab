@@ -1,0 +1,9 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.action {
+  padding: 0 var(--space-4) var(--space-4);
+}
