@@ -1,0 +1,8 @@
+# Single-package repository. This file only carries pnpm settings.
+packages:
+  - '.'
+
+# Dependency build scripts are blocked unless listed here (supply-chain hygiene).
+# esbuild ships its binary through optional dependencies, so its script is not needed.
+allowBuilds:
+  esbuild: false

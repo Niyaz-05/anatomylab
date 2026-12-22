@@ -1,0 +1,99 @@
+import { fileURLToPath, URL } from 'node:url';
+import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+import { defineConfig } from 'vitest/config';
+import { APP_DESCRIPTION, APP_NAME, APP_THEME_COLOR } from './src/app/config.ts';
+
+/** Injects the product identity from src/app/config.ts into index.html. */
+function appIdentity(): Plugin {
+  return {
+    name: 'app-identity',
+    transformIndexHtml(html) {
+      return html
+        .replaceAll('__APP_NAME__', APP_NAME)
+        .replaceAll('__APP_DESCRIPTION__', APP_DESCRIPTION)
+        .replaceAll('__APP_THEME_COLOR__', APP_THEME_COLOR);
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [
+    react(),
+    appIdentity(),
+    VitePWA({
+      // The app registers the worker itself (src/platform/pwa) so that it can
+      // tell the user when an update is ready instead of reloading under them.
+      injectRegister: false,
+      registerType: 'prompt',
+      includeAssets: ['favicon.svg'],
+      manifest: {
+        name: APP_NAME,
+        short_name: APP_NAME,
+        description: APP_DESCRIPTION,
+        theme_color: APP_THEME_COLOR,
+        background_color: APP_THEME_COLOR,
+        display: 'standalone',
+        start_url: '.',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icons/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        // App shell: code, styles, fonts, icons and the bundled hierarchy/content.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            // Core model files (GLB, KTX2) once real assets are supplied.
+            urlPattern: ({ url }) => url.pathname.startsWith('/assets/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'model-assets',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 200 },
+            },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/sample-media/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'media',
+              cacheableResponse: { statuses: [0, 200] },
+              rangeRequests: true,
+              expiration: { maxEntries: 100 },
+            },
+          },
+        ],
+      },
+      devOptions: { enabled: false },
+    }),
+  ],
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
+  server: { port: 5173, strictPort: true },
+  preview: { port: 4173, strictPort: true },
+  build: {
+    target: 'es2022',
+    sourcemap: true,
+    chunkSizeWarningLimit: 1200,
+  },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['src/test/setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts', 'content-src/**/*.test.ts'],
+    css: { modules: { classNameStrategy: 'non-scoped' } },
+    restoreMocks: true,
+    testTimeout: 30_000,
+  },
+});

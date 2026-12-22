@@ -1,0 +1,22 @@
+* text=auto eol=lf
+
+# binary assets
+*.glb binary
+*.gltf text
+*.bin binary
+*.ktx2 binary
+*.basis binary
+*.wasm binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.mp4 binary
+*.webm binary
+*.mp3 binary
+*.m4a binary
+*.ogg binary
+*.wav binary
+*.woff2 binary
+*.ico binary
