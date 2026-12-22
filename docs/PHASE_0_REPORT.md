@@ -43,10 +43,7 @@ Two things were decided by you during this phase and are built that way:
 
 ## 3. Verification
 
-The static checks, the unit tests and the build were run on the final state of the code.
-The browser tests ran just before a last change that only re-formatted a few configuration
-and content files and reworded one comment; the two script files of the production build
-have the same content hash before and after that change.
+All of these were run on the final state of the code, one after another.
 
 | Check                                       | Result                                                                                                                  |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -79,6 +76,12 @@ Problems the tests found, which are fixed:
 - The service worker would have kept an old list of model files for ever, and would have
   answered a request for a missing file with the app page.
 
+One defect was found by none of the tests, but in the console of the development server on
+the last look at the running app: the list of licences on the About page gave three entries
+the same key. Nothing was drawn wrongly, but it is a fault. React reports it only in
+development builds, so the browser tests, which run the production bundle, could not see
+it. It is fixed, and component tests now fail on any such report (D-18).
+
 One failure was a fault of the tests, not of the app, and is reported here because it
 happened in the last round: after two clean full runs, the camera test failed in the third.
 The helper that waits for the view to stop compared two readings a fifth of a second apart,
@@ -86,9 +89,9 @@ and the software renderer of the test browser draws a frame only about every 0.3
 view was once read in the middle of the Home animation. The view now tells the tests
 whether it is still moving (D-18), so the wait no longer depends on timing, and a second
 camera test presses Home while the view is still coasting. Since that change the camera
-tests have passed in both runs made (one of the model tests alone, one of the full suite);
-two runs cannot prove that a rare timing fault is gone, so tell me if you ever see this
-test fail.
+tests have passed in all three runs made (one of the model tests alone, two of the full
+suite); three runs cannot prove that a rare timing fault is gone, so tell me if you ever
+see this test fail.
 
 ## 4. Screenshots compared with the reference
 

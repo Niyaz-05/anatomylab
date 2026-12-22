@@ -77,8 +77,12 @@ hand). Commit after each verified step.
   `*.test.tsx`, or a `.test.ts` file that starts with `// @vitest-environment jsdom`.
 - Tests that read files from disk live in `scripts/` or `content-src/`.
 - End-to-end tests run against the production bundle built in mode `e2e`, which exposes
-  `window.__ANATOMY_TEST__` (find a structure on screen, read the camera). Helpers are in
-  `e2e/support.ts`. Every test fails on a console error.
+  `window.__ANATOMY_TEST__` (find a structure on screen, read the camera, ask whether the
+  view is still moving). Helpers are in `e2e/support.ts`. Every test fails on a console
+  error. To wait for the view, use `settledPose`; never compare two readings of the pose.
+- Component tests (`*.test.tsx`) also fail on anything written to `console.error`: React
+  prints its warnings only in development builds, so the end-to-end tests cannot see them.
+  A test that expects an error spies on `console.error` itself.
 - The 3D view cannot render in jsdom; component tests replace it with a stand-in.
 
 ## This machine

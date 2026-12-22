@@ -247,6 +247,11 @@ that are actually in the bundle, so it cannot drift from what ships.
   nothing: a test once read the view in the middle of the Home animation and failed. The
   hook now reports whether a press is held, a move is running or a gesture is not yet
   recorded (`moving()`), and the helper `settledPose` waits for that.
+- **A component test fails when anything is written to `console.error`.** React prints its
+  warnings (two list items with the same key, a state update outside `act`) only in
+  development builds, so the end-to-end tests, which run the production bundle, never see
+  them. The list of licences on the About page had three items with the same key, and no
+  test noticed until this rule was added.
 - **Accessibility**: every screen is scanned with axe for WCAG 2.2 A and AA.
 - The test browser is installed inside the project (`pnpm e2e:install`), not system-wide.
 
