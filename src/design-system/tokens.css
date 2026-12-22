@@ -1,0 +1,116 @@
+/*
+ * Design tokens. Every colour, size and duration used by the UI is defined
+ * here once. The visual identity is our own: neutral graphite surfaces, an
+ * amber accent and an azure selection colour.
+ *
+ * Colours the 3D view needs are mirrored in tokens.ts (a test keeps the two
+ * files in step).
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --color-canvas: #14161a;
+  --color-surface-1: #1b1e23;
+  --color-surface-2: #23272e;
+  --color-surface-3: #2d323b;
+  --color-scrim: rgb(8 9 11 / 0.62);
+  --color-border: #343a44;
+  --color-border-strong: #505867;
+
+  /* Text. Each has at least 4.5:1 contrast on --color-surface-2. */
+  --color-text: #eceef2;
+  --color-text-muted: #b3bac6;
+  --color-text-subtle: #939bab;
+
+  /* Accent (actions, badges) and selection (the selected structure, everywhere). */
+  --color-accent: #f5b547;
+  --color-accent-strong: #ffc766;
+  --color-on-accent: #1d1503;
+  /* Azure differs from bone ivory in hue and in lightness, so it stays
+     distinguishable with protan, deutan and tritan colour vision. */
+  --color-selection: #4aa8ff;
+  --color-selection-soft: rgb(74 168 255 / 0.16);
+  --color-selection-border: rgb(74 168 255 / 0.55);
+  --color-focus: #9ad0ff;
+  --color-danger: #ff8a80;
+  --color-success: #62d6a0;
+
+  /* Spacing (4 px grid) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  /* Type */
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --leading-tight: 1.25;
+  --leading-normal: 1.55;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --tracking-caps: 0.06em;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.25);
+  --shadow-2: 0 2px 4px rgb(0 0 0 / 0.45), 0 12px 32px rgb(0 0 0 / 0.4);
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.25, 1);
+
+  /* Sizes */
+  --size-control: 2.25rem;
+  --size-control-sm: 1.75rem;
+  --size-rail: 4.5rem;
+  --size-system-bar: 4.75rem;
+  --size-panel: 22.5rem;
+
+  /* Stacking */
+  --z-chrome: 10;
+  --z-panel: 20;
+  --z-sheet: 30;
+  --z-popover: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+/* Larger hit targets where the pointer is a finger. */
+@media (pointer: coarse) {
+  :root {
+    --size-control: 2.75rem;
+    --size-control-sm: 2.25rem;
+  }
+}
+
+/* Reduced motion: follow the system unless the user chose otherwise in Settings. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduced-motion='off']) {
+    --duration-fast: 0.01ms;
+    --duration-base: 0.01ms;
+    --duration-slow: 0.01ms;
+  }
+}
+
+:root[data-reduced-motion='on'] {
+  --duration-fast: 0.01ms;
+  --duration-base: 0.01ms;
+  --duration-slow: 0.01ms;
+}

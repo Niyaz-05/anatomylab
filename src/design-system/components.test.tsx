@@ -1,0 +1,518 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  Breadcrumb,
+  Button,
+  clearToasts,
+  IconButton,
+  Modal,
+  Popover,
+  SearchField,
+  Sheet,
+  showToast,
+  Slider,
+  Stepper,
+  SystemIcon,
+  TabPanel,
+  Tabs,
+  ToastProvider,
+  Tree,
+  type TreeRow,
+} from './index';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  clearToasts();
+});
+
+describe('Button and IconButton', () => {
+  it('renders a button that is not a submit button by default', async () => {
+    const onClick = vi.fn();
+    render(<Button onClick={onClick}>Save</Button>);
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toHaveAttribute('type', 'button');
+    await userEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('reports a toggle state', () => {
+    render(<Button pressed>Hide</Button>);
+    expect(screen.getByRole('button', { name: 'Hide' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('does not react while disabled', async () => {
+    const onClick = vi.fn();
+    render(
+      <Button disabled onClick={onClick}>
+        Save
+      </Button>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('names an icon-only button and puts state and badge into the name', () => {
+    render(
+      <IconButton
+        label="Skeletal"
+        caption="Bone"
+        badge="some structures hidden"
+        showLabel
+        icon={<SystemIcon name="skeletal" />}
+        pressed
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Skeletal, Bone, some structures hidden' });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(within(button).getByTestId('badge')).toBeInTheDocument();
+  });
+
+  it('draws a neutral icon for an unknown system key instead of failing', () => {
+    const { container } = render(<SystemIcon name="not-a-system" />);
+    expect(container.querySelector('svg circle')).not.toBeNull();
+  });
+});
+
+const TAB_ITEMS = [
+  { id: 'description', label: 'Description' },
+  { id: 'isolate', label: 'Isolate' },
+  { id: 'parts', label: 'Parts' },
+];
+
+function TabsHarness() {
+  const [value, setValue] = useState('description');
+  return (
+    <Tabs label="Details" tabs={TAB_ITEMS} value={value} onValueChange={setValue}>
+      {TAB_ITEMS.map((tab) => (
+        <TabPanel key={tab.id} id={tab.id}>
+          Panel {tab.label}
+        </TabPanel>
+      ))}
+    </Tabs>
+  );
+}
+
+describe('Tabs', () => {
+  it('shows the panel of the active tab and switches by click', async () => {
+    render(<TabsHarness />);
+    expect(screen.getByRole('tablist', { name: 'Details' })).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel Description');
+    await userEvent.click(screen.getByRole('tab', { name: 'Parts' }));
+    expect(screen.getByRole('tab', { name: 'Parts' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel Parts');
+  });
+
+  it('moves between tabs with the arrow, Home and End keys', async () => {
+    render(<TabsHarness />);
+    await userEvent.tab();
+    expect(screen.getByRole('tab', { name: 'Description' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Isolate' })).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel Isolate');
+    await userEvent.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Parts' })).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    expect(screen.getByRole('tab', { name: 'Description' })).toHaveFocus();
+  });
+
+  it('shows a chevron on each side that has more tabs', () => {
+    // jsdom has no layout: describe a list that is scrolled into the middle of its content.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private readonly callback: () => void;
+        constructor(callback: () => void) {
+          this.callback = callback;
+        }
+        observe(): void {
+          this.callback();
+        }
+        unobserve(): void {
+          /* not needed */
+        }
+        disconnect(): void {
+          /* not needed */
+        }
+      },
+    );
+    const sizes = { scrollWidth: 600, clientWidth: 200, scrollLeft: 100 };
+    const spies = (Object.keys(sizes) as (keyof typeof sizes)[]).map((key) =>
+      vi.spyOn(HTMLElement.prototype, key, 'get').mockImplementation(() => sizes[key]),
+    );
+    render(<TabsHarness />);
+    expect(screen.getByRole('button', { name: 'Show earlier tabs' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show more tabs' })).toBeInTheDocument();
+    for (const spy of spies) spy.mockRestore();
+  });
+
+  it('shows no chevrons when everything fits', () => {
+    render(<TabsHarness />);
+    expect(screen.queryByRole('button', { name: 'Show more tabs' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show earlier tabs' })).toBeNull();
+  });
+});
+
+describe('Sheet', () => {
+  it('is a named region that closes with its button and with Escape', async () => {
+    const onClose = vi.fn();
+    const onSizeChange = vi.fn();
+    render(
+      <Sheet
+        title="Femur (Left)"
+        subtitle="Femur"
+        placement="bottom"
+        size="compact"
+        onSizeChange={onSizeChange}
+        onClose={onClose}
+      >
+        <button type="button">Inside</button>
+      </Sheet>,
+    );
+    const region = screen.getByRole('region', { name: 'Femur (Left)' });
+    expect(within(region).getByRole('heading', { name: 'Femur (Left)' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Make panel larger' }));
+    expect(onSizeChange).toHaveBeenCalledWith('expanded');
+    await userEvent.click(screen.getByRole('button', { name: 'Inside' }));
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('has no size button as a side panel', () => {
+    render(
+      <Sheet title="Femur" placement="side" size="compact" onSizeChange={vi.fn()} onClose={vi.fn()}>
+        Text
+      </Sheet>,
+    );
+    expect(screen.queryByRole('button', { name: /Make panel/ })).toBeNull();
+  });
+});
+
+const TREE_ROWS: TreeRow[] = [
+  { id: 'skeletal', label: 'Skeletal System', depth: 0, hasChildren: true, expanded: true },
+  { id: 'axial', label: 'Axial Skeleton', depth: 1, hasChildren: true, expanded: false },
+  {
+    id: 'appendicular',
+    label: 'Appendicular Skeleton',
+    depth: 1,
+    hasChildren: true,
+    expanded: true,
+  },
+  { id: 'femur', label: 'Femur (Left)', depth: 2, hasChildren: false, expanded: false },
+  {
+    id: 'muscular',
+    label: 'Muscular System',
+    depth: 0,
+    hasChildren: false,
+    expanded: false,
+    muted: true,
+  },
+];
+
+function renderTree(selectedId?: string) {
+  const onSelect = vi.fn();
+  const onToggle = vi.fn();
+  render(
+    <Tree
+      label="Anatomy"
+      rows={TREE_ROWS}
+      selectedId={selectedId}
+      onSelect={onSelect}
+      onToggle={onToggle}
+      renderActions={(row) => (
+        <button type="button" tabIndex={-1}>
+          Hide {row.label}
+        </button>
+      )}
+    />,
+  );
+  const item = (name: string): HTMLElement =>
+    screen.getByRole('treeitem', { name: new RegExp(`^${name}`) });
+  return { onSelect, onToggle, item };
+}
+
+describe('Tree', () => {
+  it('exposes levels, expansion and selection to assistive technology', () => {
+    const { item } = renderTree('femur');
+    expect(screen.getByRole('tree', { name: 'Anatomy' })).toBeInTheDocument();
+    expect(item('Skeletal System')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('Axial Skeleton')).toHaveAttribute('aria-level', '2');
+    expect(item('Femur')).toHaveAttribute('aria-selected', 'true');
+    expect(item('Femur')).not.toHaveAttribute('aria-expanded');
+  });
+
+  it('keeps exactly one row in the tab order', async () => {
+    const { item } = renderTree('femur');
+    const tabbable = screen.getAllByRole('treeitem').filter((row) => row.tabIndex === 0);
+    expect(tabbable).toEqual([item('Femur')]);
+    await userEvent.tab();
+    expect(item('Femur')).toHaveFocus();
+  });
+
+  it('moves with the arrow keys, Home and End', async () => {
+    const { item } = renderTree();
+    await userEvent.tab();
+    expect(item('Skeletal System')).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(item('Appendicular Skeleton')).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(item('Axial Skeleton')).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(item('Muscular System')).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    expect(item('Skeletal System')).toHaveFocus();
+  });
+
+  it('expands, collapses and walks between levels with Right and Left', async () => {
+    const { item, onToggle } = renderTree();
+    item('Axial Skeleton').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(onToggle).toHaveBeenLastCalledWith('axial', true);
+    item('Appendicular Skeleton').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(item('Femur')).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(item('Appendicular Skeleton')).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(onToggle).toHaveBeenLastCalledWith('appendicular', false);
+  });
+
+  it('selects with Enter, Space and click, and toggles with the chevron', async () => {
+    const { item, onSelect, onToggle } = renderTree();
+    item('Femur').focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
+    expect(onSelect).toHaveBeenCalledTimes(2);
+    await userEvent.click(item('Axial Skeleton'));
+    expect(onSelect).toHaveBeenLastCalledWith('axial');
+    const chevron = item('Axial Skeleton').querySelector('[data-tree-toggle]');
+    expect(chevron).not.toBeNull();
+    if (chevron) await userEvent.click(chevron);
+    expect(onToggle).toHaveBeenLastCalledWith('axial', true);
+    expect(onSelect).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not select the row when a row action is used', async () => {
+    const { onSelect } = renderTree();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide Femur (Left)' }));
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('jumps to the next row that starts with the typed letters', async () => {
+    const { item } = renderTree();
+    item('Skeletal System').focus();
+    await userEvent.keyboard('f');
+    expect(item('Femur')).toHaveFocus();
+    await userEvent.keyboard('m');
+    expect(item('Femur')).toHaveFocus(); // "fm" matches nothing: the focus stays
+  });
+});
+
+function SearchHarness({ initial = '' }: { initial?: string }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <SearchField label="Search structures" value={value} onChange={setValue} placeholder="Search" />
+  );
+}
+
+describe('SearchField', () => {
+  it('is a labelled search box whose clear button keeps the focus in the field', async () => {
+    render(<SearchHarness />);
+    const input = screen.getByRole('searchbox', { name: 'Search structures' });
+    expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull();
+    await userEvent.type(input, 'fem');
+    expect(input).toHaveValue('fem');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+  });
+
+  it('clears with Escape, and lets Escape through when it is already empty', async () => {
+    const onKeyDown = vi.fn();
+    render(
+      // A wrapper that listens for Escape, like a panel that closes on it.
+      // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+      <div onKeyDown={onKeyDown}>
+        <SearchHarness initial="fem" />
+      </div>,
+    );
+    const input = screen.getByRole('searchbox');
+    input.focus();
+    await userEvent.keyboard('{Escape}');
+    expect(input).toHaveValue('');
+    expect(onKeyDown).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    expect(onKeyDown).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Popover', () => {
+  it('opens from its trigger and closes with Escape, returning the focus', async () => {
+    render(
+      <Popover label="Other names" trigger={<Button>Names</Button>}>
+        <p>Thigh bone</p>
+      </Popover>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Names' });
+    expect(screen.queryByText('Thigh bone')).toBeNull();
+    await userEvent.click(trigger);
+    expect(screen.getByRole('dialog', { name: 'Other names' })).toHaveTextContent('Thigh bone');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByText('Thigh bone')).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+});
+
+function ModalHarness() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        Open
+      </Button>
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title="Reset the model?"
+        description="Hidden structures become visible again."
+        footer={<Button variant="primary">Reset</Button>}
+      />
+    </>
+  );
+}
+
+describe('Modal', () => {
+  it('is a labelled dialog that holds the focus and closes with Escape', async () => {
+    render(<ModalHarness />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(opener);
+    const dialog = screen.getByRole('dialog', { name: 'Reset the model?' });
+    expect(dialog).toHaveAccessibleDescription('Hidden structures become visible again.');
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    // Tab stays inside the dialog.
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+});
+
+describe('Toast', () => {
+  it('shows a message from anywhere and removes it when dismissed', async () => {
+    render(
+      <ToastProvider>
+        <p>App</p>
+      </ToastProvider>,
+    );
+    act(() => {
+      showToast({ title: 'Saved', description: 'Your view was stored.', tone: 'success' });
+    });
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    expect(screen.getByText('Your view was stored.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText('Saved')).toBeNull();
+  });
+});
+
+function SliderHarness({ onCommit }: { onCommit: (value: number) => void }) {
+  const [value, setValue] = useState(40);
+  return (
+    <Slider
+      label="Opacity"
+      value={value}
+      min={0}
+      max={100}
+      step={10}
+      onValueChange={setValue}
+      onValueCommit={onCommit}
+      format={(v) => `${v}%`}
+    />
+  );
+}
+
+describe('Slider', () => {
+  it('is a labelled slider that the keyboard can drive', async () => {
+    const onCommit = vi.fn();
+    render(<SliderHarness onCommit={onCommit} />);
+    const slider = screen.getByRole('slider', { name: 'Opacity' });
+    expect(slider).toHaveAttribute('aria-valuenow', '40');
+    expect(slider).toHaveAttribute('aria-valuetext', '40%');
+    slider.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(slider).toHaveAttribute('aria-valuenow', '50');
+    expect(screen.getByText('50%')).toBeInTheDocument();
+    await userEvent.keyboard('{Home}');
+    expect(slider).toHaveAttribute('aria-valuenow', '0');
+    expect(onCommit).toHaveBeenCalled();
+  });
+});
+
+function StepperHarness() {
+  const [value, setValue] = useState(1);
+  return (
+    <Stepper
+      label="Layer depth"
+      value={value}
+      min={0}
+      max={2}
+      onChange={setValue}
+      decreaseLabel="Show fewer layers"
+      increaseLabel="Show more layers"
+      format={(v) => `Layer ${v}`}
+    />
+  );
+}
+
+describe('Stepper', () => {
+  it('steps within its limits and disables the button at each end', async () => {
+    render(<StepperHarness />);
+    expect(screen.getByRole('group', { name: 'Layer depth' })).toBeInTheDocument();
+    const more = screen.getByRole('button', { name: 'Show more layers' });
+    const fewer = screen.getByRole('button', { name: 'Show fewer layers' });
+    await userEvent.click(more);
+    expect(screen.getByText('Layer 2')).toBeInTheDocument();
+    expect(more).toBeDisabled();
+    await userEvent.click(fewer);
+    await userEvent.click(fewer);
+    expect(screen.getByText('Layer 0')).toBeInTheDocument();
+    expect(fewer).toBeDisabled();
+  });
+});
+
+describe('Breadcrumb', () => {
+  it('lists the path as buttons and marks the current item', async () => {
+    const onSelect = vi.fn();
+    render(
+      <Breadcrumb
+        label="Location in the body"
+        items={[
+          { id: 'system.skeletal', label: 'Skeletal System' },
+          { id: 'group.thigh', label: 'Thigh' },
+          { id: 'bone.femur.left', label: 'Femur (Left)' },
+        ]}
+        onSelect={onSelect}
+      />,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Location in the body' });
+    const buttons = within(nav).getAllByRole('button');
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'Skeletal System',
+      'Thigh',
+      'Femur (Left)',
+    ]);
+    expect(buttons[2]).toHaveAttribute('aria-current', 'location');
+    expect(buttons[0]).not.toHaveAttribute('aria-current');
+    await userEvent.click(screen.getByRole('button', { name: 'Thigh' }));
+    expect(onSelect).toHaveBeenCalledWith('group.thigh');
+  });
+});

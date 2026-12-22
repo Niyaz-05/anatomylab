@@ -1,0 +1,130 @@
+.root {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+}
+
+.horizontal {
+  flex-direction: column;
+}
+
+.vertical {
+  flex-direction: row;
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  min-width: 0;
+}
+
+.horizontal .bar {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.vertical .bar {
+  border-right: 1px solid var(--color-border);
+}
+
+.list {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .list {
+    scroll-behavior: smooth;
+  }
+}
+
+.vertical .list {
+  flex-direction: column;
+  overflow-x: visible;
+  overflow-y: auto;
+  padding: var(--space-2);
+}
+
+.tab {
+  flex: none;
+  min-height: var(--size-control);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.tab[data-state='active'] {
+  color: var(--color-text);
+  border-bottom-color: var(--color-accent);
+}
+
+.vertical .tab {
+  border-bottom: 0;
+  border-left: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.vertical .tab[data-state='active'] {
+  border-left-color: var(--color-accent);
+  background: var(--color-surface-3);
+}
+
+.scroll {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: 2.25rem;
+  padding: 0;
+  border: 0;
+  color: var(--color-text);
+}
+
+.scroll svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.scrollStart {
+  left: 0;
+  justify-content: flex-start;
+  background: linear-gradient(to right, var(--color-surface-1) 55%, transparent);
+}
+
+.scrollEnd {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(to left, var(--color-surface-1) 55%, transparent);
+}
+
+.panel {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+}

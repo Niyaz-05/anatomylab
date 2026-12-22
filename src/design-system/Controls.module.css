@@ -1,0 +1,124 @@
+/* Slider and Stepper. */
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.controlLabel {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.value {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 10rem;
+}
+
+.sliderHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sliderRoot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 1.5rem;
+  touch-action: none;
+  user-select: none;
+}
+
+.sliderRoot[data-disabled] {
+  opacity: 0.45;
+}
+
+.sliderTrack {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+}
+
+.sliderRange {
+  position: absolute;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+.sliderThumb {
+  display: block;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-1);
+  box-shadow: var(--shadow-1);
+}
+
+.sliderThumb:hover {
+  background: var(--color-surface-3);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.stepperVertical {
+  flex-direction: column-reverse;
+}
+
+.stepButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.stepButton:hover:not(:disabled) {
+  background: var(--color-surface-3);
+}
+
+.stepButton:disabled {
+  opacity: 0.35;
+}
+
+.stepButton svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.stepValue {
+  min-width: 2.5rem;
+  padding: 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
