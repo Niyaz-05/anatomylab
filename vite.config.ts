@@ -89,11 +89,37 @@ export default defineConfig({
     chunkSizeWarningLimit: 1200,
   },
   test: {
-    environment: 'jsdom',
-    setupFiles: ['src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts', 'content-src/**/*.test.ts'],
-    css: { modules: { classNameStrategy: 'non-scoped' } },
     restoreMocks: true,
     testTimeout: 30_000,
+    // Two projects: pure logic runs in Node (fast); anything that touches the
+    // DOM runs in jsdom. Convention: *.test.tsx and src/platform are DOM tests.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: [
+            'src/app/**/*.test.ts',
+            'src/domain/**/*.test.ts',
+            'src/stores/**/*.test.ts',
+            'src/viewer/**/*.test.ts',
+            'src/features/**/*.test.ts',
+            'scripts/**/*.test.ts',
+            'content-src/**/*.test.ts',
+          ],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          setupFiles: ['src/test/setup.ts'],
+          include: ['src/**/*.test.tsx', 'src/platform/**/*.test.ts'],
+          css: { modules: { classNameStrategy: 'non-scoped' } },
+        },
+      },
+    ],
   },
 });

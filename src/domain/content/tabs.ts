@@ -1,0 +1,90 @@
+import { z } from 'zod';
+import type { NodeContent } from './schema';
+
+/**
+ * Tabs of the selection sheet, in the order they appear on screen. Which tabs
+ * a structure shows is decided by its content, never by hard-coded lists.
+ */
+export const TAB_IDS = [
+  'description',
+  'isolate',
+  'parts',
+  'surfaces',
+  'landmarks',
+  'slices',
+  'models',
+  'sutures',
+  'craniometrics',
+  'treatments',
+  'conditions',
+  'exercises',
+  'stretches',
+] as const;
+export const tabIdSchema = z.enum(TAB_IDS);
+export type TabId = z.infer<typeof tabIdSchema>;
+
+export const TAB_LABELS: Readonly<Record<TabId, string>> = {
+  description: 'Description',
+  isolate: 'Isolate',
+  parts: 'Parts',
+  surfaces: 'Surfaces',
+  landmarks: 'Landmarks',
+  slices: 'Slices',
+  models: 'Models',
+  sutures: 'Sutures',
+  craniometrics: 'Craniometrics',
+  treatments: 'Treatments',
+  conditions: 'Conditions',
+  exercises: 'Exercises',
+  stretches: 'Stretches',
+};
+
+/** Tabs that a content file switches on. */
+export function tabsOfContent(content: NodeContent): TabId[] {
+  const present: Record<TabId, boolean> = {
+    description: content.description !== undefined,
+    isolate: false,
+    parts: content.parts.length > 0,
+    surfaces: content.surfaces.length > 0,
+    landmarks: content.landmarks.length > 0,
+    slices: content.slices.length > 0,
+    models: content.relatedModels.length > 0,
+    sutures: content.sutures.length > 0,
+    craniometrics: content.craniometricPoints.length > 0,
+    treatments: content.treatments.length > 0,
+    conditions: content.conditions.length > 0,
+    exercises: content.exercises.length > 0,
+    stretches: content.stretches.length > 0,
+  };
+  return TAB_IDS.filter((tab) => present[tab]);
+}
+
+/** content/index.json: what the app must know about content before loading any of it. */
+export const contentIndexSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  generatedBy: z.string().min(1),
+  entries: z.record(
+    z.string(),
+    z.strictObject({
+      tabs: z.array(tabIdSchema),
+      sample: z.boolean(),
+    }),
+  ),
+});
+export type ContentIndex = z.infer<typeof contentIndexSchema>;
+
+/**
+ * Tabs for a selected node.
+ * - Description is always offered: it carries the names even when no text exists yet.
+ * - Isolate is offered when the node, or anything inside it, has a mesh.
+ * - Every other tab appears only when the content provides something for it.
+ */
+export function getAvailableTabs(options: {
+  hasMeshes: boolean;
+  contentTabs?: readonly TabId[] | undefined;
+}): TabId[] {
+  const wanted = new Set<TabId>(options.contentTabs ?? []);
+  wanted.add('description');
+  if (options.hasMeshes) wanted.add('isolate');
+  return TAB_IDS.filter((tab) => wanted.has(tab));
+}

@@ -1,0 +1,18 @@
+{
+  "id": "media.sample-clip",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Test pattern generated with FFmpeg for development."
+  },
+  "kind": "video",
+  "title": "Sample clip (test pattern)",
+  "description": "A four-second generated test pattern that stands in for a real teaching video.",
+  "src": "/sample-media/sample-clip.mp4",
+  "mimeType": "video/mp4",
+  "durationSeconds": 4,
+  "captions": [
+    { "src": "/sample-media/sample-clip.en.vtt", "language": "en", "label": "English" }
+  ]
+}

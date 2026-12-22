@@ -1,0 +1,140 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { listJson, PATHS, readAll, readJson } from '../../content-src/files';
+import {
+  formatContentIndex,
+  formatNodesFile,
+  generateContentIndex,
+  generateSkeletal,
+  generateSystems,
+} from '../../content-src/generate';
+import {
+  mediaItemSchema,
+  modelPresetSchema,
+  nodeContentSchema,
+  quizSchema,
+} from '../../src/domain/content/schema';
+import { validateHierarchy } from '../../src/domain/hierarchy/validate';
+import { stripSide } from '../../src/domain/ids';
+import type { CheckIssue } from './assetsCheck';
+
+const isPublicPath = (src: string): boolean => src.startsWith('/');
+
+/**
+ * Checks everything under content/: schemas, cross-references, files under
+ * public/ that content points at, and that the generated files are up to date.
+ */
+export function checkContent(): CheckIssue[] {
+  const issues: CheckIssue[] = [];
+  const error = (message: string): void => {
+    issues.push({ level: 'error', message });
+  };
+
+  const contents = readAll(PATHS.nodes, nodeContentSchema);
+  const media = readAll(PATHS.media, mediaItemSchema);
+  const models = readAll(PATHS.models, modelPresetSchema);
+  const quizzes = readAll(PATHS.quizzes, quizSchema);
+  for (const message of [...contents.errors, ...media.errors, ...models.errors, ...quizzes.errors]) {
+    error(message);
+  }
+  if (contents.errors.length > 0) return issues;
+
+  // File names must match the key or ID inside, so files can be found by name.
+  for (const path of listJson(PATHS.nodes)) {
+    const key = (readJson(path) as { key?: string }).key;
+    if (`${key}.json` !== basename(path)) error(`${path}: file name must be "${key}.json"`);
+  }
+  const idFiles: readonly (readonly [string, string])[] = [
+    [PATHS.media, 'media.'],
+    [PATHS.models, 'model.'],
+    [PATHS.quizzes, 'quiz.'],
+  ];
+  for (const [directory, prefix] of idFiles) {
+    for (const path of listJson(directory)) {
+      const id = (readJson(path) as { id?: string }).id ?? '';
+      if (`${id.slice(prefix.length)}.json` !== basename(path)) {
+        error(`${path}: file name must be "${id.slice(prefix.length)}.json"`);
+      }
+    }
+  }
+
+  // Generated files must be current.
+  const systems = generateSystems();
+  const skeletal = generateSkeletal(contents.items);
+  const generated: readonly (readonly [string, string])[] = [
+    [PATHS.systems, formatNodesFile(systems)],
+    [PATHS.skeletal, formatNodesFile(skeletal)],
+    [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents.items))],
+  ];
+  for (const [path, expected] of generated) {
+    const actual = existsSync(path) ? readFileSync(path, 'utf8') : '';
+    if (actual !== expected) error(`${path} is out of date. Run "pnpm content:build".`);
+  }
+
+  const nodes = [...systems.nodes, ...skeletal.nodes];
+  for (const issue of validateHierarchy(nodes)) {
+    error(`hierarchy [${issue.code}] ${issue.nodeId}: ${issue.message}`);
+  }
+  const nodeIds = new Set(nodes.map((node) => node.id));
+  const contentKeys = new Set(nodes.map((node) => node.contentRef ?? stripSide(node.id)));
+
+  const mediaIds = new Set(media.items.map((item) => item.id));
+  const modelIds = new Set(models.items.map((item) => item.id));
+  const quizIds = new Set(quizzes.items.map((item) => item.id));
+  const publicFile = (owner: string, src: string): void => {
+    if (isPublicPath(src) && !existsSync(join(PATHS.public, src))) {
+      error(`${owner}: file ${src} does not exist under public/`);
+    }
+  };
+
+  for (const content of contents.items) {
+    const where = `content ${content.key}`;
+    if (!contentKeys.has(content.key)) error(`${where}: no node in the hierarchy uses this key`);
+    for (const id of content.media) if (!mediaIds.has(id)) error(`${where}: unknown media ${id}`);
+    for (const id of content.relatedModels) if (!modelIds.has(id)) error(`${where}: unknown model ${id}`);
+    for (const id of content.quizzes) if (!quizIds.has(id)) error(`${where}: unknown quiz ${id}`);
+    if (content.pronunciation?.audio) publicFile(where, content.pronunciation.audio.src);
+    for (const set of content.slices) for (const image of set.images) publicFile(where, image.src);
+    for (const list of [content.parts, content.surfaces, content.landmarks]) {
+      const keys = list.map((entry) => entry.key);
+      if (new Set(keys).size !== keys.length) error(`${where}: duplicate region key`);
+    }
+    for (const list of [content.treatments, content.conditions, content.exercises, content.stretches]) {
+      for (const entry of list) {
+        if (entry.mediaId && !mediaIds.has(entry.mediaId)) error(`${where}: unknown media ${entry.mediaId}`);
+      }
+    }
+  }
+
+  for (const item of media.items) {
+    const where = `media ${item.id}`;
+    publicFile(where, item.src);
+    if (item.poster) publicFile(where, item.poster);
+    for (const track of item.captions) publicFile(where, track.src);
+    if (item.kind === 'video' && item.captions.length === 0) {
+      error(`${where}: a video needs at least one caption track`);
+    }
+    if (item.kind === 'image' && !item.alt) error(`${where}: an image needs alt text`);
+  }
+
+  for (const model of models.items) {
+    for (const id of [...model.visibleNodeIds, ...(model.focusNodeId ? [model.focusNodeId] : [])]) {
+      if (!nodeIds.has(id)) error(`model ${model.id}: unknown node ${id}`);
+    }
+  }
+
+  for (const quiz of quizzes.items) {
+    for (const question of quiz.questions) {
+      const where = `quiz ${quiz.id} / ${question.key}`;
+      if (question.type === 'single-choice') {
+        if (!question.options.some((option) => option.key === question.answer)) {
+          error(`${where}: the answer is not one of the options`);
+        }
+      } else if (!contentKeys.has(question.answer)) {
+        error(`${where}: answer ${question.answer} is not a structure`);
+      }
+    }
+  }
+
+  return issues;
+}

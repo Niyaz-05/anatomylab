@@ -1,0 +1,79 @@
+{
+  "key": "bone.humerus",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [{ "name": "Arm bone", "language": "en" }],
+  "pronunciation": { "ipa": "ˈhjuːmərəs", "respelling": "HYOO-muh-rus" },
+  "description": {
+    "summary": "The humerus is the bone of the arm. It runs from the shoulder, where its head meets the scapula, to the elbow, where it meets the radius and the ulna.",
+    "quickFacts": {
+      "location": "Arm, between the shoulder joint and the elbow joint",
+      "boneType": "Long bone",
+      "keyFeatures": [
+        "Head",
+        "Greater and lesser tubercles",
+        "Deltoid tuberosity",
+        "Capitulum and trochlea",
+        "Medial and lateral epicondyles"
+      ],
+      "articulatesWith": ["Scapula (glenoid cavity)", "Radius", "Ulna"],
+      "arterialSupply": "Anterior and posterior circumflex humeral arteries, with a nutrient branch of the brachial artery to the shaft"
+    },
+    "sections": [
+      {
+        "heading": "Structure",
+        "paragraphs": [
+          "The upper end carries a half-sphere head that faces inwards towards the shallow socket of the scapula. Beside the head are two tubercles for the muscles that rotate the shoulder, separated by a groove for a tendon of the biceps.",
+          "The shaft is round above and flattened below. The lower end forms a rounded capitulum for the radius on the outer side and a spool-shaped trochlea for the ulna on the inner side, with an epicondyle on each side for the forearm muscles."
+        ]
+      },
+      {
+        "heading": "Function",
+        "paragraphs": [
+          "The shallow shoulder joint gives the humerus a very wide range of movement, at the cost of stability. At the elbow the bone works as a hinge for bending and straightening the forearm."
+        ]
+      }
+    ],
+    "references": [
+      {
+        "citation": "Moore KL, Dalley AF, Agur AMR. Clinically Oriented Anatomy. 8th ed. Wolters Kluwer; 2018."
+      }
+    ]
+  },
+  "parts": [
+    { "key": "head", "name": "Head", "latinName": "Caput humeri" },
+    { "key": "anatomical-neck", "name": "Anatomical Neck", "latinName": "Collum anatomicum" },
+    { "key": "surgical-neck", "name": "Surgical Neck", "latinName": "Collum chirurgicum" },
+    { "key": "shaft", "name": "Shaft", "latinName": "Corpus humeri" },
+    { "key": "condyle", "name": "Condyle", "latinName": "Condylus humeri" }
+  ],
+  "surfaces": [
+    { "key": "anteromedial-surface", "name": "Anteromedial Surface", "latinName": "Facies anteromedialis" },
+    { "key": "anterolateral-surface", "name": "Anterolateral Surface", "latinName": "Facies anterolateralis" },
+    { "key": "posterior-surface", "name": "Posterior Surface", "latinName": "Facies posterior" }
+  ],
+  "landmarks": [
+    { "key": "greater-tubercle", "name": "Greater Tubercle", "latinName": "Tuberculum majus" },
+    { "key": "lesser-tubercle", "name": "Lesser Tubercle", "latinName": "Tuberculum minus" },
+    { "key": "deltoid-tuberosity", "name": "Deltoid Tuberosity", "latinName": "Tuberositas deltoidea" },
+    { "key": "capitulum", "name": "Capitulum", "latinName": "Capitulum humeri" },
+    { "key": "trochlea", "name": "Trochlea", "latinName": "Trochlea humeri" },
+    { "key": "medial-epicondyle", "name": "Medial Epicondyle", "latinName": "Epicondylus medialis" },
+    { "key": "lateral-epicondyle", "name": "Lateral Epicondyle", "latinName": "Epicondylus lateralis" },
+    { "key": "olecranon-fossa", "name": "Olecranon Fossa", "latinName": "Fossa olecrani" }
+  ],
+  "sutures": [],
+  "craniometricPoints": [],
+  "slices": [],
+  "relatedModels": [],
+  "media": [],
+  "quizzes": [],
+  "treatments": [],
+  "conditions": [],
+  "exercises": [],
+  "stretches": []
+}

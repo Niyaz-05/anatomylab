@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "pnpm content:build (content-src/build.ts) - do not edit by hand",
+  "entries": {
+    "bone.femur": {"tabs":["description","parts","surfaces","landmarks","slices","models","conditions","exercises","stretches"],"sample":true},
+    "bone.humerus": {"tabs":["description","parts","surfaces","landmarks"],"sample":true},
+    "bone.parietal-bone": {"tabs":["description","surfaces","landmarks","sutures","craniometrics"],"sample":true},
+    "bone.patella": {"tabs":["description","surfaces","landmarks"],"sample":true},
+    "bone.sternum": {"tabs":["description","parts","surfaces","landmarks"],"sample":true},
+    "group.carpal-bones": {"tabs":["description"],"sample":true}
+  }
+}

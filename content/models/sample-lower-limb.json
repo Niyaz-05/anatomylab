@@ -1,0 +1,12 @@
+{
+  "id": "model.sample-lower-limb",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Bones of the left lower limb (sample)",
+  "summary": "The hip bone, femur, patella, tibia, fibula and the bones of the foot on the left side, with everything else hidden.",
+  "visibleNodeIds": ["group.bones-of-lower-limb.left"],
+  "focusNodeId": "bone.femur.left"
+}

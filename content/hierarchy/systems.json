@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "pnpm content:build (content-src/build.ts) - do not edit by hand",
+  "nodes": [
+    {"id":"system.skeletal","parentId":null,"kind":"system","name":"Skeletal System","latinName":"Systema skeletale","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.skeletal","layerDepth":0,"meshIds":[],"status":"available"},
+    {"id":"system.connective-tissue","parentId":null,"kind":"system","name":"Connective Tissue","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.connective-tissue","layerDepth":0,"meshIds":[],"status":"planned"},
+    {"id":"system.muscular","parentId":null,"kind":"system","name":"Muscular System","latinName":"Systema musculare","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.muscular","layerDepth":0,"meshIds":[],"status":"planned"},
+    {"id":"system.cardiovascular","parentId":null,"kind":"system","name":"Cardiovascular System","latinName":"Systema cardiovasculare","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.cardiovascular","layerDepth":0,"meshIds":[],"status":"planned"},
+    {"id":"system.lymphoid","parentId":null,"kind":"system","name":"Lymphoid System","latinName":"Systema lymphoideum","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.lymphoid","layerDepth":0,"meshIds":[],"status":"planned"},
+    {"id":"system.nervous","parentId":null,"kind":"system","name":"Nervous System","latinName":"Systema nervosum","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.nervous","layerDepth":0,"meshIds":[],"status":"planned"},
+    {"id":"system.respiratory","parentId":null,"kind":"system","name":"Respiratory System","latinName":"Systema respiratorium","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.respiratory","layerDepth":0,"meshIds":[],"status":"planned"},
+    {"id":"system.digestive","parentId":null,"kind":"system","name":"Digestive System","latinName":"Systema digestorium","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.digestive","layerDepth":0,"meshIds":[],"status":"planned"},
+    {"id":"system.endocrine-glands","parentId":null,"kind":"system","name":"Endocrine Glands","latinName":"Glandulae endocrinae","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.endocrine-glands","layerDepth":0,"meshIds":[],"status":"planned"},
+    {"id":"system.urogenital","parentId":null,"kind":"system","name":"Urogenital System","latinName":"Systema urogenitale","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.urogenital","layerDepth":0,"meshIds":[],"status":"planned"},
+    {"id":"system.integumentary","parentId":null,"kind":"system","name":"Integumentary System","latinName":"Integumentum commune","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.integumentary","layerDepth":0,"meshIds":[],"status":"planned"}
+  ],
+  "systemBar": [
+    {"id":"bar.skeletal","label":"Skeletal","systemId":"system.skeletal","icon":"skeletal","layers":[{"depth":0,"label":"Bone"}]},
+    {"id":"bar.connective","label":"Connective","systemId":"system.connective-tissue","icon":"connective","layers":[]},
+    {"id":"bar.muscular","label":"Muscular","systemId":"system.muscular","icon":"muscular","layers":[]},
+    {"id":"bar.arterial","label":"Arterial","systemId":"system.cardiovascular","icon":"arterial","layers":[]},
+    {"id":"bar.venous","label":"Venous","systemId":"system.cardiovascular","icon":"venous","layers":[]},
+    {"id":"bar.lymphatic","label":"Lymphatic","systemId":"system.lymphoid","icon":"lymphatic","layers":[]},
+    {"id":"bar.nervous","label":"Nervous","systemId":"system.nervous","icon":"nervous","layers":[]},
+    {"id":"bar.respiratory","label":"Respiratory","systemId":"system.respiratory","icon":"respiratory","layers":[]},
+    {"id":"bar.digestive","label":"Digestive","systemId":"system.digestive","icon":"digestive","layers":[]},
+    {"id":"bar.endocrine","label":"Endocrine","systemId":"system.endocrine-glands","icon":"endocrine","layers":[]},
+    {"id":"bar.urogenital","label":"Urogenital","systemId":"system.urogenital","icon":"urogenital","layers":[]},
+    {"id":"bar.integumentary","label":"Integumentary","systemId":"system.integumentary","icon":"integumentary","layers":[]}
+  ]
+}

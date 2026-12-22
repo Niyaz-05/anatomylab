@@ -1,0 +1,224 @@
+import type { AnatomyNode, NodeKind } from '../src/domain/hierarchy/schema';
+import { SIDE_LABEL, SIDE_SUFFIX, type Side } from '../src/domain/ids';
+
+/**
+ * Small description language for the hierarchy generator. A system is written
+ * as a tree of `Spec` objects; `emitSystem` expands it into flat nodes:
+ *
+ * - `paired` specs are emitted twice, as "(Left)" and "(Right)" siblings, and
+ *   everything inside a sided group inherits its side;
+ * - a bone with `features` becomes a wrapper group holding a bone row of the
+ *   same name plus one row per feature. This mirrors the structure recorded in
+ *   the research (F-10, INT-063, INT-077); bones without features stay single rows.
+ */
+
+export interface FeatureSpec {
+  slug: string;
+  /** Name without the side label. */
+  name: string;
+  latin?: string;
+  /** Slugs of the structures this surface articulates with. */
+  toward: readonly string[];
+}
+
+export interface Spec {
+  kind: 'group' | 'bone' | 'tooth';
+  slug: string;
+  /** Name without the side label. */
+  name: string;
+  /** Breadcrumb label. */
+  short?: string;
+  latin?: string;
+  synonyms?: readonly string[];
+  paired?: boolean;
+  children?: readonly Spec[];
+  features?: readonly FeatureSpec[];
+}
+
+type Extra = Pick<Spec, 'short' | 'latin' | 'synonyms' | 'paired' | 'features'>;
+
+export function group(slug: string, name: string, children: readonly Spec[], extra: Extra = {}): Spec {
+  return { kind: 'group', slug, name, children, ...extra };
+}
+
+export function bone(slug: string, name: string, extra: Extra = {}): Spec {
+  return { kind: 'bone', slug, name, ...extra };
+}
+
+export function tooth(slug: string, name: string, extra: Extra = {}): Spec {
+  return { kind: 'tooth', slug, name, ...extra };
+}
+
+/** Array access that fails loudly instead of returning undefined. */
+export function at<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`Index ${index} is out of range (length ${items.length})`);
+  return item;
+}
+
+export function kebab(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+interface NodeInput {
+  id: string;
+  parentId: string | null;
+  kind: NodeKind;
+  name: string;
+  side: Side;
+  systemId: string;
+  shortName?: string | undefined;
+  latinName?: string | undefined;
+  synonyms?: readonly string[] | undefined;
+  meshIds?: readonly string[];
+  status?: AnatomyNode['status'];
+  sample?: boolean | undefined;
+}
+
+/** Builds a node with a fixed key order so that the generated JSON is stable. */
+export function makeNode(input: NodeInput): AnatomyNode {
+  return {
+    id: input.id,
+    parentId: input.parentId,
+    kind: input.kind,
+    name: input.name,
+    ...(input.shortName ? { shortName: input.shortName } : {}),
+    ...(input.latinName ? { latinName: input.latinName } : {}),
+    side: input.side,
+    synonyms: [...(input.synonyms ?? [])],
+    ontologyIds: {},
+    systemId: input.systemId,
+    layerDepth: 0,
+    meshIds: [...(input.meshIds ?? [])],
+    ...(input.status ? { status: input.status } : {}),
+    ...(input.sample ? { sample: true } : {}),
+  };
+}
+
+interface PendingRelation {
+  featureId: string;
+  hostId: string;
+  side: Side;
+  toward: readonly string[];
+}
+
+/** Expands the specs of one system into flat nodes (the system root is not included). */
+export function emitSystem(systemId: string, specs: readonly Spec[]): AnatomyNode[] {
+  const nodes: AnatomyNode[] = [];
+  const pending: PendingRelation[] = [];
+
+  const emit = (spec: Spec, parentId: string, side: Side): void => {
+    if (spec.paired && side === 'none') {
+      emit(spec, parentId, 'L');
+      emit(spec, parentId, 'R');
+      return;
+    }
+    const suffix = SIDE_SUFFIX[side];
+    const label = SIDE_LABEL[side];
+
+    if (spec.kind === 'group') {
+      const id = `group.${spec.slug}${suffix}`;
+      nodes.push(
+        makeNode({
+          id,
+          parentId,
+          kind: 'group',
+          name: `${spec.name}${label}`,
+          shortName: spec.short,
+          latinName: spec.latin,
+          side,
+          synonyms: spec.synonyms,
+          systemId,
+        }),
+      );
+      for (const child of spec.children ?? []) emit(child, id, side);
+      return;
+    }
+
+    const structureId = `${spec.kind}.${spec.slug}${suffix}`;
+    const features = spec.features ?? [];
+    let ownerId = parentId;
+    if (features.length > 0) {
+      ownerId = `group.${spec.slug}${suffix}`;
+      nodes.push(
+        makeNode({
+          id: ownerId,
+          parentId,
+          kind: 'group',
+          name: `${spec.name}${label}`,
+          shortName: spec.short ?? spec.name,
+          latinName: spec.latin,
+          side,
+          systemId,
+        }),
+      );
+    }
+    nodes.push(
+      makeNode({
+        id: structureId,
+        parentId: ownerId,
+        kind: spec.kind,
+        name: `${spec.name}${label}`,
+        latinName: spec.latin,
+        side,
+        synonyms: spec.synonyms,
+        systemId,
+        meshIds: [structureId],
+      }),
+    );
+    for (const feature of features) {
+      const featureId = `feature.${spec.slug}.${feature.slug}${suffix}`;
+      nodes.push(
+        makeNode({
+          id: featureId,
+          parentId: ownerId,
+          kind: 'feature',
+          name: `${feature.name}${label}`,
+          latinName: feature.latin,
+          side,
+          systemId,
+          meshIds: [featureId],
+        }),
+      );
+      pending.push({ featureId, hostId: structureId, side, toward: feature.toward });
+    }
+  };
+
+  for (const spec of specs) emit(spec, systemId, 'none');
+
+  // Second pass: turn articulation slugs into node IDs now that every node exists.
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const resolve = (slug: string, side: Side): string[] => {
+    for (const kind of ['bone', 'tooth'] as const) {
+      const unsided = `${kind}.${slug}`;
+      if (byId.has(unsided)) return [unsided];
+      if (side !== 'none') {
+        const sided = `${unsided}${SIDE_SUFFIX[side]}`;
+        if (byId.has(sided)) return [sided];
+      } else if (byId.has(`${unsided}.left`) && byId.has(`${unsided}.right`)) {
+        return [`${unsided}.left`, `${unsided}.right`];
+      }
+    }
+    throw new Error(`Cannot resolve articulation target "${slug}" (side ${side})`);
+  };
+
+  const hostTargets = new Map<string, string[]>();
+  for (const relation of pending) {
+    const targets = relation.toward.flatMap((slug) => resolve(slug, relation.side));
+    const feature = byId.get(relation.featureId);
+    if (feature) feature.relations = { articulatesWith: targets };
+    const collected = hostTargets.get(relation.hostId) ?? [];
+    for (const target of targets) if (!collected.includes(target)) collected.push(target);
+    hostTargets.set(relation.hostId, collected);
+  }
+  for (const [hostId, targets] of hostTargets) {
+    const host = byId.get(hostId);
+    if (host) host.relations = { articulatesWith: targets };
+  }
+
+  return nodes;
+}

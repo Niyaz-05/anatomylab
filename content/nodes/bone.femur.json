@@ -1,0 +1,135 @@
+{
+  "key": "bone.femur",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [
+    { "name": "Thigh bone", "language": "en" },
+    { "name": "Os femoris", "language": "la", "note": "Older Latin term" }
+  ],
+  "pronunciation": {
+    "ipa": "ˈfiːmər",
+    "respelling": "FEE-mur",
+    "audio": {
+      "src": "/sample-media/pronunciation-placeholder.mp3",
+      "mimeType": "audio/mpeg",
+      "placeholder": true
+    }
+  },
+  "description": {
+    "summary": "The femur is the only bone of the thigh and the longest and strongest bone of the body. It carries the weight of the trunk from the hip joint to the knee.",
+    "quickFacts": {
+      "location": "Thigh, between the hip joint and the knee joint",
+      "boneType": "Long bone",
+      "keyFeatures": [
+        "Head and neck",
+        "Greater and lesser trochanters",
+        "Linea aspera",
+        "Medial and lateral condyles"
+      ],
+      "articulatesWith": ["Hip bone (acetabulum)", "Tibia", "Patella"],
+      "arterialSupply": "Medial and lateral circumflex femoral arteries, with perforating branches of the deep femoral artery to the shaft"
+    },
+    "sections": [
+      {
+        "heading": "Structure",
+        "paragraphs": [
+          "The upper end has a rounded head that faces upwards, inwards and slightly forwards to meet the acetabulum. A narrow neck joins the head to the shaft at an angle, which moves the shaft away from the pelvis and widens the range of movement at the hip.",
+          "The shaft bows gently forwards. Its back carries a raised ridge, the linea aspera, where several thigh muscles attach. The lower end widens into two condyles that rest on the tibia; between them, at the front, a smooth groove receives the patella."
+        ]
+      },
+      {
+        "heading": "Function",
+        "paragraphs": [
+          "The femur transmits body weight to the leg and acts as a long lever for the muscles that move the hip and the knee. In standing, the two femora slope towards the midline so that the knees lie under the body's centre of gravity."
+        ]
+      },
+      {
+        "heading": "Clinical note",
+        "paragraphs": [
+          "The neck of the femur is a common site of fracture in older adults after a fall. Because much of the blood supply to the head runs along the neck, a displaced fracture can interrupt it."
+        ]
+      }
+    ],
+    "references": [
+      {
+        "citation": "Moore KL, Dalley AF, Agur AMR. Clinically Oriented Anatomy. 8th ed. Wolters Kluwer; 2018."
+      },
+      {
+        "citation": "FIPAT. Terminologia Anatomica. 2nd ed. Federative International Programme for Anatomical Terminology; 2019.",
+        "url": "https://fipat.library.dal.ca/ta2/"
+      }
+    ]
+  },
+  "parts": [
+    { "key": "head", "name": "Head", "latinName": "Caput femoris", "summary": "Ball of the hip joint; about two thirds of a sphere." },
+    { "key": "neck", "name": "Neck", "latinName": "Collum femoris", "summary": "Narrow bridge between the head and the shaft." },
+    { "key": "shaft", "name": "Shaft", "latinName": "Corpus femoris", "summary": "Long, slightly bowed body of the bone." },
+    { "key": "medial-condyle", "name": "Medial Condyle", "latinName": "Condylus medialis", "summary": "Inner of the two rounded ends that meet the tibia." },
+    { "key": "lateral-condyle", "name": "Lateral Condyle", "latinName": "Condylus lateralis", "summary": "Outer of the two rounded ends that meet the tibia." }
+  ],
+  "surfaces": [
+    { "key": "patellar-surface", "name": "Patellar Surface", "latinName": "Facies patellaris", "summary": "Smooth groove at the front of the lower end for the patella." },
+    { "key": "popliteal-surface", "name": "Popliteal Surface", "latinName": "Facies poplitea", "summary": "Flat triangular area at the back of the lower shaft." }
+  ],
+  "landmarks": [
+    { "key": "greater-trochanter", "name": "Greater Trochanter", "latinName": "Trochanter major", "summary": "Large outer prominence at the top of the shaft; felt at the side of the hip." },
+    { "key": "lesser-trochanter", "name": "Lesser Trochanter", "latinName": "Trochanter minor", "summary": "Smaller prominence on the inner back side, below the neck." },
+    { "key": "linea-aspera", "name": "Linea Aspera", "latinName": "Linea aspera", "summary": "Rough ridge along the back of the shaft." },
+    { "key": "adductor-tubercle", "name": "Adductor Tubercle", "latinName": "Tuberculum adductorium", "summary": "Small point at the top of the medial condyle." },
+    { "key": "fovea-for-ligament-of-head", "name": "Fovea for Ligament of Head", "latinName": "Fovea capitis femoris", "summary": "Small pit near the centre of the head." }
+  ],
+  "sutures": [],
+  "craniometricPoints": [],
+  "slices": [
+    {
+      "key": "mid-thigh-axial",
+      "title": "Mid-thigh, axial (sample drawing)",
+      "plane": "axial",
+      "modality": "illustration",
+      "highlightedStructure": "Femur",
+      "images": [
+        {
+          "src": "/sample-media/slices/thigh-axial-1.svg",
+          "alt": "Schematic cross-section of the upper thigh with the femur outlined.",
+          "position": 0.35,
+          "highlight": [[0.46, 0.4], [0.56, 0.38], [0.62, 0.46], [0.6, 0.56], [0.5, 0.6], [0.43, 0.52]]
+        },
+        {
+          "src": "/sample-media/slices/thigh-axial-2.svg",
+          "alt": "Schematic cross-section of the lower thigh with the femur outlined.",
+          "position": 0.7,
+          "highlight": [[0.44, 0.42], [0.57, 0.4], [0.63, 0.5], [0.58, 0.6], [0.47, 0.61], [0.41, 0.52]]
+        }
+      ]
+    }
+  ],
+  "relatedModels": ["model.sample-lower-limb"],
+  "media": ["media.sample-clip"],
+  "quizzes": ["quiz.sample-femur"],
+  "treatments": [],
+  "conditions": [
+    {
+      "key": "femoral-neck-fracture",
+      "title": "Fracture of the femoral neck",
+      "summary": "A break between the head and the trochanters, most often after a fall in later life."
+    }
+  ],
+  "exercises": [
+    {
+      "key": "straight-leg-raise",
+      "title": "Straight leg raise",
+      "summary": "Lying on the back, the straight leg is lifted by the muscles at the front of the hip and thigh."
+    }
+  ],
+  "stretches": [
+    {
+      "key": "standing-quadriceps-stretch",
+      "title": "Standing quadriceps stretch",
+      "summary": "The heel is brought towards the buttock to lengthen the muscles at the front of the thigh."
+    }
+  ]
+}

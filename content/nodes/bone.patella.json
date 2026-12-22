@@ -1,0 +1,54 @@
+{
+  "key": "bone.patella",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [{ "name": "Kneecap", "language": "en" }],
+  "pronunciation": { "ipa": "pəˈtɛlə", "respelling": "puh-TEL-uh" },
+  "description": {
+    "summary": "The patella is a small, roughly triangular bone at the front of the knee. It lies inside the tendon of the quadriceps muscle and is the largest sesamoid bone of the body.",
+    "quickFacts": {
+      "location": "Front of the knee, in the quadriceps tendon",
+      "boneType": "Sesamoid bone",
+      "keyFeatures": ["Base", "Apex", "Anterior surface", "Articular surface"],
+      "articulatesWith": ["Femur (patellar surface)"],
+      "arterialSupply": "Genicular arteries through the network around the knee"
+    },
+    "sections": [
+      {
+        "heading": "Structure and function",
+        "paragraphs": [
+          "The wide upper border is the base and the pointed lower end is the apex. The back of the bone is covered with thick cartilage and slides in the groove at the front of the femur.",
+          "By holding the tendon away from the joint, the patella lengthens the lever arm of the quadriceps and so increases the force that straightens the knee."
+        ]
+      }
+    ],
+    "references": [
+      {
+        "citation": "Moore KL, Dalley AF, Agur AMR. Clinically Oriented Anatomy. 8th ed. Wolters Kluwer; 2018."
+      }
+    ]
+  },
+  "parts": [],
+  "surfaces": [
+    { "key": "anterior-surface", "name": "Anterior Surface", "latinName": "Facies anterior" },
+    { "key": "articular-surface", "name": "Articular Surface", "latinName": "Facies articularis" }
+  ],
+  "landmarks": [
+    { "key": "base", "name": "Base", "latinName": "Basis patellae" },
+    { "key": "apex", "name": "Apex", "latinName": "Apex patellae" }
+  ],
+  "sutures": [],
+  "craniometricPoints": [],
+  "slices": [],
+  "relatedModels": [],
+  "media": [],
+  "quizzes": [],
+  "treatments": [],
+  "conditions": [],
+  "exercises": [],
+  "stretches": []
+}

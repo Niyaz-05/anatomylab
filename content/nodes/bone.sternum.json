@@ -1,0 +1,66 @@
+{
+  "key": "bone.sternum",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [{ "name": "Breastbone", "language": "en" }],
+  "pronunciation": { "ipa": "ˈstɜːrnəm", "respelling": "STUR-num" },
+  "description": {
+    "summary": "The sternum is the flat bone at the front of the chest. With the ribs and their cartilages it closes the thoracic cage and protects the heart and the great vessels behind it.",
+    "quickFacts": {
+      "location": "Midline of the front of the thorax",
+      "boneType": "Flat bone",
+      "keyFeatures": ["Manubrium", "Body", "Xiphoid process", "Jugular notch", "Sternal angle"],
+      "articulatesWith": ["Clavicles", "Costal cartilages of the first seven ribs"],
+      "arterialSupply": "Sternal branches of the internal thoracic arteries"
+    },
+    "sections": [
+      {
+        "heading": "Structure",
+        "paragraphs": [
+          "The sternum has three pieces. The broad manubrium lies at the top and meets the clavicles and the first ribs. The long body follows, and the small xiphoid process forms the lower tip.",
+          "The manubrium and the body meet at a slight forward angle that can be felt through the skin. The cartilages of the second ribs attach at this level, which makes it a reliable starting point for counting ribs."
+        ]
+      },
+      {
+        "heading": "Function",
+        "paragraphs": [
+          "The sternum anchors the ribs at the front, shields the organs of the chest and gives attachment to muscles of the chest, neck and abdomen."
+        ]
+      }
+    ],
+    "references": [
+      {
+        "citation": "Tortora GJ, Nielsen MT. Principles of Human Anatomy. 14th ed. Wiley; 2017."
+      }
+    ]
+  },
+  "parts": [
+    { "key": "manubrium", "name": "Manubrium", "latinName": "Manubrium sterni", "summary": "Broad upper piece." },
+    { "key": "body", "name": "Body", "latinName": "Corpus sterni", "summary": "Long middle piece." },
+    { "key": "xiphoid-process", "name": "Xiphoid Process", "latinName": "Processus xiphoideus", "summary": "Small lower tip, cartilage in the young." }
+  ],
+  "surfaces": [
+    { "key": "anterior-surface", "name": "Anterior Surface", "latinName": "Facies anterior" },
+    { "key": "posterior-surface", "name": "Posterior Surface", "latinName": "Facies posterior" }
+  ],
+  "landmarks": [
+    { "key": "jugular-notch", "name": "Jugular Notch", "latinName": "Incisura jugularis", "summary": "Hollow at the top edge, between the clavicles." },
+    { "key": "clavicular-notch", "name": "Clavicular Notch", "latinName": "Incisura clavicularis", "summary": "Shallow socket for the clavicle on each side." },
+    { "key": "sternal-angle", "name": "Sternal Angle", "latinName": "Angulus sterni", "summary": "Ridge where the manubrium meets the body." },
+    { "key": "costal-notches", "name": "Costal Notches", "latinName": "Incisurae costales", "summary": "Notches along the sides for the costal cartilages." }
+  ],
+  "sutures": [],
+  "craniometricPoints": [],
+  "slices": [],
+  "relatedModels": [],
+  "media": [],
+  "quizzes": [],
+  "treatments": [],
+  "conditions": [],
+  "exercises": [],
+  "stretches": []
+}

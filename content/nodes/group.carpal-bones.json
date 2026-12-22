@@ -1,0 +1,42 @@
+{
+  "key": "group.carpal-bones",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [
+    { "name": "Wrist bones", "language": "en" },
+    { "name": "Carpus", "language": "la" }
+  ],
+  "description": {
+    "summary": "The carpal bones are the eight small bones of the wrist. They are arranged in two rows of four and link the forearm to the hand.",
+    "sections": [
+      {
+        "heading": "Arrangement",
+        "paragraphs": [
+          "The row nearer the forearm holds the scaphoid, lunate, triquetrum and pisiform. The row nearer the fingers holds the trapezium, trapezoid, capitate and hamate. Together the two rows form an arch that is hollow on the palm side."
+        ]
+      }
+    ],
+    "references": [
+      {
+        "citation": "Moore KL, Dalley AF, Agur AMR. Clinically Oriented Anatomy. 8th ed. Wolters Kluwer; 2018."
+      }
+    ]
+  },
+  "parts": [],
+  "surfaces": [],
+  "landmarks": [],
+  "sutures": [],
+  "craniometricPoints": [],
+  "slices": [],
+  "relatedModels": [],
+  "media": [],
+  "quizzes": [],
+  "treatments": [],
+  "conditions": [],
+  "exercises": [],
+  "stretches": []
+}

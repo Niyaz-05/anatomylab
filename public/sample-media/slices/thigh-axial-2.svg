@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Sample schematic cross-section of the lower thigh">
+  <rect width="400" height="400" fill="#0f1114"/>
+  <!-- Schematic drawing made for development. Not an anatomical illustration. -->
+  <ellipse cx="200" cy="200" rx="140" ry="128" fill="#2a2420" stroke="#6b5d52" stroke-width="3"/>
+  <ellipse cx="200" cy="200" rx="124" ry="112" fill="#5a2f2c"/>
+  <path d="M200 90 L202 158 M92 210 L158 204 M308 210 L250 204 M200 312 L204 250" stroke="#2a2420" stroke-width="5" fill="none"/>
+  <ellipse cx="208" cy="202" rx="42" ry="40" fill="#e9e2d0" stroke="#bfb59c" stroke-width="2"/>
+  <ellipse cx="208" cy="202" rx="24" ry="22" fill="#b9836b"/>
+  <text x="200" y="385" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" fill="#8a8f98">SAMPLE - schematic only</text>
+</svg>

@@ -1,0 +1,42 @@
+{
+  "id": "quiz.sample-femur",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Femur basics (sample)",
+  "questions": [
+    {
+      "type": "single-choice",
+      "key": "bone-type",
+      "prompt": "What type of bone is the femur?",
+      "options": [
+        { "key": "long", "text": "Long bone" },
+        { "key": "flat", "text": "Flat bone" },
+        { "key": "sesamoid", "text": "Sesamoid bone" },
+        { "key": "irregular", "text": "Irregular bone" }
+      ],
+      "answer": "long",
+      "explanation": "The femur has a shaft and two ends, the pattern of a long bone."
+    },
+    {
+      "type": "single-choice",
+      "key": "knee-partners",
+      "prompt": "Which two bones meet the lower end of the femur?",
+      "options": [
+        { "key": "tibia-patella", "text": "Tibia and patella" },
+        { "key": "tibia-fibula", "text": "Tibia and fibula" },
+        { "key": "fibula-patella", "text": "Fibula and patella" }
+      ],
+      "answer": "tibia-patella",
+      "explanation": "The fibula does not take part in the knee joint."
+    },
+    {
+      "type": "identify-structure",
+      "key": "find-femur",
+      "prompt": "Select the femur on the model.",
+      "answer": "bone.femur"
+    }
+  ]
+}
