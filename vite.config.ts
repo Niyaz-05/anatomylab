@@ -57,27 +57,34 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App shell: code, styles, fonts, icons and the bundled hierarchy/content.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,txt}'],
+        // App shell: code, styles, fonts, icons, the bundled hierarchy and content,
+        // and the list of model files. All of it is replaced together by an update.
+        globPatterns: [
+          '**/*.{js,css,html,svg,png,woff2,webmanifest,txt}',
+          'assets/manifest.json',
+        ],
         navigateFallback: 'index.html',
+        // Addresses that name a file are files, not pages of the app.
+        navigateFallbackDenylist: [/\/[^/?]+\.[^/]+$/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            // Core model files (GLB, KTX2) once real assets are supplied.
-            urlPattern: ({ url }) => url.pathname.startsWith('/assets/'),
+            // Model files (docs/ASSET_SPEC.md) are large and are kept after the
+            // first download. A file that changes must get a new name.
+            urlPattern: ({ url }) => /\/assets\/.+\.(?:glb|ktx2)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'model-assets',
-              cacheableResponse: { statuses: [0, 200] },
+              cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 200 },
             },
           },
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/sample-media/'),
+            urlPattern: ({ url }) => url.pathname.includes('/sample-media/'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'media',
-              cacheableResponse: { statuses: [0, 200] },
+              cacheableResponse: { statuses: [200] },
               rangeRequests: true,
               expiration: { maxEntries: 100 },
             },

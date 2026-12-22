@@ -27,5 +27,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "scripts", "content-src", "e2e"]
+  "include": ["vite.config.ts", "scripts", "content-src"]
 }
