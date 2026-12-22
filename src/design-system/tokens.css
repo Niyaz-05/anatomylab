@@ -82,6 +82,9 @@
   --size-rail: 4.5rem;
   --size-system-bar: 4.75rem;
   --size-panel: 22.5rem;
+  /* Wide layout: the list of sections of a selection, and the section beside it. */
+  --size-list-column: 13.5rem;
+  --size-section-column: 20rem;
 
   /* Stacking */
   --z-chrome: 10;

@@ -256,9 +256,23 @@ test.describe('wide window', () => {
     await expect(panel.getByRole('button', { name: 'Hide' })).toBeVisible();
     await expect(panel.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
 
+    // A section opens in a second column; the list stays where it is
+    // (research screenshot 00_08).
     await panel.getByRole('tab', { name: 'Description' }).click();
-    await expect(panel.getByRole('tabpanel')).toContainText('Quick facts');
+    const section = panel.getByRole('tabpanel');
+    await expect(section).toContainText('Quick facts');
+    await expect(panel.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
+    const listBox = (await panel.getByRole('tablist').boundingBox())!;
+    const sectionBox = (await section.boundingBox())!;
+    expect(sectionBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width);
+    expect((await panel.boundingBox())!.width).toBeGreaterThan(500);
     await expect(page.getByRole('group', { name: 'Body systems' })).toBeVisible();
+
+    // The arrow at the top of the column closes it again.
+    await panel.getByRole('button', { name: 'Back to the list of sections' }).click();
+    await expect(section).toHaveCount(0);
+    expect((await panel.boundingBox())!.width).toBeLessThan(420);
+    await expect(panel.getByRole('tab', { name: 'Description' })).toBeFocused();
 
     // Narrowing the window moves the same selection into the bottom sheet.
     await page.setViewportSize({ width: 1102, height: 866 });

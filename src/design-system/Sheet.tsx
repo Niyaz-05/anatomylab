@@ -22,8 +22,14 @@ export interface SheetProps {
   takesFocus?: boolean;
   /** Extra buttons in the header, before the size and close buttons. */
   headerActions?: ReactNode;
+  /**
+   * A second column beside the content of a side sheet, e.g. the section that
+   * was chosen from a list in the first column. The sheet grows by its width.
+   * A bottom sheet has no second column and ignores this.
+   */
+  aside?: ReactNode;
   children: ReactNode;
-  className?: string;
+  className?: string | undefined;
 }
 
 /**
@@ -40,6 +46,7 @@ export function Sheet({
   resizable = true,
   takesFocus = false,
   headerActions,
+  aside,
   children,
   className,
 }: SheetProps) {
@@ -50,6 +57,7 @@ export function Sheet({
     }
   };
   const expanded = size === 'expanded';
+  const split = placement === 'side' && aside !== undefined && aside !== null && aside !== false;
   const container = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -71,35 +79,44 @@ export function Sheet({
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <section
       ref={container}
-      className={clsx(styles.sheet, styles[placement], styles[size], className)}
+      className={clsx(
+        styles.sheet,
+        styles[placement],
+        styles[size],
+        split && styles.split,
+        className,
+      )}
       aria-label={title}
       tabIndex={takesFocus ? -1 : undefined}
       onKeyDown={onKeyDown}
     >
-      <header className={styles.header}>
-        <div className={styles.titles}>
-          <h2 className={styles.title}>{title}</h2>
-          {subtitle ? (
-            <p className={styles.subtitle} lang="la">
-              {subtitle}
-            </p>
-          ) : null}
-        </div>
-        <div className={styles.actions}>
-          {headerActions}
-          {resizable ? (
-            <IconButton
-              label={expanded ? 'Make panel smaller' : 'Make panel larger'}
-              icon={expanded ? <Minimize2 /> : <Maximize2 />}
-              onClick={() => {
-                onSizeChange(expanded ? 'compact' : 'expanded');
-              }}
-            />
-          ) : null}
-          <IconButton label="Close" icon={<X />} onClick={onClose} />
-        </div>
-      </header>
-      <div className={styles.body}>{children}</div>
+      <div className={styles.main}>
+        <header className={styles.header}>
+          <div className={styles.titles}>
+            <h2 className={styles.title}>{title}</h2>
+            {subtitle ? (
+              <p className={styles.subtitle} lang="la">
+                {subtitle}
+              </p>
+            ) : null}
+          </div>
+          <div className={styles.actions}>
+            {headerActions}
+            {resizable ? (
+              <IconButton
+                label={expanded ? 'Make panel smaller' : 'Make panel larger'}
+                icon={expanded ? <Minimize2 /> : <Maximize2 />}
+                onClick={() => {
+                  onSizeChange(expanded ? 'compact' : 'expanded');
+                }}
+              />
+            ) : null}
+            <IconButton label="Close" icon={<X />} onClick={onClose} />
+          </div>
+        </header>
+        <div className={styles.body}>{children}</div>
+      </div>
+      {split ? <div className={styles.aside}>{aside}</div> : null}
     </section>
   );
 }

@@ -24,8 +24,9 @@
   height: min(62vh, 34rem);
 }
 
+/* `--sheet-width` and `--sheet-aside-width` let a feature choose the column widths. */
 .side {
-  width: var(--size-panel);
+  width: var(--sheet-width, var(--size-panel));
   max-width: 100%;
   max-height: 100%;
   border-radius: var(--radius-lg);
@@ -33,6 +34,35 @@
 
 .side.expanded {
   height: 100%;
+}
+
+/* A side sheet with a second column grows by the width of that column. */
+.side.split {
+  flex-direction: row;
+  width: auto;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.split > .main {
+  flex: none;
+  width: var(--sheet-width, var(--size-panel));
+}
+
+.aside {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--sheet-aside-width, var(--size-panel));
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--color-border);
 }
 
 .header {

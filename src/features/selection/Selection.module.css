@@ -2,6 +2,27 @@
   pointer-events: auto;
 }
 
+/* Wide layout: a narrow column with the list, and the open section beside it. */
+.side {
+  --sheet-width: var(--size-list-column);
+  --sheet-aside-width: var(--size-section-column);
+}
+
+.sectionHeader {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
+}
+
+.sectionTitle {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
 .tabs {
   flex: 1;
 }
@@ -87,7 +108,8 @@
 
 .facts > div {
   display: grid;
-  grid-template-columns: minmax(7rem, 9.5rem) 1fr;
+  /* The term takes less room where the column is narrow (wide layout). */
+  grid-template-columns: minmax(6.5rem, min(38%, 9.5rem)) 1fr;
   gap: var(--space-3);
 }
 

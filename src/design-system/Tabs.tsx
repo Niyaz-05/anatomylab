@@ -1,7 +1,15 @@
 import clsx from 'clsx';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Tabs as RadixTabs } from 'radix-ui';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import styles from './Tabs.module.css';
 
 export interface TabItem {
@@ -9,39 +17,77 @@ export interface TabItem {
   label: string;
 }
 
-export interface TabsProps {
-  /** Accessible name of the tab list. */
-  label: string;
-  tabs: readonly TabItem[];
+type Orientation = 'horizontal' | 'vertical';
+
+/** What the list needs to know from the root it belongs to. */
+const TabsContext = createContext<{ orientation: Orientation; value: string }>({
+  orientation: 'horizontal',
+  value: '',
+});
+
+export interface TabsRootProps {
   value: string;
   onValueChange: (id: string) => void;
-  orientation?: 'horizontal' | 'vertical';
+  orientation?: Orientation | undefined;
   /**
    * "automatic": moving the focus with the arrow keys switches the tab.
    * "manual": the arrow keys only move the focus; Enter or Space switches.
    */
-  activation?: 'automatic' | 'manual';
-  /** `TabPanel` elements, one per tab. */
+  activation?: 'automatic' | 'manual' | undefined;
+  /**
+   * Leaves the layout to the caller: the root takes no box of its own, so the
+   * list and the panels can sit in different parts of a container.
+   */
+  bare?: boolean;
+  /** A `TabList` and `TabPanel` elements, anywhere below. */
   children: ReactNode;
-  className?: string;
+  className?: string | undefined;
 }
 
 /**
- * Tabs with visible overflow. When the list is wider than its container it
- * scrolls, and a chevron appears on each side that has more tabs: the user can
- * always see that tabs exist beyond the edge (the reference cut them off).
- * Arrow keys move between tabs and bring the focused tab into view.
+ * Connects a `TabList` with its `TabPanel` elements. Use `Tabs` when the list
+ * sits directly above or beside the panels; use this when they are apart.
  */
-export function Tabs({
-  label,
-  tabs,
+export function TabsRoot({
   value,
   onValueChange,
   orientation = 'horizontal',
   activation = 'automatic',
+  bare = false,
   children,
   className,
-}: TabsProps) {
+}: TabsRootProps) {
+  const context = useMemo(() => ({ orientation, value }), [orientation, value]);
+  return (
+    <RadixTabs.Root
+      value={value}
+      onValueChange={onValueChange}
+      orientation={orientation}
+      activationMode={activation}
+      className={clsx(bare ? styles.bare : styles.root, styles[orientation], className)}
+    >
+      <TabsContext value={context}>{children}</TabsContext>
+    </RadixTabs.Root>
+  );
+}
+
+export interface TabListProps {
+  /** Accessible name of the tab list. */
+  label: string;
+  tabs: readonly TabItem[];
+  /** Takes the free height of the column it is in and scrolls inside it. */
+  fill?: boolean;
+  className?: string | undefined;
+}
+
+/**
+ * The row or column of tabs. A horizontal list that is wider than its
+ * container scrolls, and a chevron appears on each side that has more tabs:
+ * the user can always see that tabs exist beyond the edge (the reference cut
+ * them off). Arrow keys move between tabs and bring the focused tab into view.
+ */
+export function TabList({ label, tabs, fill = false, className }: TabListProps) {
+  const { orientation, value } = useContext(TabsContext);
   const listRef = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState({ start: false, end: false });
 
@@ -79,57 +125,69 @@ export function Tabs({
   const horizontal = orientation === 'horizontal';
 
   return (
-    <RadixTabs.Root
-      value={value}
-      onValueChange={onValueChange}
-      orientation={orientation}
-      activationMode={activation}
-      className={clsx(styles.root, styles[orientation], className)}
-    >
-      <div className={styles.bar}>
-        {horizontal && overflow.start ? (
-          <button
-            type="button"
-            className={clsx(styles.scroll, styles.scrollStart)}
-            onClick={() => {
-              scrollByPage(-1);
-            }}
-            tabIndex={-1}
-            aria-label="Show earlier tabs"
-          >
-            <ChevronLeft aria-hidden="true" />
-          </button>
-        ) : null}
-        <RadixTabs.List ref={listRef} aria-label={label} className={styles.list}>
-          {tabs.map((tab) => (
-            <RadixTabs.Trigger key={tab.id} value={tab.id} className={styles.tab}>
-              {tab.label}
-            </RadixTabs.Trigger>
-          ))}
-        </RadixTabs.List>
-        {horizontal && overflow.end ? (
-          <button
-            type="button"
-            className={clsx(styles.scroll, styles.scrollEnd)}
-            onClick={() => {
-              scrollByPage(1);
-            }}
-            tabIndex={-1}
-            aria-label="Show more tabs"
-          >
-            <ChevronRight aria-hidden="true" />
-          </button>
-        ) : null}
-      </div>
+    <div className={clsx(styles.bar, fill && styles.fill, className)}>
+      {horizontal && overflow.start ? (
+        <button
+          type="button"
+          className={clsx(styles.scroll, styles.scrollStart)}
+          onClick={() => {
+            scrollByPage(-1);
+          }}
+          tabIndex={-1}
+          aria-label="Show earlier tabs"
+        >
+          <ChevronLeft aria-hidden="true" />
+        </button>
+      ) : null}
+      <RadixTabs.List ref={listRef} aria-label={label} className={styles.list}>
+        {tabs.map((tab) => (
+          <RadixTabs.Trigger key={tab.id} value={tab.id} className={styles.tab}>
+            {tab.label}
+          </RadixTabs.Trigger>
+        ))}
+      </RadixTabs.List>
+      {horizontal && overflow.end ? (
+        <button
+          type="button"
+          className={clsx(styles.scroll, styles.scrollEnd)}
+          onClick={() => {
+            scrollByPage(1);
+          }}
+          tabIndex={-1}
+          aria-label="Show more tabs"
+        >
+          <ChevronRight aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export interface TabsProps extends Omit<TabsRootProps, 'bare'> {
+  /** Accessible name of the tab list. */
+  label: string;
+  tabs: readonly TabItem[];
+  /** `TabPanel` elements, one per tab. */
+  children: ReactNode;
+}
+
+/**
+ * Tabs with the list directly above the panels (horizontal) or beside them
+ * (vertical).
+ */
+export function Tabs({ label, tabs, children, ...root }: TabsProps) {
+  return (
+    <TabsRoot {...root}>
+      <TabList label={label} tabs={tabs} />
       {children}
-    </RadixTabs.Root>
+    </TabsRoot>
   );
 }
 
 export interface TabPanelProps {
   id: string;
   children: ReactNode;
-  className?: string;
+  className?: string | undefined;
 }
 
 export function TabPanel({ id, children, className }: TabPanelProps) {

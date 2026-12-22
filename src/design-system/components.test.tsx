@@ -16,8 +16,10 @@ import {
   Slider,
   Stepper,
   SystemIcon,
+  TabList,
   TabPanel,
   Tabs,
+  TabsRoot,
   ToastProvider,
   Tree,
   type TreeRow,
@@ -153,6 +155,47 @@ describe('Tabs', () => {
     expect(screen.queryByRole('button', { name: 'Show more tabs' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Show earlier tabs' })).toBeNull();
   });
+
+  it('keeps a list and its panel connected when they sit in different places', async () => {
+    function Harness() {
+      const [value, setValue] = useState('');
+      return (
+        <TabsRoot
+          value={value}
+          onValueChange={setValue}
+          orientation="vertical"
+          activation="manual"
+          bare
+        >
+          <nav aria-label="Left">
+            <TabList label="Sections" tabs={TAB_ITEMS} fill />
+          </nav>
+          <aside aria-label="Right">
+            {value === '' ? null : <TabPanel id={value}>Panel {value}</TabPanel>}
+          </aside>
+        </TabsRoot>
+      );
+    }
+    render(<Harness />);
+    expect(screen.getByRole('tablist', { name: 'Sections' })).toHaveAttribute(
+      'aria-orientation',
+      'vertical',
+    );
+    expect(screen.queryByRole('tabpanel')).toBeNull();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Parts' }));
+    const panel = within(screen.getByRole('complementary', { name: 'Right' })).getByRole(
+      'tabpanel',
+    );
+    expect(panel).toHaveTextContent('Panel parts');
+    // The panel is named after its tab although the two are apart.
+    expect(panel).toHaveAccessibleName('Parts');
+
+    // The arrow keys follow the direction of the list and do not switch by themselves.
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('tab', { name: 'Isolate' })).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel parts');
+  });
 });
 
 describe('Sheet', () => {
@@ -210,6 +253,34 @@ describe('Sheet', () => {
       </Sheet>,
     );
     expect(screen.queryByRole('button', { name: /Make panel/ })).toBeNull();
+  });
+
+  it('puts a second column beside the content of a side sheet, not of a bottom sheet', () => {
+    const sheet = (placement: 'side' | 'bottom') => (
+      <Sheet
+        title="Femur"
+        placement={placement}
+        size="expanded"
+        onSizeChange={vi.fn()}
+        onClose={vi.fn()}
+        aside={<p>Second column</p>}
+      >
+        <p>First column</p>
+      </Sheet>
+    );
+    const { rerender } = render(sheet('side'));
+    const region = screen.getByRole('region', { name: 'Femur' });
+    const firstColumn = region.firstElementChild;
+    if (!(firstColumn instanceof HTMLElement)) throw new Error('The sheet has no first column.');
+    // The title heads the first column; the second column is outside it, inside the sheet.
+    expect(firstColumn).toContainElement(screen.getByRole('heading', { name: 'Femur' }));
+    expect(firstColumn).toContainElement(screen.getByText('First column'));
+    expect(firstColumn).not.toContainElement(screen.getByText('Second column'));
+    expect(region).toContainElement(screen.getByText('Second column'));
+
+    rerender(sheet('bottom'));
+    expect(screen.getByText('First column')).toBeInTheDocument();
+    expect(screen.queryByText('Second column')).toBeNull();
   });
 });
 

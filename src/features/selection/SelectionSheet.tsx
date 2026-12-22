@@ -1,5 +1,7 @@
-import { useMemo } from 'react';
-import { Sheet, TabPanel, Tabs } from '@/design-system';
+import clsx from 'clsx';
+import { ArrowLeft } from 'lucide-react';
+import { type MouseEvent, useMemo } from 'react';
+import { IconButton, Sheet, TabList, TabPanel, Tabs, TabsRoot } from '@/design-system';
 import { TAB_LABELS, type TabId } from '@/domain/content/tabs';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { tabsOf } from '@/features/anatomy/anatomy';
@@ -37,9 +39,16 @@ export interface SelectionSheetProps {
 }
 
 /**
- * Details of the selected structure. Small, it lists the sections the
- * structure has; choosing one makes it larger and shows that section
- * (INT-019, INT-027). Which sections exist is decided by the content (DR-05).
+ * Details of the selected structure. At first it lists the sections the
+ * structure has. Which sections exist is decided by the content (DR-05).
+ *
+ * Narrow window: a sheet at the bottom; choosing a section makes it larger and
+ * shows that section under the row of tabs (INT-019, INT-027).
+ *
+ * Wide window: a panel on the left with the sections as a list; choosing one
+ * opens it in a second column beside the list, which stays (research
+ * screenshots 00_07 and 00_08). The reference shows an arrow at the top of
+ * that column; that it closes the column is our design (not observed).
  */
 export function SelectionSheet({ node, placement }: SelectionSheetProps) {
   const size = useUiStore((state) => state.sheetSize);
@@ -52,43 +61,101 @@ export function SelectionSheet({ node, placement }: SelectionSheetProps) {
   const expanded = size === 'expanded';
   const shown = tabIds.find((id) => id === activeTab) ?? DEFAULT_TAB;
   const phase = TAB_PHASE[shown];
+  const label = `Sections of ${node.name}`;
+  // Nothing is marked as current while only the list is shown.
+  const value = expanded ? shown : '';
+
+  const openSection = (id: string): void => {
+    setActiveTab(id);
+    setSize('expanded');
+  };
+
+  const closeSection = (event: MouseEvent<HTMLButtonElement>): void => {
+    // The column goes, and this button with it: hand the keyboard focus to the
+    // tab of the section, which is still marked as current at this moment.
+    event.currentTarget
+      .closest('section')
+      ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+      ?.focus();
+    setSize('compact');
+  };
+
+  const section = expanded ? (
+    <TabPanel id={shown} className={styles.panel}>
+      {phase === undefined ? (
+        <DescriptionTab node={node} />
+      ) : (
+        <PlannedNote phase={phase}>
+          The {TAB_LABELS[shown]} view is not built yet. The tab is listed because this structure
+          has content for it.
+        </PlannedNote>
+      )}
+    </TabPanel>
+  ) : null;
+
+  if (placement === 'side') {
+    return (
+      <TabsRoot
+        value={value}
+        onValueChange={openSection}
+        orientation="vertical"
+        activation="manual"
+        bare
+      >
+        <Sheet
+          title={node.name}
+          subtitle={node.latinName}
+          placement="side"
+          size={size}
+          resizable={false}
+          onSizeChange={setSize}
+          onClose={closeSheet}
+          className={clsx(styles.sheet, styles.side)}
+          aside={
+            expanded ? (
+              <>
+                <div className={styles.sectionHeader}>
+                  {/* The panel below is already named after its tab. */}
+                  <p className={styles.sectionTitle} aria-hidden="true">
+                    {TAB_LABELS[shown]}
+                  </p>
+                  <IconButton
+                    label="Back to the list of sections"
+                    icon={<ArrowLeft />}
+                    onClick={closeSection}
+                  />
+                </div>
+                {section}
+              </>
+            ) : null
+          }
+        >
+          <SelectionActions node={node} />
+          <TabList label={label} tabs={tabs} fill />
+        </Sheet>
+      </TabsRoot>
+    );
+  }
 
   return (
     <Sheet
       title={node.name}
       subtitle={node.latinName}
-      placement={placement}
+      placement="bottom"
       size={size}
       onSizeChange={setSize}
       onClose={closeSheet}
       className={styles.sheet}
     >
-      {placement === 'side' ? <SelectionActions node={node} /> : null}
       <Tabs
-        label={`Sections of ${node.name}`}
+        label={label}
         tabs={tabs}
-        // Nothing is marked as current while only the list is shown.
-        value={expanded ? shown : ''}
-        onValueChange={(id) => {
-          setActiveTab(id);
-          setSize('expanded');
-        }}
+        value={value}
+        onValueChange={openSection}
         activation="manual"
-        orientation={placement === 'side' && !expanded ? 'vertical' : 'horizontal'}
         className={styles.tabs}
       >
-        {expanded ? (
-          <TabPanel id={shown} className={styles.panel}>
-            {phase === undefined ? (
-              <DescriptionTab node={node} />
-            ) : (
-              <PlannedNote phase={phase}>
-                The {TAB_LABELS[shown]} view is not built yet. The tab is listed because this
-                structure has content for it.
-              </PlannedNote>
-            )}
-          </TabPanel>
-        ) : null}
+        {section}
       </Tabs>
     </Sheet>
   );

@@ -10,7 +10,17 @@ export { Slider, type SliderProps } from './Slider';
 export { Stepper, type StepperProps } from './Stepper';
 export { SystemIcon, type SystemIconProps } from './SystemIcon';
 export { SYSTEM_ICON_NAMES } from './systemGlyphs';
-export { type TabItem, TabPanel, Tabs, type TabsProps } from './Tabs';
+export {
+  type TabItem,
+  TabList,
+  type TabListProps,
+  TabPanel,
+  type TabPanelProps,
+  Tabs,
+  type TabsProps,
+  TabsRoot,
+  type TabsRootProps,
+} from './Tabs';
 export { ToastProvider } from './Toast';
 export { clearToasts, showToast, type ToastMessage } from './toastStore';
 export { useMediaQuery } from './useMediaQuery';
