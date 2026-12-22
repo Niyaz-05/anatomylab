@@ -1,0 +1,300 @@
+import {
+  clickStructure,
+  DEFAULT_POSE,
+  distanceOf,
+  emptySpot,
+  expect,
+  expectPoseClose,
+  findOnScreen,
+  openModel,
+  picture,
+  pointOn,
+  settledPose,
+  test,
+  viewPose,
+} from './support.ts';
+
+test.describe('model view', () => {
+  test('opens on the whole skeleton, seen from the front', async ({ page }) => {
+    const started = Date.now();
+    await openModel(page);
+    const readyAfterMs = Date.now() - started;
+    test.info().annotations.push({ type: 'first 3D frame', description: `${readyAfterMs} ms` });
+    // Budget of the brief: under 5 s on broadband. Generous here: software rendering in CI is slow.
+    expect(readyAfterMs).toBeLessThan(30_000);
+
+    await expect(page).toHaveTitle('AnatomyLab');
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Body systems' }).getByRole('button')).toHaveCount(
+      13,
+    );
+    await expect(page.getByRole('img', { name: /3D model of the human skeleton/ })).toBeVisible();
+    for (const name of ['Home', 'Undo', 'Redo']) {
+      await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+    }
+
+    expectPoseClose(await viewPose(page), DEFAULT_POSE);
+    // Head and feet are both in view; the body's left is on the viewer's right.
+    const canvas = (await page.locator('canvas').boundingBox())!;
+    const head = await pointOn(page, 'bone.frontal-bone');
+    const heel = await pointOn(page, 'bone.calcaneus.left');
+    expect(head.y).toBeGreaterThan(canvas.y + 20);
+    expect(heel.y).toBeLessThan(canvas.y + canvas.height - 20);
+    expect(heel.y - head.y).toBeGreaterThan(canvas.height * 0.6);
+    const left = await pointOn(page, 'bone.femur.left');
+    const right = await pointOn(page, 'bone.femur.right');
+    expect(left.x).toBeGreaterThan(right.x);
+
+    // Something is really drawn, and nothing is highlighted yet.
+    const drawn = await picture(page);
+    expect(drawn.bone).toBeGreaterThan(0.03);
+    expect(drawn.selection).toBeLessThan(0.002);
+  });
+
+  test('selects a structure with a click and clears the selection on empty space', async ({
+    page,
+  }) => {
+    await openModel(page);
+    const before = await picture(page);
+    await clickStructure(page, 'bone.femur.left');
+
+    const sheet = page.getByRole('region', { name: 'Femur (Left)' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('tab')).toHaveText([
+      'Description',
+      'Isolate',
+      'Parts',
+      'Surfaces',
+      'Landmarks',
+      'Slices',
+      'Models',
+      'Conditions',
+      'Exercises',
+      'Stretches',
+    ]);
+    const path = page.getByRole('navigation', { name: 'Location of the selection' });
+    await expect(path.getByRole('button')).toHaveText([
+      'Skeletal System',
+      'Appendicular',
+      'Lower Limb',
+      'Free Part of Lower Limb',
+      'Thigh & Leg',
+      'Femur',
+      'Femur',
+    ]);
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    // A click selects; it does not move the view (checked in the reference app).
+    expectPoseClose(await settledPose(page), DEFAULT_POSE);
+    await expect(page.getByRole('button', { name: 'Home' })).toHaveCount(0);
+    // The femur is drawn in the selection colour.
+    expect((await picture(page)).selection).toBeGreaterThan(before.selection + 0.001);
+
+    // On a narrow window the sheet takes the place of the system bar.
+    await expect(page.getByRole('group', { name: 'Body systems' })).toHaveCount(0);
+
+    const empty = await emptySpot(page);
+    await page.mouse.click(empty.x, empty.y);
+    await expect(sheet).toHaveCount(0);
+    await expect(path).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Body systems' })).toBeVisible();
+    expect((await picture(page)).selection).toBeLessThan(before.selection + 0.0005);
+  });
+
+  test('reads the description in the sheet and collapses it again', async ({ page }) => {
+    await openModel(page);
+    await clickStructure(page, 'bone.femur.left');
+    const sheet = page.getByRole('region', { name: 'Femur (Left)' });
+    await expect(sheet.getByRole('tabpanel')).toHaveCount(0);
+    const compactHeight = (await sheet.boundingBox())!.height;
+
+    await sheet.getByRole('tab', { name: 'Description' }).click();
+    const panel = sheet.getByRole('tabpanel');
+    await expect(panel).toContainText('Quick facts');
+    await expect(panel).toContainText('Sample text written for development');
+    expect((await sheet.boundingBox())!.height).toBeGreaterThan(compactHeight * 2);
+
+    // The tab row is a tab list: arrow keys move, Enter opens.
+    await sheet.getByRole('tab', { name: 'Description' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(sheet.getByRole('tab', { name: 'Isolate' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(sheet.getByRole('tabpanel')).toContainText('Planned · Phase 4');
+
+    await sheet.getByRole('button', { name: 'Make panel smaller' }).click();
+    await expect(sheet.getByRole('tabpanel')).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await expect(sheet).toHaveCount(0);
+  });
+
+  test('turns, zooms and moves the view; Home, Undo and Redo bring it back', async ({ page }) => {
+    await openModel(page);
+    const start = await pointOn(page, 'bone.sternum');
+
+    // Dragging over the model turns the view. It must not select what the drag started or ended on.
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 160, start.y + 30, { steps: 12 });
+    await page.mouse.up();
+    const home = page.getByRole('button', { name: 'Home' });
+    await expect(home).toBeVisible();
+    const turned = await settledPose(page);
+    expect(Math.abs(turned.position[0])).toBeGreaterThan(0.5);
+    expect(distanceOf(turned)).toBeCloseTo(distanceOf(DEFAULT_POSE), 2);
+    await expect(page.getByRole('navigation', { name: 'Location of the selection' })).toHaveCount(
+      0,
+    );
+    // One gesture is one step back.
+    const undo = page.getByRole('button', { name: 'Undo' });
+    await expect(undo).toHaveAttribute('title', 'Undo: Move view (Ctrl+Z)');
+
+    // The wheel zooms towards the pointer.
+    const skull = await pointOn(page, 'bone.frontal-bone');
+    await page.mouse.move(skull.x, skull.y);
+    await page.mouse.wheel(0, -600);
+    const zoomed = await settledPose(page);
+    expect(distanceOf(zoomed)).toBeLessThan(distanceOf(turned) * 0.8);
+    expect(zoomed.target[1]).toBeGreaterThan(turned.target[1] + 0.05);
+
+    // The right button moves the view sideways; no browser menu appears.
+    await page.mouse.move(skull.x, skull.y);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(skull.x - 120, skull.y, { steps: 8 });
+    await page.mouse.up({ button: 'right' });
+    const moved = await settledPose(page);
+    expect(distanceOf(moved)).toBeCloseTo(distanceOf(zoomed), 2);
+    expect(
+      Math.hypot(moved.target[0] - zoomed.target[0], moved.target[2] - zoomed.target[2]),
+    ).toBeGreaterThan(0.02);
+
+    // Home glides back to the front view and then has nothing left to do. It is pressed
+    // the moment the view has come to rest, before the last gesture has been recorded.
+    await home.click();
+    expectPoseClose(await settledPose(page), DEFAULT_POSE);
+    await expect(home).toHaveCount(0);
+
+    // Undo returns to where the view was; Redo repeats Home.
+    await undo.click();
+    expectPoseClose(await settledPose(page), moved);
+    const redo = page.getByRole('button', { name: 'Redo' });
+    await expect(redo).toHaveAttribute('title', 'Redo: Home (Ctrl+Y)');
+    await page.keyboard.press('Control+y');
+    expectPoseClose(await settledPose(page), DEFAULT_POSE);
+    await expect(redo).toHaveCount(0);
+
+    // Stepping all the way back (Home, move, zoom, turn) returns the view the app opened with.
+    for (let i = 0; i < 6 && (await undo.count()) > 0; i += 1) {
+      await page.keyboard.press('Control+z');
+      await page.waitForTimeout(50);
+    }
+    await expect(undo).toHaveCount(0);
+    expectPoseClose(await settledPose(page), DEFAULT_POSE);
+    await expect(home).toHaveCount(0);
+  });
+
+  test('hides and fades a structure and shows it again', async ({ page }) => {
+    await openModel(page);
+    const before = await picture(page);
+    const femur = await pointOn(page, 'bone.femur.left');
+    await page.mouse.click(femur.x, femur.y);
+    const actions = page.getByRole('group', { name: 'Visibility of the selection' });
+
+    await actions.getByRole('button', { name: 'Fade' }).click();
+    await expect(actions.getByRole('button', { name: 'Fade' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await actions.getByRole('button', { name: 'Fade' }).click();
+    await expect(actions.getByRole('button', { name: 'Fade' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    await actions.getByRole('button', { name: 'Hide' }).click();
+    await expect(actions.getByRole('button', { name: 'Hide' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(await findOnScreen(page, 'bone.femur.left')).toBeNull();
+    // The sheet stays on the hidden structure, as in the reference.
+    await expect(page.getByRole('region', { name: 'Femur (Left)' })).toBeVisible();
+
+    // A hidden structure does not catch clicks: this one goes to whatever is behind it.
+    await page.mouse.click(femur.x, femur.y);
+    await expect(page.getByRole('region', { name: 'Femur (Left)' })).toHaveCount(0);
+    const empty = await emptySpot(page);
+    await page.mouse.click(empty.x, empty.y);
+    await expect(page.getByRole('navigation', { name: 'Location of the selection' })).toHaveCount(
+      0,
+    );
+    expect((await picture(page)).bone).toBeLessThan(before.bone);
+
+    // The system button is marked, and offers to bring everything back.
+    const skeletal = page.getByRole('button', { name: /^Skeletal, Bone/ });
+    await expect(skeletal).toHaveAccessibleName(
+      'Skeletal, Bone, some structures are hidden or faded',
+    );
+    await skeletal.click();
+    await page.getByRole('button', { name: 'Show hidden' }).click();
+    await expect(skeletal).toHaveAccessibleName('Skeletal, Bone');
+    expect(await findOnScreen(page, 'bone.femur.left')).not.toBeNull();
+
+    // Hiding can be undone like everything else.
+    await page.keyboard.press('Control+z');
+    expect(await findOnScreen(page, 'bone.femur.left')).toBeNull();
+    await page.keyboard.press('Control+y');
+    expect(await findOnScreen(page, 'bone.femur.left')).not.toBeNull();
+  });
+
+  test('switches the skeletal system off and on', async ({ page }) => {
+    await openModel(page);
+    await page.getByRole('button', { name: 'Skeletal, Bone' }).click();
+    await page.getByRole('button', { name: 'Show fewer layers' }).click();
+    await expect(page.getByRole('button', { name: 'Skeletal, Off' })).toBeVisible();
+    expect(await findOnScreen(page, 'bone.femur.left')).toBeNull();
+    expect((await picture(page)).bone).toBeLessThan(0.002);
+
+    await page.getByRole('button', { name: 'Show more layers' }).click();
+    await expect(page.getByRole('button', { name: 'Skeletal, Bone' })).toBeVisible();
+    expect(await findOnScreen(page, 'bone.femur.left')).not.toBeNull();
+  });
+
+  test('takes a click on the model straight after a popup was closed', async ({ page }) => {
+    // INT-114: in the reference the first click after closing a popup was lost.
+    await openModel(page);
+    const skeletal = page.getByRole('button', { name: 'Skeletal, Bone' });
+    await skeletal.click();
+    await expect(page.getByRole('button', { name: 'Show fewer layers' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Show fewer layers' })).toHaveCount(0);
+    await clickStructure(page, 'bone.sternum');
+    await expect(page.getByRole('region', { name: 'Sternum' })).toBeVisible();
+
+    // And a click on the model while a popup is open closes it and selects in one go.
+    await page
+      .getByRole('region', { name: 'Sternum' })
+      .getByRole('button', { name: 'Close' })
+      .click();
+    await skeletal.click();
+    await expect(page.getByRole('button', { name: 'Show fewer layers' })).toBeVisible();
+    await clickStructure(page, 'bone.femur.right');
+    await expect(page.getByRole('button', { name: 'Show fewer layers' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Femur (Right)' })).toBeVisible();
+  });
+
+  test('tells the user which parts are still to come', async ({ page }) => {
+    await openModel(page);
+    // These buttons are announced as unavailable, yet answer a click with an explanation.
+    const muscular = page.getByRole('button', { name: 'Muscular, Off' });
+    await expect(muscular).toHaveAttribute('aria-disabled', 'true');
+    await muscular.click({ force: true });
+    await expect(page.getByText('Muscular: not available yet', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Models', exact: true }).click({ force: true });
+    await expect(
+      page.getByText('The model picker is planned for Phase 6.', { exact: true }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Save Screen', exact: true }).click({ force: true });
+    await expect(
+      page.getByText('Saving a view is planned for Phase 6.', { exact: true }),
+    ).toBeVisible();
+  });
+});
