@@ -413,6 +413,28 @@ The licence is the same, CC BY 4.0. I had written that the archive of release 3.
 still carry an older share-alike text. I checked on 2026-12-24: the README of the release
 and the licence page of the archive both name CC BY 4.0, and the credit line is unchanged.
 
+### D-35 The code is public and every update goes live (your decision)
+
+On 2026-12-24 you asked for a new public repository, for the app to be put live, and for
+every later update to be published the same way. Since then:
+
+- The code is at <https://github.com/Niyaz-05/anatomylab>, with its whole history. I
+  searched every commit for secrets and personal details before the first push and found
+  none. The commits carry the same author details as your other public repositories.
+- The app is at <https://anatomylab-xi.vercel.app> (the shorter name was taken). The host
+  builds every push to `main` with `pnpm build` and puts it live; a failed build leaves
+  the previous version in place. The steps are in `CLAUDE.md`, section "Publishing".
+- The host's analytics and speed measurements stay off (hard rule 10): the live app
+  makes no request to anyone but its own address.
+- Our design: `vercel.json` sends the app's page addresses (`/about`, `/hub`) to the app,
+  so that a link to a page opens. Addresses under `/assets` are left out, so a missing
+  model file is still reported as missing.
+
+What is public with the code: the documents in `docs/`, including the reports written to
+you and the notes on how the reference behaves. They describe behaviour in our own words
+and contain nothing of the reference (hard rule 4). The repository has no licence file,
+so the code stays yours alone by default; say so if you want an open-source licence.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.

@@ -158,6 +158,7 @@ below was run again after that change.
 | `pnpm screenshots`                                           | 4 of 4 passed in 19.9 minutes. All pictures in `docs/screenshots/phase0/` and `docs/screenshots/skeleton/` were retaken with this model; the before-and-after pictures in `docs/screenshots/skeleton/compare/` are made from them                                                                                                                                                                                                 |
 | `pnpm measure`                                               | 2 of 2 passed. On this machine's graphics chip: the middle level first (490,644 triangles in 715 draw calls), first picture after 2.7 s (three runs: 5.2, 2.7 and 2.1 s), 60 frames per second while turning, longest gap 17 ms. Drawn by the processor: the lightest level (141,366 triangles), first picture after 2.2 s, 1.4 frames per second while turning. **These numbers describe this machine only** (section 8)         |
 | By eye, on this machine's graphics chip                      | The trial build: whole body, chest, pelvis and hips, skull (two distances) and a hand (two distances), each against the picture of the first model, and the lower rib cage with each of the three new cartilages of the left side selected in turn. The final build, in its retaken pictures: whole body, lower rib cage, a knee and a wrist at close range, and the knee beside the first model. No error in the browser console |
+| The live site                                                | Pushed to the public repository; the host built it and put it live. <https://anatomylab-xi.vercel.app> answers without a sign-in. In the test browser it drew the skeleton, set up offline use, opened `/about` directly with the credit line, and drew again with the network off. No error in the console                                                                                                                       |
 
 One test failed in the first run of `pnpm verify` and passed when run alone: the test of
 the Help & About page waited one second for the page, and the machine was busy. The
@@ -231,7 +232,10 @@ no close-up of the reference was recorded (question 4).
 - **Frame rate on real hardware.** The numbers in section 5 come from a two-core machine
   with integrated graphics and from a browser that draws with the processor. They do not
   prove 60 fps on a mid-range laptop.
-- **Other browsers.** Only Chromium was run. Firefox and Safari were not.
+- **Other browsers.** Only Chromium was run. Firefox and Safari were not. That holds for
+  the live site too: it was opened in the test browser and in the browser built into my
+  tool. In the second one offline use could not be set up, the rest worked; the test
+  browser had no such problem, so I take it to be that browser and not the site.
 - **Touch devices and phones.**
 - **Anatomical correctness** of the data set itself, and of our computed parts, has not
   been reviewed by an anatomist. That includes where exactly the cartilages of ribs 8 to
@@ -275,6 +279,8 @@ D-34 records the change of the release and what comes with it.
 5. Click a joint surface (for example the head of the femur): it is selected as its own
    structure, as in the tree.
 6. In Settings, switch the rendering quality between Low and High and compare.
+7. Open <https://anatomylab-xi.vercel.app> on another device, a phone for example, and
+   tell me what you see. I could only try it from this machine.
 
 ## 12. Questions for you
 
