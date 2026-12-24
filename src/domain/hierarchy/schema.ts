@@ -11,6 +11,7 @@ export const NODE_KINDS = [
   'group',
   'bone',
   'tooth',
+  'cartilage',
   'part',
   'landmark',
   'surface',
@@ -24,6 +25,7 @@ export type NodeKind = z.infer<typeof nodeKindSchema>;
 export const STRUCTURE_KINDS: ReadonlySet<NodeKind> = new Set<NodeKind>([
   'bone',
   'tooth',
+  'cartilage',
   'feature',
   'joint',
 ]);
@@ -41,12 +43,13 @@ export const TREE_KINDS: ReadonlySet<NodeKind> = new Set<NodeKind>([
   'group',
   'bone',
   'tooth',
+  'cartilage',
   'feature',
   'joint',
 ]);
 
 const ID_PATTERN =
-  /^(?:system|group|bone|tooth|part|landmark|surface|feature|joint)(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){1,3}$/;
+  /^(?:system|group|bone|tooth|cartilage|part|landmark|surface|feature|joint)(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){1,3}$/;
 
 export const nodeIdSchema = z
   .string()

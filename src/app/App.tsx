@@ -1,6 +1,7 @@
 import { Component, lazy, type ReactNode, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { Button, showToast, ToastProvider } from '@/design-system';
+import { keepModelForOffline } from '@/features/viewport/offlineModel';
 import { createBrowserStorage } from '@/platform/storage';
 import { registerServiceWorker } from '@/platform/pwa/registerServiceWorker';
 import { usePreferencesStore } from '@/stores/preferences';
@@ -30,11 +31,19 @@ function useOfflineSupport(): void {
   useEffect(() => {
     registerServiceWorker({
       onOfflineReady: () => {
-        showToast({
-          title: 'Ready to work offline',
-          description: `${APP_NAME} now opens without a connection.`,
-          tone: 'success',
-        });
+        // The app itself is stored. It is ready only when the 3D model is stored too.
+        keepModelForOffline().then(
+          () => {
+            showToast({
+              title: 'Ready to work offline',
+              description: `${APP_NAME} now opens without a connection.`,
+              tone: 'success',
+            });
+          },
+          (error: unknown) => {
+            console.warn('The 3D model could not be stored for offline use.', error);
+          },
+        );
       },
       onUpdateReady: (apply) => {
         showToast({

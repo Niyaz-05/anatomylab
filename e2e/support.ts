@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test as base, expect, type Page } from '@playwright/test';
 import type { ViewerDebugApi, ViewPose } from '../src/viewer/types.ts';
 
@@ -11,8 +12,32 @@ declare global {
 export { expect };
 export type { ViewPose };
 
-/** Structure meshes of the skeleton (docs/ASSET_SPEC.md). */
-export const MESH_COUNT = '695';
+interface ModelFiles {
+  files: { systemId: string; nodeIds: string[]; lods: { level: number; file: string }[] }[];
+}
+const MODEL_FILES = (
+  JSON.parse(readFileSync('public/assets/manifest.json', 'utf8')) as ModelFiles
+).files.find((file) => file.systemId === 'system.skeletal');
+if (!MODEL_FILES)
+  throw new Error('public/assets/manifest.json lists no skeleton; run "pnpm models:build".');
+
+/** Meshes of the skeleton model (docs/ASSET_SPEC.md, docs/MODEL_PIPELINE.md). */
+export const MESH_COUNT = String(MODEL_FILES.nodeIds.length);
+/**
+ * The level of detail the test browser gets: it draws with the processor, so
+ * the app gives it the lightest one (src/features/viewport/modelFiles.ts).
+ */
+export const MODEL_LEVEL = String(Math.max(...MODEL_FILES.lods.map((lod) => lod.level)));
+const LEVELS = MODEL_FILES.lods.map((lod) => lod.level).sort((a, b) => a - b);
+/**
+ * The level a device with a graphics chip is shown first, which is also what the
+ * quality setting "High" gives the test browser: the middle one. The most detailed
+ * level follows in the background.
+ */
+export const FULL_MODEL_FIRST_LEVEL = String(LEVELS[1] ?? LEVELS[0]);
+/** The credit the licence of the skeleton model asks for; the About page must show it. */
+export const MODEL_CREDIT =
+  /BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4\.0 International/;
 /** The view the app opens in and Home returns to (src/stores/camera.ts). */
 export const DEFAULT_POSE: ViewPose = { position: [0, 0.82, 4.05], target: [0, 0.82, 0] };
 
@@ -106,6 +131,54 @@ export async function settledPose(page: Page): Promise<ViewPose> {
     )
     .toBe(true);
   return JSON.parse(previous) as ViewPose;
+}
+
+/** Chooses the rendering quality in the Settings panel, as a user would. */
+export async function chooseQuality(
+  page: Page,
+  label: 'Automatic' | 'Low (fastest)' | 'High (sharpest)',
+): Promise<void> {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByLabel('Rendering quality').selectOption({ label });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: 'Settings', exact: true })).toHaveCount(0);
+}
+
+/** Whether the detailed level of the model has arrived; it follows in the background. */
+export async function detailLoaded(page: Page): Promise<boolean> {
+  return page.evaluate(() => window.__ANATOMY_TEST__?.detailLoaded() ?? false);
+}
+
+/** Whether a structure is drawn with its detailed mesh at the moment. */
+export async function usesDetail(page: Page, meshId: string): Promise<boolean> {
+  return page.evaluate((id) => window.__ANATOMY_TEST__?.usesDetail(id) ?? false, meshId);
+}
+
+/**
+ * Brings a structure to the middle of the 3D view and zooms in on it with the
+ * wheel, as a user would, until the camera is at most `distance` metres from
+ * the point it looks at.
+ */
+export async function zoomInOn(page: Page, meshId: string, distance: number): Promise<void> {
+  const box = await page.locator('canvas').boundingBox();
+  if (!box) throw new Error('No canvas');
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  for (let step = 0; step < 40; step += 1) {
+    if (distanceOf(await settledPose(page)) <= distance) return;
+    const from = await pointOn(page, meshId);
+    if (Math.hypot(from.x - middle.x, from.y - middle.y) > 10) {
+      // The right button moves the view sideways.
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.move(middle.x, middle.y, { steps: 6 });
+      await page.mouse.up({ button: 'right' });
+      await settledPose(page);
+    }
+    // The wheel zooms towards the pointer.
+    await page.mouse.move(middle.x, middle.y);
+    await page.mouse.wheel(0, -400);
+  }
+  throw new Error(`The view did not come within ${distance} m of ${meshId}`);
 }
 
 export function expectPoseClose(actual: ViewPose, expected: ViewPose, digits = 3): void {

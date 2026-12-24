@@ -1,4 +1,10 @@
-import { Box3, type BufferGeometry, PerspectiveCamera, Vector3 } from 'three';
+import {
+  Box3,
+  type BufferGeometry,
+  type MeshPhysicalMaterial,
+  PerspectiveCamera,
+  Vector3,
+} from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { structureNodes, table } from '@/features/anatomy/anatomy';
 import { type LoadedGeometries, type MeshDescriptor, Model, placeholderSource } from '@/viewer';
@@ -31,11 +37,20 @@ describe('mesh descriptors', () => {
     const expected = structureNodes.flatMap((node) => node.meshIds);
     expect(descriptors.map((item) => item.meshId).sort()).toEqual([...expected].sort());
     expect(new Set(expected).size).toBe(expected.length);
-    expect(descriptors.length).toBe(695);
+    expect(descriptors.length).toBe(709);
+  });
+
+  it('treat a costal cartilage as a structure of its own, not as a patch on a bone', () => {
+    const costal = descriptors.filter((item) => item.meshId.startsWith('cartilage.'));
+    expect(costal.length).toBe(14);
+    for (const item of costal) {
+      expect(item.role, item.meshId).toBe('cartilage');
+      expect(item.hostMeshId, item.meshId).toBeUndefined();
+    }
   });
 
   it('give every articular surface a host bone and at least one partner', () => {
-    const patches = descriptors.filter((item) => item.role === 'cartilage');
+    const patches = descriptors.filter((item) => item.meshId.startsWith('feature.'));
     expect(patches.length).toBe(453);
     for (const patch of patches) {
       expect(patch.hostMeshId, patch.meshId).toMatch(/^bone\./);
@@ -72,7 +87,7 @@ describe('placeholder skeleton', () => {
 
   it('puts left structures on +X and makes right ones their mirror image', () => {
     const lefts = descriptors.filter((item) => item.meshId.endsWith('.left'));
-    expect(lefts.length).toBe(288);
+    expect(lefts.length).toBe(295);
     for (const { meshId } of lefts) {
       const left = centerOf(meshId);
       const right = centerOf(meshId.replace(/\.left$/, '.right'));
@@ -212,8 +227,12 @@ describe('model', () => {
     const base = model.mesh('bone.femur.right')?.material;
     const picked = model.mesh(femur.meshIds[0] ?? '')?.material;
     expect(picked).not.toBe(base);
-    // Selecting the group highlights the bone and its articular surfaces alike.
-    expect(model.mesh('feature.femur.head.left')?.material).toBe(picked);
+    // Selecting the group highlights the bone and its articular surfaces alike. The
+    // surface has a material of its own, because it is drawn just above the bone.
+    const colourOf = (material: unknown): string =>
+      (material as MeshPhysicalMaterial).color.getHexString();
+    expect(colourOf(model.mesh('feature.femur.head.left')?.material)).toBe(colourOf(picked));
+    expect(colourOf(model.mesh('feature.femur.head.right')?.material)).not.toBe(colourOf(picked));
     expect(model.meshIdOf(patella as never)).toBe('bone.patella.left');
 
     // A system that is switched off hides everything in it.

@@ -1,4 +1,4 @@
-import { at, bone, type FeatureSpec, group, type Spec, tooth } from '../dsl';
+import { at, bone, cartilage, type FeatureSpec, group, type Spec, tooth } from '../dsl';
 
 /**
  * Axial skeleton. Group structure and the rows marked "observed" follow the
@@ -391,10 +391,32 @@ const ribs = group(
   { latin: 'Costae', paired: true },
 );
 
+/**
+ * Our design (not observed): the research shows the costal cartilages in the
+ * picture of the skeleton (screenshot 03_05) but never their rows in the tree.
+ * They are filed here with the ribs they continue, as anatomy textbooks do.
+ * The model has seven per side: the cartilages of the eighth to tenth ribs
+ * run into the seventh.
+ */
+const costalCartilages = group(
+  'costal-cartilages',
+  'Costal Cartilages',
+  range(1, 7).map((n) =>
+    cartilage(`costal-cartilage-${n}`, `${at(ORDINALS, n - 1)} Costal Cartilage`, {
+      latin: `Cartilago costalis ${at(COSTA, n - 1)}`,
+    }),
+  ),
+  { latin: 'Cartilagines costales', paired: true },
+);
+
 const thorax = group(
   'bones-of-thorax',
   'Bones of Thorax',
-  [ribs, bone('sternum', 'Sternum', { latin: 'Sternum', synonyms: ['Breastbone'] })],
+  [
+    ribs,
+    costalCartilages,
+    bone('sternum', 'Sternum', { latin: 'Sternum', synonyms: ['Breastbone'] }),
+  ],
   { short: 'Thorax', latin: 'Ossa thoracis', synonyms: ['Rib Cage', 'Thoracic Cage'] },
 );
 

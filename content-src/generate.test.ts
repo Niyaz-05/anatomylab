@@ -21,7 +21,9 @@ describe('generated skeletal hierarchy', () => {
     expect(count('bone')).toBe(210);
     expect(count('tooth')).toBe(32);
     expect(count('feature')).toBe(453);
-    expect(count('group')).toBe(247);
+    // The costal cartilages of the true ribs, seven on each side (our design, D-27).
+    expect(count('cartilage')).toBe(14);
+    expect(count('group')).toBe(249);
   });
 
   it('counts the classic regions correctly', () => {
@@ -142,7 +144,12 @@ describe('generated skeletal hierarchy', () => {
 
   it('gives every structure the mesh named after it, and groups none', () => {
     for (const node of skeletal.nodes) {
-      if (node.kind === 'bone' || node.kind === 'tooth' || node.kind === 'feature') {
+      if (
+        node.kind === 'bone' ||
+        node.kind === 'tooth' ||
+        node.kind === 'cartilage' ||
+        node.kind === 'feature'
+      ) {
         expect(node.meshIds).toEqual([node.id]);
       } else {
         expect(node.meshIds).toEqual([]);

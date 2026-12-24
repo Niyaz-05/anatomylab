@@ -7,7 +7,11 @@ import type { MeshDescriptor, MeshDisplayState, MeshRole } from '@/viewer';
  * a few facts about each mesh; it never sees a node.
  */
 
-const ROLE_BY_KIND: Readonly<Record<string, MeshRole>> = { tooth: 'tooth', feature: 'cartilage' };
+const ROLE_BY_KIND: Readonly<Record<string, MeshRole>> = {
+  tooth: 'tooth',
+  cartilage: 'cartilage',
+  feature: 'cartilage',
+};
 
 /** One descriptor for every mesh of the hierarchy. */
 export function createMeshDescriptors(): MeshDescriptor[] {

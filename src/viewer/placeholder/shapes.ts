@@ -255,6 +255,29 @@ function rib(n: number): BufferGeometry {
   );
 }
 
+/** The cartilage that joins one of the upper seven ribs to the sternum. */
+function costalCartilage(n: number): BufferGeometry {
+  const from: P3 = [
+    pick(RIB_END_X, n - 1),
+    thoracic(n).y + 0.006 - pick(RIB_DROP, n - 1),
+    pick(RIB_END_Z, n - 1),
+  ];
+  // Where it meets the side of the sternum: lower and further forward from rib to rib.
+  const to: P3 = [0.02, 1.385 - (n - 1) * 0.0235, 0.062 + (n - 1) * 0.006];
+  const thick: readonly [number, number] = [0.0035, 0.006];
+  return tube(
+    [
+      { at: from, r: thick },
+      {
+        at: [lerp(from[0], to[0], 0.5), lerp(from[1], to[1], 0.4), lerp(from[2], to[2], 0.6)],
+        r: thick,
+      },
+      { at: to, r: [0.0035, 0.0055] },
+    ],
+    { radial: 7, perSegment: 4, up: UP_Y },
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Skull
 // ---------------------------------------------------------------------------
@@ -841,9 +864,9 @@ const SIMPLE: Readonly<Record<string, () => BufferGeometry>> = {
 };
 
 /**
- * Shape of a bone or tooth, given its mesh name without the side suffix
- * (`bone.femur`, `tooth.maxillary-canine`). Returns undefined for a name the
- * placeholder set does not know.
+ * Shape of a bone, tooth or cartilage, given its mesh name without the side
+ * suffix (`bone.femur`, `tooth.maxillary-canine`). Returns undefined for a
+ * name the placeholder set does not know.
  */
 export function placeholderShape(baseId: string): BufferGeometry | undefined {
   const simple = SIMPLE[baseId];
@@ -875,6 +898,12 @@ export function placeholderShape(baseId: string): BufferGeometry | undefined {
       default:
         return undefined;
     }
+  }
+
+  const costal = /^cartilage\.costal-cartilage-(\d+)$/.exec(baseId);
+  if (costal) {
+    const n = Number(costal[1]);
+    return n >= 1 && n <= 7 ? costalCartilage(n) : undefined;
   }
 
   const digit = /^bone\.(proximal|middle|distal)-phalanx-of-(.+)$/.exec(baseId);

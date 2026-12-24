@@ -22,7 +22,7 @@ export interface FeatureSpec {
 }
 
 export interface Spec {
-  kind: 'group' | 'bone' | 'tooth';
+  kind: 'group' | 'bone' | 'tooth' | 'cartilage';
   slug: string;
   /** Name without the side label. */
   name: string;
@@ -52,6 +52,10 @@ export function bone(slug: string, name: string, extra: Extra = {}): Spec {
 
 export function tooth(slug: string, name: string, extra: Extra = {}): Spec {
   return { kind: 'tooth', slug, name, ...extra };
+}
+
+export function cartilage(slug: string, name: string, extra: Extra = {}): Spec {
+  return { kind: 'cartilage', slug, name, ...extra };
 }
 
 /** Array access that fails loudly instead of returning undefined. */
@@ -199,7 +203,7 @@ export function emitSystem(systemId: string, specs: readonly Spec[]): AnatomyNod
   // Second pass: turn articulation slugs into node IDs now that every node exists.
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const resolve = (slug: string, side: Side): string[] => {
-    for (const kind of ['bone', 'tooth'] as const) {
+    for (const kind of ['bone', 'tooth', 'cartilage'] as const) {
       const unsided = `${kind}.${slug}`;
       if (byId.has(unsided)) return [unsided];
       if (side !== 'none') {

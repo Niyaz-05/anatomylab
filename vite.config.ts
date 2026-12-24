@@ -6,6 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 import { thirdPartyNotices } from './scripts/vite/thirdPartyNotices.ts';
 import { APP_DESCRIPTION, APP_NAME, APP_THEME_COLOR } from './src/app/config.ts';
+import { MODEL_CACHE } from './src/platform/pwa/cacheNames.ts';
 
 const packageJson = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
@@ -67,11 +68,12 @@ export default defineConfig({
         runtimeCaching: [
           {
             // Model files (docs/ASSET_SPEC.md) are large and are kept after the
-            // first download. A file that changes must get a new name.
+            // first download. A file that changes must get a new name. The files
+            // of the very first visit are stored by the app (offlineModel.ts).
             urlPattern: ({ url }) => /\/assets\/.+\.(?:glb|ktx2)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'model-assets',
+              cacheName: MODEL_CACHE,
               cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 200 },
             },

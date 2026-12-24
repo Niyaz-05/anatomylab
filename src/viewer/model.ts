@@ -1,16 +1,20 @@
 import {
+  type Box3,
+  BufferAttribute,
   type BufferGeometry,
   type Camera,
-  Color,
   DoubleSide,
   Group,
   type Material,
   Mesh,
   MeshStandardMaterial,
   type Object3D,
+  type PerspectiveCamera,
   Raycaster,
   Vector2,
+  Vector3,
 } from 'three';
+import { createSurfaceMaterial } from './surfaceMaterial';
 import type {
   LoadedGeometries,
   MeshDescriptor,
@@ -23,18 +27,55 @@ import type {
 const SHOWN_LAYER = 0;
 const HIDDEN_LAYER = 1;
 
-interface MaterialSet {
-  readonly base: Readonly<Record<MeshRole, Material>>;
-  readonly faded: Readonly<Record<MeshRole, Material>>;
+/**
+ * A mesh switches to its detailed geometry when one pixel covers less than
+ * this much of its surface (metres), and back when a pixel covers more than
+ * the second value. The first model file is accurate to about 0.14 mm, so
+ * the switch happens before its triangles could show. The gap keeps a mesh
+ * near the limit from switching back and forth.
+ */
+const DETAIL_ON = 0.0003;
+const DETAIL_OFF = 0.0004;
+
+/**
+ * The shade that neighbours cast on a mesh was baked with every structure in
+ * place. A mesh keeps it while everything within this distance of it (metres,
+ * between bounding boxes) is shown. Once something that near is hidden or
+ * faded, the shade would have no cause, and the mesh is drawn with only the
+ * shade it casts on itself. Structures further away are not affected: hiding
+ * a toe does not change the look of the skull.
+ */
+const NEIGHBOUR_REACH = 0.12;
+
+/** How much of the baked shade joint cartilage shows (see `occlusion` in surfaceMaterial.ts). */
+const PATCH_OCCLUSION = 0.55;
+
+/**
+ * Material classes: the three roles, and surface patches that lie on a bone.
+ * A patch is joint cartilage and has its own colour: the reference draws its
+ * joint surfaces blue-grey and its costal cartilages pale, close to bone
+ * (research screenshot `03_05`, ADD-15 and ADD-16).
+ */
+type Surface = MeshRole | 'patch';
+
+/** The solid materials, once for each way of using the baked shade. */
+interface LitMaterials {
+  readonly base: Readonly<Record<Surface, Material>>;
   readonly selected: Material;
+  readonly selectedPatch: Material;
+}
+
+interface MaterialSet {
+  /** For a mesh whose neighbours are all shown: with the shade they cast. */
+  readonly among: LitMaterials;
+  /** For a mesh that has lost a neighbour: with the shade it casts on itself only. */
+  readonly alone: LitMaterials;
+  readonly faded: Readonly<Record<Surface, Material>>;
   readonly selectedFaded: Material;
 }
 
 function createMaterials(theme: ViewerTheme): MaterialSet {
-  // Both faces are drawn: the placeholder skull is made of open shells.
-  const solid = (color: string, roughness: number): Material =>
-    new MeshStandardMaterial({ color, roughness, metalness: 0, side: DoubleSide });
-  const ghost = (color: string, opacity: number): Material =>
+  const ghost = (color: string, opacity: number, lifted = false): Material =>
     new MeshStandardMaterial({
       color,
       roughness: 1,
@@ -43,28 +84,99 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
       transparent: true,
       opacity,
       depthWrite: false,
+      // As in surfaceMaterial.ts: a patch is drawn slightly in front of its bone.
+      polygonOffset: lifted,
+      polygonOffsetFactor: 0,
+      polygonOffsetUnits: -8,
     });
-  return {
+  const shade = theme.shade;
+  const selection = {
+    color: theme.selection,
+    roughness: 0.5,
+    shade,
+    variation: 0.4,
+    emissive: theme.selection,
+    emissiveIntensity: 0.16,
+  };
+  const lit = (sceneLight: boolean): LitMaterials => ({
     base: {
-      bone: solid(theme.bone, 0.78),
-      tooth: solid(theme.tooth, 0.35),
-      cartilage: solid(theme.cartilage, 0.5),
+      bone: createSurfaceMaterial({
+        color: theme.bone,
+        roughness: 0.58,
+        shade,
+        variation: 1,
+        sceneLight,
+      }),
+      tooth: createSurfaceMaterial({
+        color: theme.tooth,
+        roughness: 0.3,
+        shade,
+        variation: 0.25,
+        clearcoat: 0.5,
+        sceneLight,
+      }),
+      cartilage: createSurfaceMaterial({
+        color: theme.cartilage,
+        roughness: 0.42,
+        shade,
+        variation: 0.45,
+        sceneLight,
+      }),
+      patch: createSurfaceMaterial({
+        color: theme.jointCartilage,
+        roughness: 0.38,
+        shade,
+        variation: 0.3,
+        lifted: true,
+        occlusion: PATCH_OCCLUSION,
+        sceneLight,
+      }),
     },
+    selected: createSurfaceMaterial({ ...selection, sceneLight }),
+    selectedPatch: createSurfaceMaterial({
+      ...selection,
+      lifted: true,
+      occlusion: PATCH_OCCLUSION,
+      sceneLight,
+    }),
+  });
+  return {
+    among: lit(true),
+    alone: lit(false),
     faded: {
       bone: ghost(theme.bone, theme.fadedOpacity),
       tooth: ghost(theme.tooth, theme.fadedOpacity),
       cartilage: ghost(theme.cartilage, theme.fadedOpacity),
+      patch: ghost(theme.jointCartilage, theme.fadedOpacity, true),
     },
-    selected: new MeshStandardMaterial({
-      color: theme.selection,
-      roughness: 0.55,
-      metalness: 0,
-      side: DoubleSide,
-      emissive: new Color(theme.selection),
-      emissiveIntensity: 0.2,
-    }),
-    selectedFaded: ghost(theme.selection, Math.min(1, theme.fadedOpacity * 2.5)),
+    selectedFaded: ghost(theme.selection, Math.min(1, theme.fadedOpacity * 2.5), true),
   };
+}
+
+/** The distance between two boxes; 0 when they touch or overlap. */
+function distanceBetween(a: Box3, b: Box3): number {
+  return Math.hypot(
+    Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x),
+    Math.max(0, a.min.y - b.max.y, b.min.y - a.max.y),
+    Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z),
+  );
+}
+
+/**
+ * The surface materials read light values from the colour attribute
+ * (surfaceMaterial.ts). A mesh without one is fully lit and has neither ridge
+ * nor groove: red and green full, blue in the middle.
+ */
+function withLight(geometry: BufferGeometry): BufferGeometry {
+  if (!geometry.getAttribute('color')) {
+    const count = geometry.getAttribute('position').count;
+    const values = new Uint8Array(count * 4).fill(255);
+    for (let i = 2; i < values.length; i += 4) values[i] = 128;
+    geometry.setAttribute('color', new BufferAttribute(values, 4, true));
+  }
+  if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  return geometry;
 }
 
 /**
@@ -74,14 +186,21 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
  */
 export class Model {
   readonly group = new Group();
-  /** Meshes the geometry source could not supply (shown as markers). */
+  /** Meshes the geometry source could not supply (nothing is drawn for them). */
   readonly missing: readonly string[];
   readonly triangleCount: number;
+  /** Told when the model has changed by itself and the view must be drawn again. */
+  private readonly listeners = new Set<() => void>();
   private readonly meshes = new Map<string, Mesh>();
   private readonly roles = new Map<string, MeshRole>();
+  /** Surface patches, and the mesh each one lies on. */
+  private readonly patches = new Map<string, string | undefined>();
+  private readonly coarse = new Map<string, BufferGeometry>();
+  private readonly detailed = new Map<string, BufferGeometry>();
   private readonly materials: MaterialSet;
   private readonly raycaster = new Raycaster();
   private readonly pointer = new Vector2();
+  private readonly centre = new Vector3();
 
   constructor(
     descriptors: readonly MeshDescriptor[],
@@ -94,17 +213,103 @@ export class Model {
     for (const descriptor of descriptors) {
       const geometry = loaded.geometries.get(descriptor.meshId);
       if (!geometry) continue;
-      const mesh = new Mesh(geometry, this.materials.base[descriptor.role]);
+      const isPatch = descriptor.hostMeshId !== undefined;
+      const mesh = new Mesh(
+        withLight(geometry),
+        this.materials.among.base[isPatch ? 'patch' : descriptor.role],
+      );
       mesh.name = descriptor.meshId;
       mesh.userData.meshId = descriptor.meshId;
       // Nothing moves: skip the per-frame matrix work for several hundred meshes.
       mesh.matrixAutoUpdate = false;
       this.meshes.set(descriptor.meshId, mesh);
       this.roles.set(descriptor.meshId, descriptor.role);
+      this.coarse.set(descriptor.meshId, geometry);
+      if (isPatch) this.patches.set(descriptor.meshId, descriptor.hostMeshId);
       this.group.add(mesh);
       triangles += triangleCountOf(geometry);
     }
     this.triangleCount = triangles;
+  }
+
+  /**
+   * Adds a more detailed version of the meshes. It is used only for meshes
+   * that are large on screen (see `updateDetail`), so a view of the whole
+   * model stays as fast as before.
+   */
+  addDetail(loaded: LoadedGeometries): void {
+    for (const [meshId, geometry] of loaded.geometries) {
+      if (this.meshes.has(meshId)) this.detailed.set(meshId, withLight(geometry));
+      else geometry.dispose();
+    }
+    for (const listener of this.listeners) listener();
+  }
+
+  /**
+   * Calls `listener` whenever the model has changed by itself (a detailed
+   * level arrived) and has to be drawn again. Returns how to stop that.
+   */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /** True once a detailed level has been added. */
+  get hasDetail(): boolean {
+    return this.detailed.size > 0;
+  }
+
+  /** Whether a mesh is drawn with its detailed geometry at the moment. */
+  usesDetail(meshId: string): boolean {
+    const detailed = this.detailed.get(meshId);
+    return detailed !== undefined && this.meshes.get(meshId)?.geometry === detailed;
+  }
+
+  /**
+   * Gives every mesh the geometry that suits how closely it is looked at.
+   * `viewHeight` is the height of the picture in pixels. Returns true when a
+   * mesh changed, so that the caller can draw the view again.
+   */
+  updateDetail(camera: PerspectiveCamera, viewHeight: number): boolean {
+    if (this.detailed.size === 0 || viewHeight <= 0) return false;
+    let changed = false;
+    // Metres that one pixel covers at a distance of one metre.
+    const spread = (2 * Math.tan((camera.fov * Math.PI) / 360)) / (camera.zoom * viewHeight);
+    for (const [meshId, detailed] of this.detailed) {
+      const mesh = this.meshes.get(meshId);
+      const sphere = this.coarse.get(meshId)?.boundingSphere;
+      if (!mesh || !sphere || this.patches.has(meshId)) continue;
+      // Distance to the nearest point the mesh can have.
+      const distance = Math.max(
+        0,
+        this.centre.copy(sphere.center).distanceTo(camera.position) - sphere.radius,
+      );
+      const footprint = distance * spread;
+      const usesDetail = mesh.geometry === detailed;
+      if (!usesDetail && footprint < DETAIL_ON) {
+        mesh.geometry = detailed;
+        changed = true;
+      } else if (usesDetail && footprint > DETAIL_OFF) {
+        mesh.geometry = this.coarse.get(meshId) ?? mesh.geometry;
+        changed = true;
+      }
+    }
+    // A patch lies a hair above its bone and was cut from the same level of
+    // detail, so it must always be drawn at the level its bone is drawn at.
+    for (const [meshId, hostMeshId] of this.patches) {
+      const mesh = this.meshes.get(meshId);
+      const detailed = this.detailed.get(meshId);
+      const coarse = this.coarse.get(meshId);
+      if (!mesh || !detailed || !coarse) continue;
+      const wanted = hostMeshId !== undefined && this.usesDetail(hostMeshId) ? detailed : coarse;
+      if (mesh.geometry !== wanted) {
+        mesh.geometry = wanted;
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   get meshCount(): number {
@@ -135,6 +340,12 @@ export class Model {
 
   /** Shows the given display states and selection. Meshes without an entry are visible. */
   apply(states: ReadonlyMap<string, MeshDisplayState>, selected: ReadonlySet<string>): void {
+    // The places of everything that is hidden or faded (see NEIGHBOUR_REACH).
+    const gone: Box3[] = [];
+    for (const [meshId, state] of states) {
+      const box = state === 'visible' ? undefined : this.coarse.get(meshId)?.boundingBox;
+      if (box) gone.push(box);
+    }
     for (const [meshId, mesh] of this.meshes) {
       const state = states.get(meshId) ?? 'visible';
       const role = this.roles.get(meshId) ?? 'bone';
@@ -143,28 +354,44 @@ export class Model {
       // three.js ray casts hit invisible objects too. Moving a hidden mesh to
       // another layer keeps it from catching clicks meant for what lies behind it.
       mesh.layers.set(state === 'hidden' ? HIDDEN_LAYER : SHOWN_LAYER);
+      const isPatch = this.patches.has(meshId);
       if (state === 'faded') {
-        mesh.material = isSelected ? this.materials.selectedFaded : this.materials.faded[role];
+        mesh.material = isSelected
+          ? this.materials.selectedFaded
+          : this.materials.faded[isPatch ? 'patch' : role];
         mesh.renderOrder = 1;
-      } else {
-        mesh.material = isSelected ? this.materials.selected : this.materials.base[role];
-        mesh.renderOrder = 0;
+        continue;
       }
+      const own = this.coarse.get(meshId)?.boundingBox;
+      const lit =
+        own && gone.some((box) => distanceBetween(box, own) < NEIGHBOUR_REACH)
+          ? this.materials.alone
+          : this.materials.among;
+      mesh.material = isSelected
+        ? isPatch
+          ? lit.selectedPatch
+          : lit.selected
+        : lit.base[isPatch ? 'patch' : role];
+      mesh.renderOrder = 0;
     }
   }
 
   dispose(): void {
-    for (const mesh of this.meshes.values()) mesh.geometry.dispose();
-    for (const material of [
-      ...Object.values(this.materials.base),
-      ...Object.values(this.materials.faded),
-      this.materials.selected,
-      this.materials.selectedFaded,
-    ]) {
+    this.listeners.clear();
+    for (const geometry of this.coarse.values()) geometry.dispose();
+    for (const geometry of this.detailed.values()) geometry.dispose();
+    for (const lit of [this.materials.among, this.materials.alone]) {
+      for (const material of [...Object.values(lit.base), lit.selected, lit.selectedPatch]) {
+        material.dispose();
+      }
+    }
+    for (const material of [...Object.values(this.materials.faded), this.materials.selectedFaded]) {
       material.dispose();
     }
     this.group.clear();
     this.meshes.clear();
+    this.coarse.clear();
+    this.detailed.clear();
   }
 }
 

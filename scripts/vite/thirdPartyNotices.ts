@@ -28,6 +28,25 @@ const SERVICE_WORKER_PACKAGES: readonly (readonly string[])[] = [
   ['workbox-build', 'workbox-range-requests'],
 ];
 
+/**
+ * Libraries that another package carries a copy of. Such a copy has no package
+ * of its own, so the bundle names only its carrier, and the notice of the
+ * library itself would be missing. `module` is the end of the path of the
+ * copied file; `packageName` is a dependency of this project that is the same
+ * library and ships its licence text.
+ *
+ * three.js carries the decoder of meshoptimizer, which unpacks the model files.
+ */
+const EMBEDDED_COPIES: readonly { readonly module: string; readonly packageName: string }[] = [
+  { module: '/three/examples/jsm/libs/meshopt_decoder.module.js', packageName: 'meshoptimizer' },
+];
+
+/** The library a bundled module is a copy of, if it is one of the known copies. */
+export function embeddedPackageOf(moduleId: string): string | undefined {
+  const path = (moduleId.replace(/^\0+/, '').split('?')[0] ?? '').replaceAll('\\', '/');
+  return EMBEDDED_COPIES.find((copy) => path.endsWith(copy.module))?.packageName;
+}
+
 export interface PackageNotice {
   readonly name: string;
   readonly version: string;
@@ -121,6 +140,13 @@ export function thirdPartyNotices(appName: string): Plugin {
         for (const id of output.moduleIds) {
           const dir = packageDirOf(id);
           if (dir) dirs.add(dir);
+          const embedded = embeddedPackageOf(id);
+          if (embedded === undefined) continue;
+          // Read from the project's own copy of the library: its package does
+          // not let `package.json` be resolved, so the path is built by hand.
+          const embeddedDir = join(root, 'node_modules', embedded).replaceAll('\\', '/');
+          if (existsSync(join(embeddedDir, 'package.json'))) dirs.add(embeddedDir);
+          else this.warn(`Licence notice: package "${embedded}" was not found.`);
         }
       }
       for (const chain of SERVICE_WORKER_PACKAGES) {

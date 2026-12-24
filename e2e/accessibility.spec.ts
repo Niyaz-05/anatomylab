@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { clickStructure, expect, openModel, test } from './support.ts';
+import { clickStructure, expect, MESH_COUNT, openModel, test } from './support.ts';
 
 /** WCAG 2.0, 2.1 and 2.2, levels A and AA. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -71,7 +71,7 @@ test.describe('accessibility checks', () => {
     test(`page ${path}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
-      await expect(page.getByTestId('viewport')).toHaveAttribute('data-mesh-count', '695');
+      await expect(page.getByTestId('viewport')).toHaveAttribute('data-mesh-count', MESH_COUNT);
       await expectNoViolations(page, path);
     });
   }

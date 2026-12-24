@@ -1,0 +1,85 @@
+{
+  "source": "BodyParts3D 4.0 (is-a tree, polygon reduction 99%)",
+  "sourceParts": 241,
+  "sourceTriangles": 566909,
+  "sourceFragmentsLeftOut": {
+    "pieces": 49,
+    "triangles": 589,
+    "parts": [
+      "bone.distal-phalanx-of-little-finger.right",
+      "bone.distal-phalanx-of-little-toe.left",
+      "bone.distal-phalanx-of-little-toe.right",
+      "bone.distal-phalanx-of-thumb.left",
+      "bone.ethmoid-bone",
+      "bone.frontal-bone",
+      "bone.parietal-bone.left",
+      "bone.proximal-phalanx-of-thumb.right",
+      "bone.sternum",
+      "cartilage.costal-cartilage-2.right",
+      "cartilage.costal-cartilage-6.right",
+      "cartilage.costal-cartilage-7.right",
+      "tooth.maxillary-second-molar.left",
+      "tooth.maxillary-second-molar.right"
+    ]
+  },
+  "heightMetres": 1.7067,
+  "sourceVertexDistanceFromFinestLevelMm": {
+    "vertices": 283490,
+    "mean": 0.057,
+    "median": 0.026,
+    "within90": 0.139,
+    "within99": 0.529,
+    "furthest": 2.073,
+    "furthestIn": "bone.temporal-bone.left"
+  },
+  "levels": [
+    {
+      "level": 0,
+      "file": "skeletal/skeleton.lod0.776057ea.glb",
+      "sizeBytes": 9807992,
+      "triangles": 1458216
+    },
+    {
+      "level": 1,
+      "file": "skeletal/skeleton.lod1.aa5769ff.glb",
+      "sizeBytes": 4314808,
+      "triangles": 495607
+    },
+    {
+      "level": 2,
+      "file": "skeletal/skeleton.lod2.8816c274.glb",
+      "sizeBytes": 2095688,
+      "triangles": 141403
+    }
+  ],
+  "meshes": 709,
+  "articularSurfaces": 453,
+  "articularSurfacesWithoutMesh": [],
+  "articularSurfacesBorrowedFromFinerLevel": [
+    "feature.clavicle.sternal-articular-surface.right (level 2)",
+    "feature.lumbar-vertebra-5.superior-articular-facet (level 2)",
+    "feature.proximal-phalanx-of-middle-finger.proximal-articular-facet.left (level 2)",
+    "feature.radius.articular-facet-of-head.right (level 2)",
+    "feature.radius.ulnar-notch.right (level 2)",
+    "feature.thoracic-vertebra-1.superior-articular-facet (level 2)",
+    "feature.thoracic-vertebra-4.inferior-costal-facet (level 2)",
+    "feature.thoracic-vertebra-6.inferior-costal-facet (level 2)",
+    "feature.thoracic-vertebra-7.inferior-costal-facet (level 2)",
+    "feature.thoracic-vertebra-8.inferior-costal-facet (level 2)",
+    "feature.thoracic-vertebra-9.inferior-costal-facet (level 2)",
+    "feature.tibia.articular-facet-of-medial-malleolus.left (level 2)",
+    "feature.tibia.articular-facet-of-medial-malleolus.right (level 2)"
+  ],
+  "standIns": [
+    "bone.incus.left",
+    "bone.incus.right",
+    "bone.malleus.left",
+    "bone.malleus.right",
+    "bone.stapes.left",
+    "bone.stapes.right",
+    "tooth.mandibular-third-molar.left",
+    "tooth.mandibular-third-molar.right",
+    "tooth.maxillary-third-molar.left",
+    "tooth.maxillary-third-molar.right"
+  ]
+}

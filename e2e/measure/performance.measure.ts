@@ -6,10 +6,13 @@ import { expect, openModel, pointOn, test } from '../support';
  * Start-up time and frame rate of the production bundle on the machine that
  * runs this. Run with `pnpm measure`; not part of `pnpm e2e`.
  *
- * What the numbers are worth: the model is the placeholder skeleton, the
- * server is local (no network), and the browser is headless. They show how the
- * app behaves here; they do not prove the targets of the brief (60 fps on a
- * mid-range laptop GPU, first view under 5 s on broadband with real models).
+ * What the numbers are worth: the server is local (no network) and the browser
+ * is headless. A browser that draws with the processor gets the lightest level
+ * of detail of the model, one with a graphics chip the middle level first and
+ * the full one when it has arrived (`model` in the result says which was on
+ * screen first). The numbers show how the app behaves here; they do not prove
+ * the targets of the brief (60 fps on a mid-range laptop GPU, first view under
+ * 5 s on broadband).
  */
 const OUT = path.resolve('docs/measurements');
 const ORBIT_SECONDS = 5;
@@ -46,6 +49,7 @@ test('start-up time and frame rate while turning the view', async ({ page, brows
     return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   });
   const stats = await page.evaluate(() => window.__ANATOMY_TEST__?.renderStats());
+  const level = await page.getByTestId('viewport').getAttribute('data-model-level');
 
   // 3. Turn the view for a few seconds: a real press starts the drag, then one
   //    pointer move per animation frame keeps it going as fast as frames are drawn.
@@ -104,7 +108,7 @@ test('start-up time and frame rate while turning the view', async ({ page, brows
     project: testInfo.project.name,
     renderer,
     viewport: '1102 x 866',
-    model: 'placeholder skeleton',
+    model: `skeleton from BodyParts3D, level of detail ${level ?? 'unknown'} shown first`,
     drawCallsPerFrame: stats?.drawCalls,
     trianglesPerFrame: stats?.triangles,
     firstFrameMs,

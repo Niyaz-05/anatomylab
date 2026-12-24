@@ -1,4 +1,4 @@
-import { clickStructure, expect, openModel, test } from './support.ts';
+import { clickStructure, expect, MESH_COUNT, MODEL_CREDIT, openModel, test } from './support.ts';
 
 // The other tests run without the service worker so that every load is fresh.
 test.use({ serviceWorkers: 'allow' });
@@ -15,7 +15,7 @@ test('works without a network after the first visit', async ({ page, context, co
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByTestId('viewport')).toHaveAttribute('data-mesh-count', '695');
+  await expect(page.getByTestId('viewport')).toHaveAttribute('data-mesh-count', MESH_COUNT);
   await page.waitForFunction(() => (window.__ANATOMY_TEST__?.frameCount() ?? 0) > 0);
 
   // The model, the text of a structure and the other pages all come from the cache.
@@ -25,7 +25,7 @@ test('works without a network after the first visit', async ({ page, context, co
   await expect(sheet.getByRole('tabpanel')).toContainText('Quick facts');
 
   await page.getByRole('link', { name: 'Help & About' }).click();
-  await expect(page.getByText('No model files are installed yet')).toBeVisible();
+  await expect(page.getByText(MODEL_CREDIT)).toBeVisible();
   await page.getByRole('link', { name: 'Design system gallery' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Design system' })).toBeVisible();
 

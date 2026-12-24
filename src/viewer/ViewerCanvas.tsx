@@ -1,6 +1,13 @@
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { applyProps, Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
-import { type Camera, DirectionalLight, Vector3 } from 'three';
+import {
+  type Camera,
+  DirectionalLight,
+  type PerspectiveCamera,
+  PMREMGenerator,
+  Vector3,
+} from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CameraController, type ClickPoint } from './cameraController';
 import type { Model } from './model';
 import type {
@@ -52,29 +59,50 @@ export function ViewerCanvas(props: ViewerCanvasProps) {
       aria-label={label}
     >
       <color attach="background" args={[theme.background]} />
-      <hemisphereLight args={['#ffffff', '#4b5261', 1.15]} />
-      <Headlight />
+      <Lighting />
       <Scene {...props} />
     </Canvas>
   );
 }
 
-/** A light that travels with the camera, so the side facing the viewer is always lit. */
-function Headlight() {
+/**
+ * The light of the view: a soft studio surround for the ambient part and the
+ * highlights, a key lamp from the viewer's upper left and a weaker, cooler
+ * lamp from the right. Both lamps travel with the camera, so the side that
+ * faces the viewer is always lit. No shadows are cast: the soft shading in
+ * hollows and between bones is baked into the model (see surfaceMaterial.ts).
+ */
+function Lighting() {
   const camera = useThree((state) => state.camera);
   const scene = useThree((state) => state.scene);
+  const renderer = useThree((state) => state.gl);
   useEffect(() => {
-    const light = new DirectionalLight('#ffffff', 2.2);
-    light.position.set(-0.7, 0.9, 0.5);
-    light.target.position.set(0, 0, -1);
-    camera.add(light, light.target);
+    const generator = new PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    const surround = generator.fromScene(room, 0.04).texture;
+    // The surround is dimmed: the two lamps do most of the lighting.
+    applyProps(scene, { environment: surround, environmentIntensity: 0.32 });
+    const key = new DirectionalLight('#fff1dd', 2.5);
+    key.position.set(-1.1, 1.3, 0.75);
+    const fill = new DirectionalLight('#d5e2ff', 0.35);
+    fill.position.set(1, -0.2, 0.4);
+    for (const lamp of [key, fill]) {
+      lamp.target.position.set(0, 0, -1);
+      camera.add(lamp, lamp.target);
+    }
     scene.add(camera);
     return () => {
-      camera.remove(light, light.target);
+      for (const lamp of [key, fill]) {
+        camera.remove(lamp, lamp.target);
+        lamp.dispose();
+      }
       scene.remove(camera);
-      light.dispose();
+      applyProps(scene, { environment: null, environmentIntensity: 1 });
+      surround.dispose();
+      room.dispose();
+      generator.dispose();
     };
-  }, [camera, scene]);
+  }, [camera, scene, renderer]);
   return null;
 }
 
@@ -151,8 +179,22 @@ function Scene({
     invalidate();
   }, [model, displayStates, selectedMeshIds, invalidate]);
 
+  // The model tells the view when it has changed by itself (a detailed level arrived).
+  useEffect(
+    () =>
+      model.subscribe(() => {
+        invalidate();
+      }),
+    [model, invalidate],
+  );
+
   useFrame(() => {
     controller.current?.update();
+    // Structures that are looked at closely get their detailed geometry.
+    if ((camera as PerspectiveCamera).isPerspectiveCamera) {
+      const height = renderer.domElement.height;
+      if (model.updateDetail(camera as PerspectiveCamera, height)) invalidate();
+    }
     frames.current += 1;
   }, -1);
 
@@ -167,6 +209,8 @@ function Scene({
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
       }),
+      detailLoaded: () => model.hasDetail,
+      usesDetail: (meshId) => model.usesDetail(meshId),
     });
     return () => {
       onDebugApi(null);

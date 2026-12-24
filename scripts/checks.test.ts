@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PATHS, readJson, ROOT } from '../content-src/files';
@@ -79,7 +79,8 @@ function manifest(
 const requiredIds = nodes
   .filter(
     (node) =>
-      node.systemId === 'system.skeletal' && (node.kind === 'bone' || node.kind === 'tooth'),
+      node.systemId === 'system.skeletal' &&
+      (node.kind === 'bone' || node.kind === 'tooth' || node.kind === 'cartilage'),
   )
   .map((node) => node.id);
 
@@ -99,10 +100,19 @@ describe('assets:check', () => {
     expect(() => summarizeGlb(new Uint8Array(32))).toThrow(/Not a binary glTF/);
   });
 
-  it('accepts the placeholder-only manifest that ships with the repository', () => {
-    const issues = checkAssets(readJson(PATHS.assetManifest), nodes, () => undefined);
+  it('accepts a manifest without model files: the app then draws its stand-in shapes', () => {
+    const empty = { schemaVersion: 1, units: 'metres', upAxis: 'Y', forwardAxis: '+Z', files: [] };
+    const issues = checkAssets(empty, nodes, () => undefined);
     expect(errors(issues)).toEqual([]);
     expect(issues[0]?.level).toBe('info');
+  });
+
+  it('finds no problem in the model files that ship with the repository', () => {
+    const issues = checkAssets(readJson(PATHS.assetManifest), nodes, (file) => {
+      const path = join(PATHS.assetManifest, '..', file);
+      return existsSync(path) ? new Uint8Array(readFileSync(path)) : undefined;
+    });
+    expect(issues.filter((issue) => issue.level !== 'info')).toEqual([]);
   });
 
   it('accepts a complete bundle and only warns about optional facet meshes', () => {

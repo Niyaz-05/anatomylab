@@ -1,4 +1,13 @@
-import { clickStructure, expect, findOnScreen, openModel, picture, test } from './support.ts';
+import {
+  clickStructure,
+  expect,
+  findOnScreen,
+  MESH_COUNT,
+  MODEL_CREDIT,
+  openModel,
+  picture,
+  test,
+} from './support.ts';
 
 test.describe('anatomy tree', () => {
   test('can be used with the keyboard alone', async ({ page }) => {
@@ -183,7 +192,7 @@ test.describe('pages', () => {
     await page.goto('/about');
     await expect(page.getByRole('heading', { level: 1, name: 'Help & About' })).toBeVisible();
     await expect(page.getByText('AnatomyLab collects no usage data')).toBeVisible();
-    await expect(page.getByText('No model files are installed yet')).toBeVisible();
+    await expect(page.getByText(MODEL_CREDIT)).toBeVisible();
     await expect(page.getByText(/Sample content - replace before release/).first()).toBeVisible();
 
     const notices = await page.request.get('/third-party-notices.txt');
@@ -198,7 +207,7 @@ test.describe('pages', () => {
     await page.goto('/no-such-page');
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
     await page.getByRole('link', { name: 'Back to the model' }).click();
-    await expect(page.getByTestId('viewport')).toHaveAttribute('data-mesh-count', '695');
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-mesh-count', MESH_COUNT);
   });
 });
 

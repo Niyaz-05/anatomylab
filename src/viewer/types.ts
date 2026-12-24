@@ -29,7 +29,11 @@ export interface ViewPose {
 
 export interface LoadedGeometries {
   readonly geometries: ReadonlyMap<string, BufferGeometry>;
-  /** Requested meshes the source had no real geometry for; they got a stand-in marker. */
+  /**
+   * Requested meshes the source had no geometry for. The placeholder source
+   * gives each a marker. A model file has no mesh for them; `withStandIns`
+   * then supplies their stand-in shapes.
+   */
   readonly missing: readonly string[];
 }
 
@@ -40,9 +44,8 @@ export interface LoadOptions {
 }
 
 /**
- * Where geometry comes from. Today the only source builds placeholder shapes
- * in the browser; a source that streams GLB files (meshopt / Draco, KTX2, LODs)
- * implements the same interface, so nothing above the viewer changes.
+ * Where geometry comes from: a model file (`createGlbSource`), or placeholder
+ * shapes built in the browser when no model file is listed.
  */
 export interface GeometrySource {
   readonly kind: string;
@@ -54,8 +57,13 @@ export interface ViewerTheme {
   readonly background: string;
   readonly selection: string;
   readonly bone: string;
+  /** Cartilage that is a mesh of its own, such as a costal cartilage. */
   readonly cartilage: string;
+  /** Cartilage that covers a joint surface (the surface patches). */
+  readonly jointCartilage: string;
   readonly tooth: string;
+  /** Colour that hollows and crevices of a surface tend to. */
+  readonly shade: string;
   readonly fadedOpacity: number;
 }
 
@@ -79,4 +87,8 @@ export interface ViewerDebugApi {
   frameCount(): number;
   /** What the last drawn frame cost; used to measure against the performance budget. */
   renderStats(): { drawCalls: number; triangles: number };
+  /** True once the detailed level of the model has arrived (it follows in the background). */
+  detailLoaded(): boolean;
+  /** Whether the mesh is drawn with its detailed geometry at the moment. */
+  usesDetail(meshId: string): boolean;
 }

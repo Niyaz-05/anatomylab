@@ -1,17 +1,24 @@
 import {
+  chooseQuality,
   clickStructure,
   DEFAULT_POSE,
+  detailLoaded,
   distanceOf,
   emptySpot,
   expect,
   expectPoseClose,
   findOnScreen,
+  FULL_MODEL_FIRST_LEVEL,
+  MESH_COUNT,
+  MODEL_LEVEL,
   openModel,
   picture,
   pointOn,
   settledPose,
   test,
+  usesDetail,
   viewPose,
+  zoomInOn,
 } from './support.ts';
 
 test.describe('model view', () => {
@@ -29,6 +36,9 @@ test.describe('model view', () => {
       13,
     );
     await expect(page.getByRole('img', { name: /3D model of the human skeleton/ })).toBeVisible();
+    // The model files are shown, not the stand-in shapes. The test browser draws with the
+    // processor and therefore gets the lightest level of detail.
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-level', MODEL_LEVEL);
     for (const name of ['Home', 'Undo', 'Redo']) {
       await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
     }
@@ -124,6 +134,40 @@ test.describe('model view', () => {
     await expect(sheet.getByRole('tabpanel')).toHaveCount(0);
     await sheet.getByRole('button', { name: 'Close' }).click();
     await expect(sheet).toHaveCount(0);
+  });
+
+  test('draws a bone with the full level of detail while it is looked at closely', async ({
+    page,
+  }) => {
+    // The full model is heavy for a browser that draws with the processor.
+    test.slow();
+    await openModel(page);
+    const viewport = page.getByTestId('viewport');
+
+    // "High" asks for the model a device with a graphics chip gets (D-31): the
+    // middle level at once, the full one afterwards.
+    await chooseQuality(page, 'High (sharpest)');
+    await expect(viewport).toHaveAttribute('data-model-level', FULL_MODEL_FIRST_LEVEL, {
+      timeout: 60_000,
+    });
+    await expect(viewport).toHaveAttribute('data-mesh-count', MESH_COUNT);
+    await expect.poll(() => detailLoaded(page), { timeout: 120_000 }).toBe(true);
+
+    // With the whole body in view no bone is large enough to need it.
+    expectPoseClose(await settledPose(page), DEFAULT_POSE);
+    expect(await usesDetail(page, 'bone.patella.left')).toBe(false);
+
+    // Close to the knee the kneecap is drawn with its detailed mesh; the skull is not.
+    await zoomInOn(page, 'bone.patella.left', 0.3);
+    await expect.poll(() => usesDetail(page, 'bone.patella.left')).toBe(true);
+    expect(await usesDetail(page, 'bone.frontal-bone')).toBe(false);
+    const drawn = await picture(page);
+    expect(drawn.bone).toBeGreaterThan(0.1);
+
+    // Back at the whole body the lighter mesh returns.
+    await page.getByRole('button', { name: 'Home' }).click();
+    expectPoseClose(await settledPose(page), DEFAULT_POSE);
+    await expect.poll(() => usesDetail(page, 'bone.patella.left')).toBe(false);
   });
 
   test('turns, zooms and moves the view; Home, Undo and Redo bring it back', async ({ page }) => {

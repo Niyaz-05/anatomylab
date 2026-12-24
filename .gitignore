@@ -34,3 +34,8 @@ pnpm-debug.log*
 
 # Claude Code local settings (launch.json is shared on purpose)
 .claude/settings.local.json
+
+# model sources downloaded by "pnpm models:fetch" (not redistributed from here)
+assets-src/*/download/
+assets-src/*/obj/
+assets-src/*/cache/

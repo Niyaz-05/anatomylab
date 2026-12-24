@@ -8,10 +8,15 @@ export const viewportTokens = {
   background: '#14161a',
   /** Same value as --color-selection. */
   selection: '#4aa8ff',
-  /** Placeholder materials: bone ivory, articular cartilage, enamel. */
-  bone: '#e6dcc4',
-  cartilage: '#aebfd0',
-  tooth: '#f3f0e6',
+  /** Materials of the 3D view: bone ivory, cartilage, enamel. Our own values. */
+  bone: '#e3dbc8',
+  /** Cartilage that is a structure of its own (costal cartilage): pale, a little cooler than bone. */
+  cartilage: '#e8e7e0',
+  /** The cartilage of a joint surface: a blue-grey that stands apart from the bone. */
+  jointCartilage: '#b9c6cf',
+  tooth: '#ebe6d8',
+  /** Colour that hollows and crevices tend to: a warm dark brown, never black. */
+  shade: '#3b2d25',
   /** Opacity of a faded structure. */
   fadedOpacity: 0.16,
 } as const;

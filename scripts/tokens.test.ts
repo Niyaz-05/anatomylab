@@ -45,6 +45,10 @@ describe('design tokens', () => {
   it('separates the selection colour from bone by lightness as well as hue', () => {
     // A difference in lightness survives every common form of colour-vision deficiency.
     expect(contrast(viewportTokens.bone, viewportTokens.selection)).toBeGreaterThanOrEqual(1.8);
+    // Costal cartilages are selected like bones.
+    expect(contrast(viewportTokens.cartilage, viewportTokens.selection)).toBeGreaterThanOrEqual(
+      1.8,
+    );
     expect(contrast(viewportTokens.selection, viewportTokens.background)).toBeGreaterThanOrEqual(
       4.5,
     );

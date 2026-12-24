@@ -8,14 +8,18 @@ import { usePreferencesStore } from '@/stores/preferences';
 import { useSelectionStore } from '@/stores/selection';
 import { useVisibilityStore } from '@/stores/visibility';
 import {
+  createGlbSource,
+  isSoftwareRenderer,
   Model,
   placeholderSource,
   type ViewerDebugApi,
   type ViewerHandle,
   type ViewPose,
+  withStandIns,
 } from '@/viewer';
 import { ViewerCanvas } from '@/viewer/ViewerCanvas';
 import { createDisplayStates, createMeshDescriptors, selectedMeshIdsOf } from './descriptors';
+import { MODEL_SYSTEM_ID, planModel, wantsLightModel } from './modelFiles';
 import styles from './ModelViewport.module.css';
 
 const DESCRIPTORS = createMeshDescriptors();
@@ -23,65 +27,107 @@ const PIXEL_RATIO = { low: 1, auto: 1.5, high: 2 } as const;
 
 type LoadState =
   | { readonly phase: 'loading'; readonly progress: number }
-  | { readonly phase: 'ready'; readonly model: Model }
+  // `level`: the level of detail of the file shown first, or "placeholder".
+  | { readonly phase: 'ready'; readonly model: Model; readonly level: string }
   | { readonly phase: 'cancelled' }
   | { readonly phase: 'error'; readonly message: string };
 
-/** Loads the geometry and builds the model; supports cancel and retry. */
-function useModel(): { state: LoadState; cancel: () => void; retry: () => void } {
-  const [state, setState] = useState<LoadState>({ phase: 'loading', progress: 0 });
+const LOADING: LoadState = { phase: 'loading', progress: 0 };
+
+/**
+ * Loads the model and builds it; supports cancel and retry.
+ *
+ * The first file is shown as soon as it has arrived. A more detailed one, if
+ * the device gets one (see modelFiles.ts), follows in the background and is
+ * added to the running view. When no model file is listed for the system, the
+ * placeholder shapes are drawn, so the app works without any model at all; a
+ * single structure the file lacks gets its placeholder shape as well.
+ */
+function useModel(light: boolean): { state: LoadState; cancel: () => void; retry: () => void } {
   const [attempt, setAttempt] = useState(0);
+  // What was asked for. A result that belongs to an earlier request (another
+  // attempt, another quality setting) counts as "still loading".
+  const request = `${attempt}:${light ? 'light' : 'full'}`;
+  const [result, setResult] = useState<{ request: string; state: LoadState }>({
+    request,
+    state: LOADING,
+  });
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
+    const { signal } = controller;
     abort.current = controller;
     let unmounted = false;
     let model: Model | undefined;
-    placeholderSource
-      .load(DESCRIPTORS, {
-        signal: controller.signal,
+    const show = (state: LoadState): void => {
+      if (!unmounted) setResult({ request, state });
+    };
+
+    const load = async (): Promise<void> => {
+      const plan = await planModel(MODEL_SYSTEM_ID, light, signal);
+      if (!plan) {
+        console.warn(
+          `No model file is listed for ${MODEL_SYSTEM_ID}; placeholder shapes are shown.`,
+        );
+      }
+      const source = plan
+        ? createGlbSource(plan.first.url, plan.first.sizeBytes)
+        : placeholderSource;
+      const found = await source.load(DESCRIPTORS, {
+        signal,
         onProgress: (progress) => {
-          if (!unmounted) setState({ phase: 'loading', progress });
+          show({ phase: 'loading', progress });
         },
-      })
-      .then((loaded) => {
-        model = new Model(DESCRIPTORS, loaded, viewportTokens);
-        if (unmounted) {
-          model.dispose();
-          return;
-        }
-        if (loaded.missing.length > 0) {
-          console.warn(
-            `No model for ${loaded.missing.length} mesh(es); markers are shown instead:`,
-            loaded.missing,
-          );
-        }
-        setState({ phase: 'ready', model });
-      })
-      .catch((error: unknown) => {
-        if (unmounted) return;
-        if (controller.signal.aborted) setState({ phase: 'cancelled' });
-        else {
-          console.error('The model could not be prepared.', error);
-          setState({
-            phase: 'error',
-            message: error instanceof Error ? error.message : String(error),
-          });
-        }
       });
+      // A structure the file has no mesh for is drawn as its stand-in shape.
+      const loaded = plan ? await withStandIns(found, DESCRIPTORS, signal) : found;
+      model = new Model(DESCRIPTORS, loaded, viewportTokens);
+      if (unmounted) {
+        model.dispose();
+        return;
+      }
+      if (loaded.missing.length > 0) {
+        console.warn(
+          plan
+            ? `The model has no mesh for ${loaded.missing.length} structure(s); stand-in shapes are shown for them:`
+            : `No model for ${loaded.missing.length} mesh(es); markers are shown instead:`,
+          loaded.missing,
+        );
+      }
+      show({ phase: 'ready', model, level: plan ? String(plan.first.level) : 'placeholder' });
+      if (!plan?.detail) return;
+      try {
+        const detail = await createGlbSource(plan.detail.url, plan.detail.sizeBytes).load(
+          DESCRIPTORS,
+          { signal },
+        );
+        if (unmounted) for (const geometry of detail.geometries.values()) geometry.dispose();
+        else model.addDetail(detail);
+      } catch (error) {
+        // The view works without the detailed level; say so and carry on.
+        if (!signal.aborted) console.warn('The detailed model could not be loaded.', error);
+      }
+    };
+
+    load().catch((error: unknown) => {
+      if (signal.aborted) show({ phase: 'cancelled' });
+      else {
+        console.error('The model could not be prepared.', error);
+        show({ phase: 'error', message: error instanceof Error ? error.message : String(error) });
+      }
+    });
     return () => {
       unmounted = true;
       controller.abort();
       model?.dispose();
     };
-  }, [attempt]);
+  }, [request, light]);
 
   return {
-    state,
+    state: result.request === request ? result.state : LOADING,
     cancel: () => abort.current?.abort(),
     retry: () => {
-      setState({ phase: 'loading', progress: 0 });
       setAttempt((value) => value + 1);
     },
   };
@@ -117,13 +163,15 @@ const exposeDebugApi =
 
 /** The 3D view, connected to the stores. */
 export default function ModelViewport() {
-  const { state, cancel, retry } = useModel();
+  const quality = usePreferencesStore((store) => store.preferences.quality);
+  // Asked once: the graphics chip does not change while the page is open.
+  const [software] = useState(isSoftwareRenderer);
+  const { state, cancel, retry } = useModel(wantsLightModel(quality, software));
   const selectedIds = useSelectionStore((store) => store.selectedIds);
   const overrides = useVisibilityStore((store) => store.overrides);
   const systems = useVisibilityStore((store) => store.systems);
   const pose = useCameraStore((store) => store.pose);
   const moveRequest = useCameraStore((store) => store.moveRequest);
-  const quality = usePreferencesStore((store) => store.preferences.quality);
   const reducedMotion = useReducedMotion();
   const displayStates = useMemo(
     () => createDisplayStates(overrides, systems),
@@ -164,7 +212,12 @@ export default function ModelViewport() {
     );
   }
   return (
-    <div className={styles.viewport} data-testid="viewport" data-mesh-count={state.model.meshCount}>
+    <div
+      className={styles.viewport}
+      data-testid="viewport"
+      data-mesh-count={state.model.meshCount}
+      data-model-level={state.level}
+    >
       <ViewportErrorBoundary>
         <ViewerCanvas
           model={state.model}
