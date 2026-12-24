@@ -3,6 +3,11 @@
 Date: 2026-12-22 · App version 0.1.0 · Status: **built and verified; waiting for your "go"
 before Phase 1**
 
+> **Later change (2026-12-23):** the placeholder skeleton described in this report has
+> been replaced by a real model. The numbers below (695 meshes, 111 thousand triangles,
+> the screenshots and the measurements) describe the placeholder. See
+> `docs/SKELETON_MODEL_REPORT.md` for the present state.
+
 ## 1. Summary
 
 The foundation of AnatomyLab is in place: tooling, design system, the screen layout, routing,

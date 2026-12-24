@@ -116,16 +116,16 @@ touches a handful of meshes and never re-renders several hundred React component
 
 ### D-09 Geometry comes from a `GeometrySource`
 
-The viewer asks a `GeometrySource` for geometry by mesh ID. Today there is one source:
-procedural placeholder shapes built in the browser, with the right IDs, sides and
-approximate positions, so every feature can be built before the licensed models arrive.
-A source that streams GLB files (meshopt or Draco, KTX2, levels of detail) will implement
-the same interface. Loading already reports progress, can be cancelled and can be retried.
-A mesh the source cannot supply gets a marker and a console warning; the app keeps running.
+The viewer asks a `GeometrySource` for geometry by mesh ID. There are two sources:
 
-The placeholder shapes are our own primitives (tubes, ellipsoids, plates). They are
-schematic, not anatomically exact, and are not traced from any product. Articular surfaces
-are small discs placed on the host bone towards its joint partner.
+- `createGlbSource` reads one binary glTF file (meshopt-compressed) and hands out its
+  meshes by node name. This is what the app uses: the skeleton of D-28.
+- `placeholderSource` builds schematic stand-in shapes in the browser (tubes, ellipsoids,
+  plates of our own, not traced from any product). It is used when the manifest lists no
+  model, for a single structure the file has no mesh for, and by the tests.
+
+Loading reports progress, can be cancelled and can be retried. A mesh the file does not
+contain is drawn as its stand-in shape, with a console warning; the app keeps running.
 
 ### D-10 Picking is one code path: click, ray, structure
 
@@ -167,8 +167,8 @@ of Head / of Tubercle" of the first rib (INT-077), "Articular Surface of Patella
 **Our completion (not observed):** every other surface row. They are generated from the
 articulations of each bone in the same naming pattern, which gives 453 surface rows in all.
 The teeth (an upper and a lower arch) and the auditory ossicles are placed where standard
-anatomy puts them, because the research never opened them. Costal cartilages are not in
-the hierarchy yet: the research did not show where the reference keeps them.
+anatomy puts them, because the research never opened them. The costal cartilages were
+added with the model (D-27).
 
 This list must be reconciled with your models: a row without a mesh can be removed from
 the generator in one line, and a missing row added.
@@ -225,7 +225,10 @@ private browsing still works. Only the settings use it so far; saved screens and
 
 `vite-plugin-pwa` generates a Workbox service worker. Code, styles, fonts, the hierarchy,
 the content and the list of model files are precached, so the app starts without a network
-after the first visit. Model files and media are cached on first use. A new version is
+after the first visit. Model files and media are cached on first use. The model of the
+very first visit arrives before the service worker is in charge of the page, so the app
+stores those files itself (`src/features/viewport/offlineModel.ts`) and says "Ready to
+work offline" only when that has worked. A new version is
 never activated under the user: a notice offers "Reload". Model files are cached by name,
 so a changed file must get a new name (the asset manifest will carry this).
 
@@ -260,6 +263,112 @@ that are actually in the bundle, so it cannot drift from what ships.
 No telemetry, no analytics, no third-party requests. The only stored data are the settings,
 on the device.
 
+## The skeleton model
+
+Added after Phase 0, when you wrote that the placeholder skeleton did not look like the
+reference and that it must look real, also close up.
+
+### D-27 Costal cartilages are structures of their own (our design, not observed)
+
+The reference shows costal cartilages in its skeleton view (screenshot `03_05`). Where it
+keeps them in the tree was not recorded. Here they are a paired group "Costal Cartilages"
+between the ribs and the sternum, seven on each side, of a new node kind `cartilage`. They
+can be selected, hidden and faded like bones. Cartilages 8 to 10 are missing: the data set
+does not have them. They are drawn pale, a little cooler and smoother than bone, as the
+reference shows them (ADD-16); the blue-grey is kept for joint surfaces.
+
+### D-28 The model is built from BodyParts3D (your decision)
+
+You chose the open BodyParts3D data set (version 4.0, CC BY 4.0, The Database Center for
+Life Science) over waiting for a purchased model. `docs/MODEL_PIPELINE.md` describes the
+build. The licence asks for a credit line and a note of the changes; both are on the Help
+& About page, and a test fails without them. The source files are downloaded by a script
+and are not in the repository; the built model files are.
+
+Nothing of the reference is in the model: no mesh, no texture, no colour value. What
+follows the reference is the idea of the look, which you asked for: pale bone, blue-grey
+cartilage on the joints, pale cartilage between ribs and sternum, a dark background.
+
+### D-29 What the data set lacks is computed or a stand-in, and is labelled so
+
+Ilium, ischium and pubis are cut out of the hip bone, the coccyx off the sacrum, and the
+453 articular surfaces are computed from how close each bone lies to its partner. The ear
+ossicles and the wisdom teeth are stand-ins. All of this is approximate. It is listed in
+`docs/MODEL_PIPELINE.md`, in `docs/measurements/model-build.json` and in the credit line.
+
+The outline of a surface is cut through the triangles along an evened line, and a
+surface that continues over a ball or a socket ends in a circle, so that no outline
+follows the grid of the mesh.
+
+One consequence stays visible: a surface is found from where the bones are close in the
+one pose of the model. The surfaces of the large hinge joints (knee, elbow, ankle) reach
+further than the others by rule, and are still narrower than the cartilage of a real
+joint. Balls and sockets (hip, shoulder, knuckles) get a round cap.
+
+### D-30 The look comes from the geometry and from light stored in it, not from textures
+
+The data set has no textures, and none were made up. The material is physically based;
+the soft shade in hollows and between bones is computed once at build time and stored per
+vertex; a fine grain and slightly lighter ridges are added by the material and fade out
+with distance, so the surface neither sparkles from afar nor turns flat close up. The
+colours of bone, costal cartilage, joint cartilage and enamel are our own values in
+`src/design-system/tokens.ts`. The
+bone colour is pale enough that the selection colour stays apart from it by lightness as
+well as by hue (D-14); a test checks this.
+
+Three rules keep the stored shade believable:
+
+- A closed cavity is dark, however large it is. Without this the inside of the skull was
+  as bright as its outside and shone through the eye sockets.
+- A structure keeps the shade its neighbours cast only while they are shown. Once
+  something within 12 cm of it is hidden or faded, it is drawn with the shade it casts
+  on itself, so that a hidden bone leaves no shadow behind. The rest of the body does
+  not change.
+- Joint cartilage shows about half of the shade. It lies in the gap between two bones,
+  the darkest place of a joint, and would otherwise be black instead of blue-grey.
+
+### D-31 Three levels of detail, chosen by device and by distance (our design)
+
+The app shows the middle level first (4.3 MB) and loads the full one (9.8 MB) in the
+background. A bone is drawn with the full level only while it is looked at closely (one
+pixel covers less than 0.3 mm of it), so the view of the whole body stays light. A browser
+that draws with the processor instead of a graphics chip (a virtual machine, a remote
+desktop, the test browser) gets the lightest level only. The quality setting can override
+this: "Low" always uses the lightest level, "High" always the full set.
+
+### D-32 The creases of the data set are not drawn as cracks (our design)
+
+On some bones the data set marks the place where two parts of a bone meet with a sharp
+crease, for example around the head of the humerus. Followed to the letter and shaded,
+such a crease looked like a crack with a lip. A real bone has a shallow groove there at
+most. Three things soften it, and each is a deliberate departure from the data:
+
+- Refining restores what smoothing takes from ridges, but grooves only by a quarter, and
+  it does so once instead of three times (`compensate`).
+- Vertices around a sharp concave crease are evened out, by three quarters of an edge
+  length at most (`relaxCreases`). That is about half a millimetre on most bones and up
+  to 1.5 mm on the coarsest. About a third of all vertices lie near such a crease.
+- The stored shade leaves out what a bone casts on itself from closer than 4 mm, and
+  the material marks a groove only lightly.
+
+What this costs is measured by every build (`scripts/models/fidelity.ts`): the vertices
+of the data set lie 0.06 mm from the finished surface on average and 99 in 100 within
+0.53 mm; the furthest lies 2.07 mm off, deep inside the left temporal bone. On the
+outside of a bone the largest departure is 1.4 mm. Followed to the letter the average
+was 0.01 mm. The groove itself is still there and
+still shows: it is in the shape of the data.
+
+### D-33 Loose fragments of the data set are left out
+
+Fourteen parts of the data set come with separate pieces of a few triangles that float
+beside the bone or lie inside it: 49 pieces, 589 of 566,909 triangles, none larger than
+3 mm. They are left over from how the data set was made and are not anatomy. Two of them
+showed as specks of 2 mm beside the skull. The build leaves out every separate piece that
+is smaller than a twentieth of the largest piece of its part (`withoutFragments`), so a
+bone that comes in several real pieces, like the sternum, keeps them all. The note of
+changes in the credit line says so, and `docs/measurements/model-build.json` lists the
+parts.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
@@ -273,6 +382,9 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-24 | **Planned systems** answer a click with a short notice instead of doing nothing       | An honest placeholder until the system exists              |
 | D-25 | **Settings** holds two things for now: motion (system / reduced / full) and quality   | The reference's Settings were never opened (by rule)       |
 | D-26 | **Help & About** page: gestures, privacy, attributions, licences                      | Required by the brief (DR-44)                              |
+| D-27 | **Costal cartilages** are structures of their own, between the ribs and the sternum   | Their place in the reference's tree was not recorded       |
+| D-31 | **Three levels of detail**, chosen by device and by distance                          | How the reference loads its models cannot be observed      |
+| D-32 | **Creases of the data set are softened**, so that they do not look like cracks        | A property of our source; the reference has other models   |
 
 ## Open questions
 

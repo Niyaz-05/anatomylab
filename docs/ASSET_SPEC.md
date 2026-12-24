@@ -3,8 +3,10 @@
 This is the contract between the 3D models you supply and the app. Files that follow it
 load without code changes; `pnpm assets:check` verifies the points marked **[checked]**.
 
-Until real models arrive, the app draws every structure as procedural placeholder geometry
-with the same IDs, so every feature can be built and tested now.
+The skeleton that ships today follows this contract. It is built from the open BodyParts3D
+data set by `pnpm models:build`; `docs/MODEL_PIPELINE.md` says how, and what its limits
+are. A model from another source can replace it file for file. When the manifest lists no
+model, the app draws every structure as schematic stand-in geometry with the same IDs.
 
 ## 1. Scene conventions
 
@@ -23,8 +25,8 @@ loaded together.
 
 ## 2. Meshes and naming
 
-- **One mesh per structure.** Each bone, tooth and articular-surface feature is its own
-  glTF node with its own mesh. Left and right are separate meshes.
+- **One mesh per structure.** Each bone, tooth, cartilage and articular-surface feature is
+  its own glTF node with its own mesh. Left and right are separate meshes.
 - **The glTF node name equals the anatomy node ID** **[checked]**, for example:
 
   | Structure                                  | Node name                              |
@@ -34,22 +36,26 @@ loaded together.
   | Third cervical vertebra                    | `bone.cervical-vertebra-3`             |
   | First rib, right                           | `bone.rib-1.right`                     |
   | Upper left central incisor                 | `tooth.maxillary-central-incisor.left` |
+  | Costal cartilage of the third rib, left    | `cartilage.costal-cartilage-3.left`    |
   | Head of the left femur (cartilage surface) | `feature.femur.head.left`              |
   | Facet for dens of the atlas                | `feature.atlas.facet-for-dens`         |
 
-  The full list of IDs is `content/hierarchy/skeletal.json` (`kind` = `bone`, `tooth` or
-  `feature`). IDs are lower-case, words joined with `-`, parts joined with `.`, and end in
+  The full list of IDs is `content/hierarchy/skeletal.json` (`kind` = `bone`, `tooth`,
+  `cartilage` or `feature`). IDs are lower-case, words joined with `-`, parts joined with `.`, and end in
   `.left` or `.right` for paired structures.
 
 - In Blender the **object** name is exported as the node name; the mesh-data name is ignored.
 - Names that are not in the hierarchy (`Cube.001`, cameras, lights, empties with meshes) are
   errors. **[checked]**
-- **Required meshes:** every `bone` and `tooth` of a system that has at least one bundle.
-  **[checked]**
+- **Required meshes:** every `bone`, `tooth` and `cartilage` of a system that has at least
+  one bundle. **[checked]**
 - **Optional meshes:** `feature` nodes (articular surfaces). A missing feature mesh is a
   warning; the app shows a placeholder patch for it. **[checked]**
-- A mesh that is missing at run time never breaks the app: a placeholder is drawn and a
-  warning is logged.
+- A mesh that is missing at run time never breaks the app: its stand-in shape is drawn
+  and a warning is logged.
+- An articular surface lies on its bone. Deliver it a little above the bone (the built
+  model uses 0.12 mm); the app also draws it slightly towards the viewer, so the two never
+  flicker against each other.
 
 ## 3. Parts, surfaces and landmarks
 
@@ -76,8 +82,26 @@ mesh) named with the landmark ID; its position is used for the label and the cam
 | Levels of detail | LOD 0 (full), LOD 1 (about 35 %), LOD 2 (about 10 %), same node names in every level       |
 | Materials        | PBR metallic-roughness: base colour, normal, roughness, ambient occlusion                  |
 | Textures         | 2K per body region, 4K for hero structures (skull, hand, foot, pelvis); power-of-two sizes |
-| Normals / UVs    | Exported; tangents optional (the app derives them)                                         |
+| Normals / UVs    | Normals exported. UVs only if there are textures; tangents optional (the app derives them) |
+| Baked light      | Optional, per vertex, in `COLOR_0` (see below). Used by the model that ships today         |
 | Download size    | Core skeleton bundle ≤ about 30 MB compressed. **[checked]** (warning)                     |
+
+**Baked light in `COLOR_0`** (unsigned bytes, four numbers per vertex). The app reads it
+when the attribute is there, and treats a mesh without it as evenly lit.
+
+| Channel | Meaning                                                                      |
+| ------- | ---------------------------------------------------------------------------- |
+| Red     | Share of the sky the vertex sees past its own mesh (1 = open, 0 = closed in) |
+| Green   | The same with all other meshes of the model in place                         |
+| Blue    | Ridge or groove: 0.5 is even ground, more is a ridge, less is a groove       |
+| Alpha   | 1                                                                            |
+
+The app draws a structure with green while everything near it is shown, and with red
+once a neighbour is hidden or faded, so that a hidden bone leaves no shade behind. A
+closed cavity (the inside of the skull) should be dark in green.
+
+The model that ships has no textures: the light above and a procedural grain in the
+material take their place.
 
 ## 5. File format
 
@@ -86,7 +110,11 @@ mesh) named with the landmark ID; its position is used for the label and the cam
 - **Geometry compression:** meshopt (`EXT_meshopt_compression`) preferred, Draco accepted.
 - **Texture compression:** KTX2 / Basis Universal (`KHR_texture_basisu`): UASTC for normal
   maps, ETC1S for colour where quality allows.
-- One file per level of detail.
+- One file per level of detail. The app shows level 1 first and adds level 0 in the
+  background; a browser that draws with the processor gets the last level only
+  (`src/features/viewport/modelFiles.ts`).
+- A file that changes must get a new name, because browsers keep model files for offline
+  use by name. The build puts a hash of the content into the name.
 
 Suggested command for a finished export (gltf-transform):
 
@@ -134,7 +162,7 @@ gltf-transform optimize in.glb out.glb --compress meshopt --texture-compress ktx
 
 - `nodeIds` - exactly the mesh node names inside the files of this bundle. **[checked]**
 - `sizeBytes`, `triangles` - must match the files. **[checked]**
-- `core: true` - the bundle is cached for offline use after the first visit.
+- `core: true` - the bundle belongs to the model the app opens with.
 - `licence` - required for every bundle (DR-44); `attribution` is printed on the About screen.
 
 ## 7. Checking a delivery
@@ -152,5 +180,8 @@ transform, the model is not in metres, or a budget is exceeded.
 - The exact list of articular-surface features should be reconciled with the meshes your
   models contain; rows without a mesh can be removed from the generator
   (`content-src/skeletal/*.ts`).
-- Costal cartilages are not in the hierarchy yet: the research did not show where the
-  reference product keeps them. Tell me how your models split them and I will add them.
+- Costal cartilages: the hierarchy has the seven of the true ribs on each side, as a group
+  between the ribs and the sternum. Where the reference keeps them in its tree was not
+  observed; the place is our design (D-27). Cartilages 8 to 10 are missing because the
+  data set does not have them.
+- The middle levels of detail are 34 % and 10 % of the first one, as asked for above.

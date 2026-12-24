@@ -34,7 +34,28 @@ or model was copied.
 
 Not checked, and therefore still unknown: whether a faded structure can be picked; whether
 switching a system off and on again keeps its hidden structures; how the tree arranges the
-teeth and the auditory ossicles; where costal cartilages live.
+teeth and the auditory ossicles; where costal cartilages live; whether hiding a bone also
+hides its articular surfaces.
+
+## A2. How the skeleton looks in the research screenshots
+
+Read from the screenshots `03_01` and `03_04` to `03_09` of the research folder when the
+placeholder skeleton was replaced (D-28). Only the character of the picture was noted. No
+colour value was taken over and no shape was traced. For ADD-16 the balance of red and
+blue was measured in the screenshot, only to tell "pale like the bone" from "blue-grey
+like the joint surfaces"; the colours in the app are our own values.
+
+| ID     | Observation                                                                                                                                                                                                                                                                      | Used for                                |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| ADD-14 | Bone is a pale ivory, lighter and less yellow than a "bone yellow"; the shading is soft, with clear shade in hollows and between bones                                                                                                                                           | D-30                                    |
+| ADD-15 | Joint surfaces are a blue-grey that stands apart from the bone: the heads of the femur and humerus, the lower end of the humerus, knees, knuckles                                                                                                                                | D-29, D-30                              |
+| ADD-16 | The costal cartilages are shown with the skeleton. They are pale, close to the bone and a little less yellow, **not** blue-grey like the joint surfaces. (Corrected on 2026-12-24: the first reading of `03_05` said "the same blue-grey"; the enlarged picture shows otherwise) | D-27, D-30                              |
+| ADD-17 | The picture stays sharp and smooth when zoomed in on a region (thorax, pelvis, knee, hand)                                                                                                                                                                                       | D-28, D-31                              |
+| ADD-18 | The lower edge of the rib cage is closed in `03_05`: ribs 8 to 10 are joined to it by cartilage as well. (Read on 2026-12-24. The data set of our model lacks these three cartilages)                                                                                            | D-27; skeleton model report, question 4 |
+| ADD-19 | At the size of `03_04` the skull reads as one smooth piece, without gaps between its bones. In `03_06` a pale piece seems to lie between the two pubic bones; it is a few pixels and not certain. (Read on 2026-12-24)                                                           | Skeleton model report, section 5        |
+
+Not observed: where the tree files the costal cartilages; whether hiding a bone also hides
+its joint surfaces; how the model looks at the closest zoom.
 
 ## B. Corrections to how the research is read
 
@@ -65,3 +86,5 @@ before then, these would remove the most guesswork later:
    layer steps.
 7. Whether a faded structure can still be clicked, and whether Off → On restores hidden
    structures of a system.
+8. The skeleton at the closest zoom: skull, shoulder, knee and hand. The screenshots so
+   far show it small, so our model cannot be compared with it at close range.

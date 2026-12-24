@@ -2,12 +2,13 @@
 
 An independent, browser-based 3D human anatomy application for study and teaching.
 
-AnatomyLab has its own name, visual identity and code. Its 3D models and anatomy text are
-supplied separately under their own licences. Until they arrive, the app draws a
-**schematic placeholder skeleton** that it generates itself, and ships **sample text**
-marked as such. Neither is anatomically authoritative.
+AnatomyLab has its own name, visual identity and code. The skeleton it shows is built from
+the open **BodyParts3D** data set (© The Database Center for Life Science, CC BY 4.0); see
+`docs/MODEL_PIPELINE.md` for what was done to it and what is computed. The anatomy text is
+**sample text** marked as such and is not authoritative.
 
-**Status:** Phase 0 (foundation) is built. See `docs/PHASE_0_REPORT.md`.
+**Status:** Phase 0 (foundation) is built, and the placeholder skeleton has been replaced
+by a real model. See `docs/PHASE_0_REPORT.md` and `docs/SKELETON_MODEL_REPORT.md`.
 
 ## Run it
 
@@ -39,19 +40,22 @@ Then open <http://localhost:5173>.
 | `pnpm measure`       | Measure start-up time and frame rate on this machine into `docs/measurements/` |
 | `pnpm content:build` | Regenerate the hierarchy and the content index from `content-src/`             |
 | `pnpm content:check` | Validate every content file, cross-reference and media file                    |
-| `pnpm assets:check`  | Validate delivered 3D models against `docs/ASSET_SPEC.md`                      |
+| `pnpm assets:check`  | Validate the 3D model files against `docs/ASSET_SPEC.md`                       |
+| `pnpm models:fetch`  | Download the BodyParts3D source files the skeleton is built from (about 11 MB) |
+| `pnpm models:build`  | Build the model files in `public/assets/` from them (about nine minutes)       |
 | `pnpm icons:build`   | Re-render the app icons from `public/favicon.svg`                              |
 | `pnpm verify`        | lint, typecheck, content check, assets check and unit tests in one go          |
 
 ## Where things are
 
 ```text
+assets-src/         Downloaded model sources and the build cache (not in the repository)
 content-src/        Generator for the anatomy hierarchy (TypeScript)
 content/            Generated hierarchy plus authored content (JSON, checked by schema)
 docs/               Specifications, decisions, traceability, phase reports
 e2e/                End-to-end tests
-public/             Static files: icons, the model manifest, sample media
-scripts/            Content and asset checks, icon rendering, build plug-ins
+public/             Static files: icons, the model files and their manifest, sample media
+scripts/            Content and asset checks, the model build, icon rendering, build plug-ins
 src/
   app/              Shell, routing, pages, global shortcuts
   features/         One folder per feature: viewport, selection, tree, system bar, ...
@@ -66,19 +70,23 @@ Imports may only go "downwards" (`app → features → stores → domain`); ESLi
 
 ## Documents
 
-| File                        | Contents                                                              |
-| --------------------------- | --------------------------------------------------------------------- |
-| `docs/PHASE_0_REPORT.md`    | What was built, what is verified, known issues, questions for you     |
-| `docs/DECISIONS.md`         | Architecture and design decisions, each with its reason               |
-| `docs/TRACEABILITY.md`      | Each research ID (DR / F / INT) and the files and tests that cover it |
-| `docs/ASSET_SPEC.md`        | The contract for the 3D models you supply                             |
-| `docs/CONTENT_SPEC.md`      | The contract for anatomy text, media, related models and quizzes      |
-| `docs/RESEARCH_ADDENDUM.md` | Observations made after the research folder was closed                |
+| File                            | Contents                                                              |
+| ------------------------------- | --------------------------------------------------------------------- |
+| `docs/PHASE_0_REPORT.md`        | What was built, what is verified, known issues, questions for you     |
+| `docs/SKELETON_MODEL_REPORT.md` | The real skeleton model: what changed, how close it is, what is open  |
+| `docs/MODEL_PIPELINE.md`        | Where the skeleton model comes from and how it is built               |
+| `docs/DECISIONS.md`             | Architecture and design decisions, each with its reason               |
+| `docs/TRACEABILITY.md`          | Each research ID (DR / F / INT) and the files and tests that cover it |
+| `docs/ASSET_SPEC.md`            | The contract every 3D model file follows                              |
+| `docs/CONTENT_SPEC.md`          | The contract for anatomy text, media, related models and quizzes      |
+| `docs/RESEARCH_ADDENDUM.md`     | Observations made after the research folder was closed                |
 
 ## Supplying models and content
 
-1. Export models as described in `docs/ASSET_SPEC.md`, copy them to `public/assets/`, list
-   them in `public/assets/manifest.json`, and run `pnpm assets:check`.
+1. The skeleton is rebuilt with `pnpm models:fetch` and `pnpm models:build`. To use a
+   model from another source instead, export it as described in `docs/ASSET_SPEC.md`,
+   copy it to `public/assets/`, list it in `public/assets/manifest.json`, and run
+   `pnpm assets:check`.
 2. Write content files as described in `docs/CONTENT_SPEC.md` and run `pnpm content:check`.
 
 Every model bundle and content file must name its licence and owner. The Help & About

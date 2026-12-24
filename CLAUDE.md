@@ -60,6 +60,9 @@ hand). Commit after each verified step.
 - Every change of selection, camera or visibility goes through `actions`
   (`src/stores/actions.ts`) so that it can be undone.
 - A missing mesh must never crash the app: placeholder plus a console warning.
+- The skeleton model is built from BodyParts3D by `pnpm models:build`
+  (`docs/MODEL_PIPELINE.md`). Its credit line on the About page is a licence condition.
+  Parts the data set lacks are computed or stand-ins and must stay labelled as such.
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on
@@ -88,8 +91,8 @@ hand). Commit after each verified step.
 ## This machine
 
 - Windows 11, 2 cores, 6 GB RAM, integrated graphics. Run heavy jobs (build, end-to-end
-  tests, the test browser) one after another, never in parallel, and do not claim frame
-  rates measured here as proof of the performance targets.
+  tests, the test browser, the model build) one after another, never in parallel, and do
+  not claim frame rates measured here as proof of the performance targets.
 - Use Git Bash syntax for `pnpm` scripts. Scripts set environment variables through pnpm's
   shell emulator (`shellEmulator: true`), so they also run from PowerShell.
 - The test browser is inside the project (`PLAYWRIGHT_BROWSERS_PATH=0`); install it with

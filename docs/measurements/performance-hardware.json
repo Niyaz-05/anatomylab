@@ -1,24 +1,24 @@
 {
-  "measuredOn": "2026-12-22",
+  "measuredOn": "2026-12-24",
   "browser": "chromium 161.0.8219.4 (headless)",
   "project": "hardware",
   "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x000015D8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
   "viewport": "1102 x 866",
-  "model": "placeholder skeleton",
-  "drawCallsPerFrame": 695,
-  "trianglesPerFrame": 111387,
+  "model": "skeleton from BodyParts3D, level of detail 1 shown first",
+  "drawCallsPerFrame": 709,
+  "trianglesPerFrame": 495607,
   "firstFrameMs": [
-    1957,
-    1451,
-    1441
+    4202,
+    1570,
+    1841
   ],
-  "firstFrameMedianMs": 1451,
+  "firstFrameMedianMs": 1841,
   "orbit": {
     "seconds": 5.01,
     "framesDrawn": 301,
     "animationTicks": 301,
     "longestGapMs": 17,
-    "framesPerSecond": 60.1,
-    "animationTicksPerSecond": 60.1
+    "framesPerSecond": 60,
+    "animationTicksPerSecond": 60
   }
 }
