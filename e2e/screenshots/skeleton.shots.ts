@@ -57,17 +57,20 @@ test.describe('skeleton model, narrow window (1102 x 866)', () => {
     await expect.poll(() => detailLoaded(page), { timeout: 120_000 }).toBe(true);
     await save(page, '02-whole-body');
 
+    // The wheel zooms in steps of 0.7 (ADD-23): from 3.83 m the camera stands at
+    // about 0.92, 0.64, 0.45, 0.32 and 0.22 m after four to eight steps. Each
+    // limit below lies half a step above the step that is meant (see zoomInOn).
     const closeUps: readonly (readonly [name: string, meshId: string, distance: number])[] = [
       ['03-thorax', 'bone.sternum', 1.1],
-      ['04-pelvis-and-hips', 'bone.sacrum', 0.9],
-      ['05-knees', 'bone.patella.left', 0.75],
-      ['06-knee-close', 'bone.patella.left', 0.3],
-      ['07-hand', 'bone.metacarpal-3.left', 0.4],
-      ['08-skull', 'bone.maxilla.left', 0.55],
-      ['09-shoulder', 'bone.scapula.left', 0.45],
-      ['10-foot', 'bone.talus.left', 0.4],
-      ['11-lower-ribs', 'cartilage.costal-cartilage-8.left', 0.55],
-      ['12-wrist-close', 'bone.capitate-bone.left', 0.2],
+      ['04-pelvis-and-hips', 'bone.sacrum', 1.1],
+      ['05-knees', 'bone.patella.left', 0.77],
+      ['06-knee-close', 'bone.patella.left', 0.38],
+      ['07-hand', 'bone.metacarpal-3.left', 0.54],
+      ['08-skull', 'bone.maxilla.left', 0.54],
+      ['09-shoulder', 'bone.scapula.left', 0.54],
+      ['10-foot', 'bone.talus.left', 0.54],
+      ['11-lower-ribs', 'cartilage.costal-cartilage-8.left', 0.54],
+      ['12-wrist-close', 'bone.capitate-bone.left', 0.26],
     ];
     for (const [name, meshId, distance] of closeUps) {
       await zoomInOn(page, meshId, distance);

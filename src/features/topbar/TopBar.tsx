@@ -9,7 +9,7 @@ import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
 import styles from './TopBar.module.css';
 
 const selectCrumb = (id: string): void => {
-  actions.select(id, table.require(id).name);
+  actions.select(id, table.require(id).name, { frame: 'structure' });
 };
 
 /**

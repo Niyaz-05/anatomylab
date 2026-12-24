@@ -153,6 +153,70 @@ describe('the model in the 3D view', () => {
     model.dispose();
   });
 
+  it('says where a ray meets the model, and how far away that is', () => {
+    const model = new Model(DESCRIPTORS, level(2), THEME);
+    const hit = model.hit(cameraAt(0.5), 0, 0);
+    expect(hit?.meshId).toBe('feature.a.facet');
+    expect(hit?.point.toArray().map((value) => Number(value.toFixed(4)))).toEqual([0, 0, 0.0001]);
+    expect(hit?.distance).toBeCloseTo(0.4999, 6);
+    expect(model.hit(cameraAt(0.5), 0.9, 0.9)).toBeUndefined();
+    model.dispose();
+  });
+
+  it('lets a click that just misses a structure select it all the same (DR-22)', () => {
+    const model = new Model(DESCRIPTORS, level(2), THEME);
+    const camera = cameraAt(0.5);
+    // The edge of the bone is drawn at 0.149 of the half width of the view.
+    expect(model.pick(camera, 0.148, 0)).toBe('bone.a');
+    expect(model.pick(camera, 0.16, 0)).toBeUndefined();
+    expect(model.pick(camera, 0.16, 0, { x: 0.02, y: 0.02 })).toBe('bone.a');
+    // Not further than the reach, and not at all without one.
+    expect(model.pick(camera, 0.18, 0, { x: 0.02, y: 0.02 })).toBeUndefined();
+    expect(model.pick(camera, 0.16, 0, { x: 0, y: 0 })).toBeUndefined();
+    // What is under the pointer wins, whatever is near: the patch ends at 0.037.
+    expect(model.pick(camera, 0.045, 0, { x: 0.02, y: 0.02 })).toBe('bone.a');
+    expect(model.pick(camera, 0.03, 0, { x: 0.02, y: 0.02 })).toBe('feature.a.facet');
+    model.dispose();
+  });
+
+  it('takes the nearer of two structures that a click misses by as much', () => {
+    // A bone in the plane z = 0 and, beside it, one that is closer to the eye.
+    const model = new Model(
+      [
+        { meshId: 'bone.a', role: 'bone' },
+        { meshId: 'bone.b', role: 'bone' },
+      ],
+      {
+        geometries: new Map([
+          ['bone.a', square(0.04, 0, 2)],
+          ['bone.b', square(0.04, 0.1, 2, 0.05)],
+        ]),
+        missing: [],
+      },
+      THEME,
+    );
+    const camera = cameraAt(0.5);
+    // The first ends at 0.149 of the half width, the second begins at 0.280.
+    expect(model.pick(camera, 0.2147, 0)).toBeUndefined();
+    expect(model.pick(camera, 0.2147, 0, { x: 0.08, y: 0.08 })).toBe('bone.b');
+    model.apply(new Map([['bone.b', 'hidden']]), new Set());
+    expect(model.pick(camera, 0.2147, 0, { x: 0.08, y: 0.08 })).toBe('bone.a');
+    model.dispose();
+  });
+
+  it('knows the box round a set of meshes and the middle of the whole model', () => {
+    const model = new Model(DESCRIPTORS, level(2), THEME);
+    const box = model.boundsOf(['bone.a', 'bone.b', 'bone.unknown']);
+    expect(box?.min.toArray().map((value) => Number(value.toFixed(4)))).toEqual([-0.02, -0.02, 0]);
+    expect(box?.max.toArray().map((value) => Number(value.toFixed(4)))).toEqual([1.02, 0.02, 0]);
+    expect(model.boundsOf(['bone.unknown'])).toBeNull();
+    expect(model.boundsOf([])).toBeNull();
+    expect(model.centre[0]).toBeCloseTo(0.5, 6);
+    expect(model.centre[1]).toBeCloseTo(0, 6);
+    expect(model.centre[2]).toBeCloseTo(0.00005, 6);
+    model.dispose();
+  });
+
   it('drops the shade that neighbours cast only for what is near something hidden or faded', () => {
     // Three bones in a row: one right beside the first, one a metre away.
     const descriptors: MeshDescriptor[] = ['bone.a', 'bone.near', 'bone.far'].map((meshId) => ({

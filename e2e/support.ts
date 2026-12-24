@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { test as base, expect, type Page } from '@playwright/test';
-import type { ViewerDebugApi, ViewPose } from '../src/viewer/types.ts';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import type { Vec3Tuple, ViewerDebugApi, ViewPose } from '../src/viewer/types.ts';
 
 declare global {
   interface Window {
@@ -10,7 +10,13 @@ declare global {
 }
 
 export { expect };
-export type { ViewPose };
+export type { Vec3Tuple, ViewPose };
+
+/** A place of the page, in CSS pixels. */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
 
 interface ModelFiles {
   files: { systemId: string; nodeIds: string[]; lods: { level: number; file: string }[] }[];
@@ -23,6 +29,31 @@ if (!MODEL_FILES)
 
 /** Meshes of the skeleton model (docs/ASSET_SPEC.md, docs/MODEL_PIPELINE.md). */
 export const MESH_COUNT = String(MODEL_FILES.nodeIds.length);
+/** Every mesh of the model. */
+export const ALL_MESH_IDS: readonly string[] = MODEL_FILES.nodeIds;
+
+interface HierarchyNode {
+  id: string;
+  parentId: string | null;
+  meshIds: string[];
+}
+const HIERARCHY = (
+  JSON.parse(readFileSync('content/hierarchy/skeletal.json', 'utf8')) as { nodes: HierarchyNode[] }
+).nodes;
+
+/** The meshes of a structure and of everything below it: what the app highlights and frames. */
+export function meshIdsOf(nodeId: string): string[] {
+  const out: string[] = [];
+  const visit = (id: string): void => {
+    for (const node of HIERARCHY) {
+      if (node.id === id) out.push(...node.meshIds);
+      if (node.parentId === id) visit(node.id);
+    }
+  };
+  visit(nodeId);
+  if (out.length === 0) throw new Error(`${nodeId} has no meshes`);
+  return out;
+}
 /**
  * The level of detail the test browser gets: it draws with the processor, so
  * the app gives it the lightest one (src/features/viewport/modelFiles.ts).
@@ -39,7 +70,20 @@ export const FULL_MODEL_FIRST_LEVEL = String(LEVELS[1] ?? LEVELS[0]);
 export const MODEL_CREDIT =
   /BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4\.0 International/;
 /** The view the app opens in and Home returns to (src/stores/camera.ts). */
-export const DEFAULT_POSE: ViewPose = { position: [0, 0.82, 4.05], target: [0, 0.82, 0] };
+export const DEFAULT_POSE: ViewPose = { position: [0, 0.75, 3.83], target: [0, 0.75, 0] };
+/** One step of the wheel towards the model and away from it (ADD-23). */
+export const ZOOM_IN = 0.7;
+export const ZOOM_OUT = 1.3;
+/** Degrees the view turns for a pixel of a drag (ADD-21). */
+export const TURN_RATE = 0.45;
+/** The camera opens at 30 degrees; half of that, as a tangent, turns a distance into a height. */
+export const TAN_HALF_FOV = Math.tan((15 * Math.PI) / 180);
+/**
+ * A framed structure stands this far right of the middle of the 3D view, in
+ * CSS pixels: the middle of what the list of the selection panel leaves free
+ * (src/features/viewport/framing.ts; ADD-35, ADD-42).
+ */
+export const FRAME_SHIFT = 114;
 
 /**
  * Every test fails if the page logs an error or throws. Tests that expect an
@@ -157,28 +201,160 @@ export async function usesDetail(page: Page, meshId: string): Promise<boolean> {
 /**
  * Brings a structure to the middle of the 3D view and zooms in on it with the
  * wheel, as a user would, until the camera is at most `distance` metres from
- * the point it looks at.
+ * it. One step of the wheel multiplies that distance by 0.7, and the place
+ * under the pointer stays where it is (ADD-23). From the opening view the
+ * camera stands at about 3.83 x 0.7^n metres after n steps, a little less or
+ * more by how far the structure is in front of the middle of the body or
+ * behind it; a limit of 3.83 x 0.7^(n - 0.5) therefore means n steps.
  */
 export async function zoomInOn(page: Page, meshId: string, distance: number): Promise<void> {
   const box = await page.locator('canvas').boundingBox();
   if (!box) throw new Error('No canvas');
-  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  for (let step = 0; step < 40; step += 1) {
+  const middle = whole({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  const from = whole(await pointOn(page, meshId));
+  if (Math.hypot(from.x - middle.x, from.y - middle.y) > 4) {
+    // The right button slides the view: the point pressed follows the pointer.
+    await drag(page, from, middle, { button: 'right' });
+  }
+  await page.mouse.move(middle.x, middle.y);
+  for (let step = 0; step < 20; step += 1) {
     if (distanceOf(await settledPose(page)) <= distance) return;
-    const from = await pointOn(page, meshId);
-    if (Math.hypot(from.x - middle.x, from.y - middle.y) > 10) {
-      // The right button moves the view sideways.
-      await page.mouse.move(from.x, from.y);
-      await page.mouse.down({ button: 'right' });
-      await page.mouse.move(middle.x, middle.y, { steps: 6 });
-      await page.mouse.up({ button: 'right' });
-      await settledPose(page);
-    }
-    // The wheel zooms towards the pointer.
-    await page.mouse.move(middle.x, middle.y);
-    await page.mouse.wheel(0, -400);
+    await page.mouse.wheel(0, -100);
   }
   throw new Error(`The view did not come within ${distance} m of ${meshId}`);
+}
+
+/**
+ * Opens the Anatomy Tree and unfolds the rows with the given names, one inside
+ * the other. A row that is already unfolded is left as it is.
+ */
+export async function openTree(page: Page, names: readonly string[]): Promise<Locator> {
+  const tree = page.getByRole('tree', { name: 'Structures' });
+  if (!(await tree.isVisible())) await page.getByRole('button', { name: 'Anatomy Tree' }).click();
+  await expect(tree).toBeVisible();
+  for (const name of names) {
+    const row = tree.getByRole('treeitem', { name, exact: true }).first();
+    if ((await row.getAttribute('aria-expanded')) !== 'true') {
+      await row.locator('[data-tree-toggle]').first().click();
+    }
+  }
+  return tree;
+}
+
+/**
+ * Drags from one place to another with a button held, as a user would. The
+ * pointer rests before it lets go, which leaves the view exactly where the
+ * drag put it; `flick` lets go in full swing instead, and the view coasts on
+ * (INT-039).
+ */
+export async function drag(
+  page: Page,
+  from: Point,
+  to: Point,
+  options: { button?: 'left' | 'right' | 'middle'; steps?: number; flick?: boolean } = {},
+): Promise<void> {
+  const button = options.button ?? 'left';
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down({ button });
+  await page.mouse.move(to.x, to.y, { steps: options.steps ?? 8 });
+  if (!options.flick) await page.waitForTimeout(250);
+  await page.mouse.up({ button });
+}
+
+/** A place in whole pixels: the browser reports the pointer in whole pixels, too. */
+export const whole = (point: Point): Point => ({ x: Math.round(point.x), y: Math.round(point.y) });
+
+/** Where a point of the model is drawn, as a place of the page. */
+export async function drawnAt(page: Page, point: Vec3Tuple): Promise<Point> {
+  const at = await page.evaluate((world) => {
+    const box = document.querySelector('canvas')?.getBoundingClientRect();
+    const seen = window.__ANATOMY_TEST__?.project(world);
+    return box && seen ? { x: box.left + seen.x, y: box.top + seen.y } : null;
+  }, point);
+  if (!at) throw new Error(`The point ${point.join(', ')} is behind the camera`);
+  return at;
+}
+
+/** The point of the model that is drawn at a place of the page, if any. */
+export async function surfaceAt(page: Page, at: Point): Promise<Vec3Tuple | null> {
+  return page.evaluate(({ x, y }) => {
+    const box = document.querySelector('canvas')?.getBoundingClientRect();
+    if (!box) return null;
+    return window.__ANATOMY_TEST__?.surfaceAt(x - box.left, y - box.top) ?? null;
+  }, at);
+}
+
+/** The structure that is drawn at a place of the page, exactly, if any. */
+export async function meshAt(page: Page, at: Point): Promise<string | null> {
+  return page.evaluate(({ x, y }) => {
+    const box = document.querySelector('canvas')?.getBoundingClientRect();
+    if (!box) return null;
+    return window.__ANATOMY_TEST__?.meshAt(x - box.left, y - box.top) ?? null;
+  }, at);
+}
+
+export interface Box {
+  readonly min: Vec3Tuple;
+  readonly max: Vec3Tuple;
+  readonly middle: Vec3Tuple;
+  /** From one corner to the opposite one, in metres. */
+  readonly diagonal: number;
+}
+
+/** The box round a set of meshes, in the model's own metres. */
+export async function boxOf(page: Page, meshIds: readonly string[]): Promise<Box> {
+  const box = await page.evaluate(
+    (ids) => window.__ANATOMY_TEST__?.boundsOf(ids) ?? null,
+    [...meshIds],
+  );
+  if (!box) throw new Error('None of the meshes has a shape');
+  const { min, max } = box;
+  return {
+    min,
+    max,
+    middle: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2],
+    diagonal: Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]),
+  };
+}
+
+/** The middle of the whole model. */
+export async function modelCentre(page: Page): Promise<Vec3Tuple> {
+  return page.evaluate(() => {
+    const api = window.__ANATOMY_TEST__;
+    if (!api) throw new Error('The 3D view is not ready');
+    return api.centre();
+  });
+}
+
+export interface Direction {
+  /** Degrees round the body: 0 from the front, 90 from its left side, 180 or -180 from behind. */
+  readonly turn: number;
+  /** Degrees from straight above: 90 is a level view, less looks down on the model. */
+  readonly tilt: number;
+  /** Metres between the eye and the point it looks at. */
+  readonly distance: number;
+}
+
+/** From where a pose looks at the model. */
+export function directionOf(pose: ViewPose): Direction {
+  const eye = [
+    pose.position[0] - pose.target[0],
+    pose.position[1] - pose.target[1],
+    pose.position[2] - pose.target[2],
+  ] as const;
+  const distance = Math.hypot(...eye);
+  const degrees = (radians: number): number => (radians * 180) / Math.PI;
+  return {
+    turn: degrees(Math.atan2(eye[0], eye[2])),
+    tilt: degrees(Math.acos(Math.max(-1, Math.min(1, eye[1] / distance)))),
+    distance,
+  };
+}
+
+/** How far apart two directions round the body are, in degrees (0 to 180). */
+export function turnBetween(a: number, b: number): number {
+  const apart = Math.abs(a - b) % 360;
+  return apart > 180 ? 360 - apart : apart;
 }
 
 export function expectPoseClose(actual: ViewPose, expected: ViewPose, digits = 3): void {
@@ -190,12 +366,20 @@ export function expectPoseClose(actual: ViewPose, expected: ViewPose, digits = 3
   });
 }
 
+/**
+ * Metres between the eye and the point the view looks at. After a zoom that
+ * point is at the depth of what was zoomed at.
+ */
 export const distanceOf = (pose: ViewPose): number =>
   Math.hypot(
     pose.position[0] - pose.target[0],
     pose.position[1] - pose.target[1],
     pose.position[2] - pose.target[2],
   );
+
+/** Metres between the eye of a view and a point of the model. */
+export const reachOf = (pose: ViewPose, point: Vec3Tuple): number =>
+  Math.hypot(pose.position[0] - point[0], pose.position[1] - point[1], pose.position[2] - point[2]);
 
 /** A point of the 3D view with no structure and no interface element on it. */
 export async function emptySpot(page: Page): Promise<{ x: number; y: number }> {

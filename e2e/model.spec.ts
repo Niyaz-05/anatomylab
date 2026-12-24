@@ -1,9 +1,14 @@
 import {
+  ALL_MESH_IDS,
+  boxOf,
   chooseQuality,
   clickStructure,
   DEFAULT_POSE,
   detailLoaded,
+  directionOf,
   distanceOf,
+  drag,
+  drawnAt,
   emptySpot,
   expect,
   expectPoseClose,
@@ -14,10 +19,16 @@ import {
   openModel,
   picture,
   pointOn,
+  reachOf,
   settledPose,
+  surfaceAt,
   test,
+  TURN_RATE,
+  turnBetween,
   usesDetail,
   viewPose,
+  whole,
+  ZOOM_IN,
   zoomInOn,
 } from './support.ts';
 
@@ -35,7 +46,9 @@ test.describe('model view', () => {
     await expect(page.getByRole('group', { name: 'Body systems' }).getByRole('button')).toHaveCount(
       13,
     );
-    await expect(page.getByRole('img', { name: /3D model of the human skeleton/ })).toBeVisible();
+    await expect(
+      page.getByRole('application', { name: /3D model of the human skeleton/ }),
+    ).toBeVisible();
     // The model files are shown, not the stand-in shapes. The test browser draws with the
     // processor and therefore gets the lightest level of detail.
     await expect(page.getByTestId('viewport')).toHaveAttribute('data-model-level', MODEL_LEVEL);
@@ -54,6 +67,22 @@ test.describe('model view', () => {
     const left = await pointOn(page, 'bone.femur.left');
     const right = await pointOn(page, 'bone.femur.right');
     expect(left.x).toBeGreaterThan(right.x);
+    // As in the reference, the body takes up about four fifths of the height of the
+    // view and stands a little above its middle, clear of the system bar (ADD-20).
+    const body = await boxOf(page, ALL_MESH_IDS);
+    const crown = await drawnAt(page, [body.middle[0], body.max[1], body.middle[2]]);
+    const soles = await drawnAt(page, [body.middle[0], body.min[1], body.middle[2]]);
+    const share = (soles.y - crown.y) / canvas.height;
+    expect(share).toBeGreaterThan(0.77);
+    expect(share).toBeLessThan(0.83);
+    const above = canvas.y + canvas.height / 2 - (crown.y + soles.y) / 2;
+    expect(above).toBeGreaterThan(canvas.height * 0.02);
+    expect(above).toBeLessThan(canvas.height * 0.05);
+    // It stands in the middle of the window, not of what the side bar leaves free: the
+    // reference draws its 3D view under the bar as well.
+    const window = page.viewportSize()!;
+    expect(Math.abs((crown.x + soles.x) / 2 - window.width / 2)).toBeLessThan(2);
+    expect(canvas.x + canvas.width).toBeLessThan(window.width - 40);
 
     // Something is really drawn, and nothing is highlighted yet.
     const drawn = await picture(page);
@@ -158,7 +187,8 @@ test.describe('model view', () => {
     expect(await usesDetail(page, 'bone.patella.left')).toBe(false);
 
     // Close to the knee the kneecap is drawn with its detailed mesh; the skull is not.
-    await zoomInOn(page, 'bone.patella.left', 0.3);
+    // Eight steps of the wheel: about a quarter of a metre from the kneecap.
+    await zoomInOn(page, 'bone.patella.left', 0.26);
     await expect.poll(() => usesDetail(page, 'bone.patella.left')).toBe(true);
     expect(await usesDetail(page, 'bone.frontal-bone')).toBe(false);
     const drawn = await picture(page);
@@ -172,18 +202,16 @@ test.describe('model view', () => {
 
   test('turns, zooms and moves the view; Home, Undo and Redo bring it back', async ({ page }) => {
     await openModel(page);
-    const start = await pointOn(page, 'bone.sternum');
+    const start = whole(await pointOn(page, 'bone.sternum'));
 
     // Dragging over the model turns the view. It must not select what the drag started or ended on.
-    await page.mouse.move(start.x, start.y);
-    await page.mouse.down();
-    await page.mouse.move(start.x + 160, start.y + 30, { steps: 12 });
-    await page.mouse.up();
+    await drag(page, start, { x: start.x + 160, y: start.y + 30 }, { steps: 12 });
     const home = page.getByRole('button', { name: 'Home' });
     await expect(home).toBeVisible();
     const turned = await settledPose(page);
-    expect(Math.abs(turned.position[0])).toBeGreaterThan(0.5);
-    expect(distanceOf(turned)).toBeCloseTo(distanceOf(DEFAULT_POSE), 2);
+    expect(directionOf(turned).turn).toBeCloseTo(-160 * TURN_RATE, 1);
+    expect(directionOf(turned).tilt).toBeCloseTo(90 - 30 * TURN_RATE, 1);
+    expect(distanceOf(turned)).toBeCloseTo(distanceOf(DEFAULT_POSE), 3);
     await expect(page.getByRole('navigation', { name: 'Location of the selection' })).toHaveCount(
       0,
     );
@@ -191,24 +219,23 @@ test.describe('model view', () => {
     const undo = page.getByRole('button', { name: 'Undo' });
     await expect(undo).toHaveAttribute('title', 'Undo: Move view (Ctrl+Z)');
 
-    // The wheel zooms towards the pointer.
-    const skull = await pointOn(page, 'bone.frontal-bone');
+    // The wheel zooms towards the pointer: the bone under it stays under it.
+    const skull = whole(await pointOn(page, 'bone.frontal-bone'));
+    const brow = await surfaceAt(page, skull);
     await page.mouse.move(skull.x, skull.y);
-    await page.mouse.wheel(0, -600);
+    await page.mouse.wheel(0, -100);
     const zoomed = await settledPose(page);
-    expect(distanceOf(zoomed)).toBeLessThan(distanceOf(turned) * 0.8);
+    expect(reachOf(zoomed, brow!)).toBeCloseTo(reachOf(turned, brow!) * ZOOM_IN, 3);
     expect(zoomed.target[1]).toBeGreaterThan(turned.target[1] + 0.05);
+    const browNow = await drawnAt(page, brow!);
+    expect(Math.hypot(browNow.x - skull.x, browNow.y - skull.y)).toBeLessThan(1);
 
     // The right button moves the view sideways; no browser menu appears.
-    await page.mouse.move(skull.x, skull.y);
-    await page.mouse.down({ button: 'right' });
-    await page.mouse.move(skull.x - 120, skull.y, { steps: 8 });
-    await page.mouse.up({ button: 'right' });
+    await drag(page, skull, { x: skull.x - 120, y: skull.y }, { button: 'right' });
     const moved = await settledPose(page);
-    expect(distanceOf(moved)).toBeCloseTo(distanceOf(zoomed), 2);
-    expect(
-      Math.hypot(moved.target[0] - zoomed.target[0], moved.target[2] - zoomed.target[2]),
-    ).toBeGreaterThan(0.02);
+    expect(distanceOf(moved)).toBeCloseTo(distanceOf(zoomed), 3);
+    const browMoved = await drawnAt(page, brow!);
+    expect(Math.hypot(browMoved.x - (skull.x - 120), browMoved.y - skull.y)).toBeLessThan(1.5);
 
     // Home glides back to the front view and then has nothing left to do.
     await home.click();
@@ -225,10 +252,13 @@ test.describe('model view', () => {
     await expect(redo).toHaveCount(0);
 
     // Stepping all the way back (Home, move, zoom, turn) returns the view the app opened with.
-    for (let i = 0; i < 6 && (await undo.count()) > 0; i += 1) {
-      await page.keyboard.press('Control+z');
-      await page.waitForTimeout(50);
-    }
+    await page.keyboard.press('Control+z');
+    expectPoseClose(await settledPose(page), moved);
+    await page.keyboard.press('Control+z');
+    expectPoseClose(await settledPose(page), zoomed);
+    await page.keyboard.press('Control+z');
+    expectPoseClose(await settledPose(page), turned);
+    await page.keyboard.press('Control+z');
     await expect(undo).toHaveCount(0);
     expectPoseClose(await settledPose(page), DEFAULT_POSE);
     await expect(home).toHaveCount(0);
@@ -236,28 +266,23 @@ test.describe('model view', () => {
 
   test('keeps a turn that has only just ended when Home is pressed at once', async ({ page }) => {
     await openModel(page);
-    const start = await pointOn(page, 'bone.sternum');
-    const turn = async (dx: number): Promise<void> => {
-      await page.mouse.move(start.x, start.y);
-      await page.mouse.down();
-      await page.mouse.move(start.x + dx, start.y, { steps: 8 });
-      await page.mouse.up();
-    };
+    const start = whole(await pointOn(page, 'bone.sternum'));
 
     // A first turn, left to come to rest, makes the Home button appear.
-    await turn(120);
+    await drag(page, start, { x: start.x + 120, y: start.y });
     const home = page.getByRole('button', { name: 'Home' });
     await expect(home).toBeVisible();
     const first = await settledPose(page);
+    expect(directionOf(first).turn).toBeCloseTo(-120 * TURN_RATE, 1);
     const box = (await home.boundingBox())!;
 
-    // A second turn, and Home as soon as the view has begun to follow it. The view is
-    // then still coasting and, on a fast machine, the turn has not been recorded yet.
-    // The plain mouse click does not wait for anything.
-    await turn(-200);
+    // A second turn, let go in full swing, and Home as soon as the view has begun to
+    // follow it. The view is then still coasting, and the turn has not been recorded
+    // yet. The plain mouse click does not wait for anything.
+    await drag(page, start, { x: start.x - 200, y: start.y }, { flick: true });
     await expect
-      .poll(async () => Math.abs((await viewPose(page)).position[0] - first.position[0]))
-      .toBeGreaterThan(0.1);
+      .poll(async () => turnBetween(directionOf(await viewPose(page)).turn, -120 * TURN_RATE))
+      .toBeGreaterThan(20);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     expectPoseClose(await settledPose(page), DEFAULT_POSE);
     await expect(home).toHaveCount(0);
@@ -267,8 +292,9 @@ test.describe('model view', () => {
     await expect(undo).toHaveAttribute('title', 'Undo: Home (Ctrl+Z)');
     await undo.click();
     const second = await settledPose(page);
-    expect(distanceOf(second)).toBeCloseTo(distanceOf(DEFAULT_POSE), 2);
-    expect(Math.abs(second.position[0] - first.position[0])).toBeGreaterThan(0.1);
+    expect(distanceOf(second)).toBeCloseTo(distanceOf(DEFAULT_POSE), 3);
+    // At least the 200 pixels of the drag itself, and whatever it had coasted on by then.
+    expect(turnBetween(directionOf(second).turn, -120 * TURN_RATE)).toBeGreaterThan(20);
     await expect(undo).toHaveAttribute('title', 'Undo: Move view (Ctrl+Z)');
     await undo.click();
     expectPoseClose(await settledPose(page), first);

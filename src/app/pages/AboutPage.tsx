@@ -77,7 +77,10 @@ export function AboutPage() {
         <dl className={styles.keys}>
           <div>
             <dt>Rotate</dt>
-            <dd>Drag with the left mouse button, or with one finger.</dd>
+            <dd>
+              Drag with the left mouse button, or with one finger. Let go while moving and the view
+              turns on a little.
+            </dd>
           </div>
           <div>
             <dt>Zoom</dt>
@@ -94,6 +97,20 @@ export function AboutPage() {
             <dd>
               Click a structure, or choose it in the Anatomy Tree. Click empty space to clear the
               selection.
+            </dd>
+          </div>
+          <div>
+            <dt>Go to a structure</dt>
+            <dd>
+              Choose it in the Anatomy Tree or in the path at the top, or double-click it. The Home
+              button brings back the whole body.
+            </dd>
+          </div>
+          <div>
+            <dt>Keyboard</dt>
+            <dd>
+              Press Tab until the 3D view has a ring around it. The arrow keys turn it; plus and
+              minus zoom.
             </dd>
           </div>
           <div>

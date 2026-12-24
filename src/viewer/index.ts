@@ -4,6 +4,8 @@ export { Model } from './model';
 export { placeholderSource } from './placeholder/placeholderSource';
 export { withStandIns } from './standIns';
 export type {
+  FrameRequest,
+  FrameResult,
   GeometrySource,
   LoadedGeometries,
   LoadOptions,
@@ -14,4 +16,5 @@ export type {
   ViewerHandle,
   ViewerTheme,
   ViewPose,
+  Vec3Tuple,
 } from './types';

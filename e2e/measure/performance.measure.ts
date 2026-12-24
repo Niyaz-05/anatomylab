@@ -73,7 +73,8 @@ test('start-up time and frame rate while turning the view', async ({ page, brows
           longestGapMs = Math.max(longestGapMs, now - last);
           last = now;
           pointerX += 3;
-          document.dispatchEvent(
+          // The 3D view listens on its own canvas, which holds the pointer during a drag.
+          (document.querySelector('canvas') ?? document).dispatchEvent(
             new PointerEvent('pointermove', {
               bubbles: true,
               clientX: pointerX,

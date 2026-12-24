@@ -4,6 +4,11 @@
   touch-action: none;
 }
 
+/* The 3D view takes the keyboard focus. It fills its frame, so the ring is drawn inside. */
+.viewport > :focus-visible {
+  outline-offset: -3px;
+}
+
 .status {
   position: absolute;
   inset: 0;

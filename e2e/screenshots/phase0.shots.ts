@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { clickStructure, expect, openModel, pointOn, settledPose, test } from '../support';
+import { clickStructure, drag, expect, openModel, pointOn, settledPose, test } from '../support';
 
 /**
  * Pictures of the running app for docs/PHASE_0_REPORT.md. Each one is named
@@ -60,10 +60,7 @@ test.describe('phase 0 pictures, narrow window (1102 x 866)', () => {
 
     // The view turned and zoomed: Home, Undo appear (UI Inventory, section 1).
     const chest = await pointOn(page, 'bone.sternum');
-    await page.mouse.move(chest.x, chest.y);
-    await page.mouse.down();
-    await page.mouse.move(chest.x + 150, chest.y + 20, { steps: 12 });
-    await page.mouse.up();
+    await drag(page, chest, { x: chest.x + 150, y: chest.y + 20 }, { steps: 12 });
     await expect(page.getByRole('button', { name: 'Home' })).toBeVisible();
     await save(page, '07-view-turned-home-undo');
   });

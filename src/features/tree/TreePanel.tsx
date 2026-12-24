@@ -9,7 +9,7 @@ import { buildTreeRows } from './treeRows';
 import styles from './TreePanel.module.css';
 
 const select = (id: string): void => {
-  actions.select(id, table.require(id).name);
+  actions.select(id, table.require(id).name, { frame: 'structure' });
 };
 
 /**

@@ -12,14 +12,15 @@ export const CAMERA_FOV = 30;
 
 /**
  * Anterior view of the whole body (INT-021, INT-041). The model stands on the
- * origin facing +Z, so the camera sits on +Z. It looks a little below
- * mid-body height, which lifts the body clear of the system bar; at this
- * distance a 1.70 m body fills about four fifths of the view height, as in
- * the reference screenshots.
+ * origin facing +Z, so the camera sits on +Z. As measured in the reference
+ * (ADD-20, research screenshot `03_01`), the body takes up four fifths of the
+ * height of the view and stands a little above its middle, clear of the system
+ * bar: at this distance the view is 2.05 m high at the body, which is 1.64 m
+ * tall, and it looks at a point 7 cm below the middle of the body.
  */
 export const DEFAULT_CAMERA_POSE: CameraPose = {
-  position: [0, 0.82, 4.05],
-  target: [0, 0.82, 0],
+  position: [0, 0.75, 3.83],
+  target: [0, 0.75, 0],
 };
 
 export function posesEqual(a: CameraPose, b: CameraPose, epsilon = 1e-3): boolean {
@@ -39,19 +40,28 @@ interface CameraState {
   readonly moveRequest: number;
   /** True while the view is the default one; the Home button hides itself then. */
   readonly isDefault: boolean;
+  /**
+   * Goes with the last request to move: the point the view turns about
+   * afterwards, which is the middle of a structure the view was sent to
+   * (INT-141). Null after Home, undo and redo.
+   */
+  readonly pivot: Vec3 | null;
   /** Low-level setter. UI code uses the undoable actions in `actions.ts`. */
-  setPose: (pose: CameraPose, options: { moveView: boolean }) => void;
+  setPose: (pose: CameraPose, options: { moveView: boolean; pivot?: Vec3 | null }) => void;
 }
 
 export const useCameraStore = create<CameraState>()((set) => ({
   pose: DEFAULT_CAMERA_POSE,
   moveRequest: 0,
   isDefault: true,
-  setPose(pose, { moveView }) {
+  pivot: null,
+  setPose(pose, { moveView, pivot = null }) {
     set((state) => ({
       pose,
       isDefault: posesEqual(pose, DEFAULT_CAMERA_POSE),
       moveRequest: moveView ? state.moveRequest + 1 : state.moveRequest,
+      // A gesture has moved the view already and has its own pivot.
+      pivot: moveView ? pivot : state.pivot,
     }));
   },
 }));

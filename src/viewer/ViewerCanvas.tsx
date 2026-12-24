@@ -1,5 +1,5 @@
 import { applyProps, Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
 import {
   type Camera,
   DirectionalLight,
@@ -9,14 +9,18 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CameraController, type ClickPoint } from './cameraController';
+import { stateOf } from './cameraMath';
+import { frameBox, sideFor } from './framing';
 import type { Model } from './model';
 import type {
   MeshDisplayState,
+  Vec3Tuple,
   ViewerDebugApi,
   ViewerHandle,
   ViewerTheme,
   ViewPose,
 } from './types';
+import { KEY_TURN, KEY_TURNS, MAX_FRAME_SHIFT, PICK_REACH_PX } from './viewerSettings';
 
 export interface ViewerCanvasProps {
   model: Model;
@@ -32,11 +36,24 @@ export interface ViewerCanvasProps {
   pose: ViewPose;
   /** Raise this number to move the view to `pose`. */
   moveRequest: number;
+  /** With a request to move: what the view turns about afterwards (the middle of a framed structure). */
+  pivot: Vec3Tuple | null;
+  /** The view of the whole model. The limits of zooming are measured against it. */
+  homePose: ViewPose;
+  /**
+   * How far the picture is thought to go on to the left and right of the
+   * canvas, in CSS pixels: the canvas then shows a part of a wider picture,
+   * and the camera looks at the middle of the wider one. Used where a bar
+   * lies beside the view that the picture is meant to run under.
+   */
+  beside?: { readonly left: number; readonly right: number } | undefined;
   /** No inertia and no animated moves. */
   reducedMotion: boolean;
   /** Upper limit of the device pixel ratio used for rendering. */
   maxPixelRatio: number;
   onPick: (meshId: string) => void;
+  /** A double-click on a structure. */
+  onPickTwice?: ((meshId: string) => void) | undefined;
   /** A click that hit nothing. */
   onMiss: () => void;
   /** The user finished moving the view. */
@@ -49,18 +66,46 @@ export interface ViewerCanvasProps {
 /** The WebGL view of the model. It renders only when something has changed. */
 export function ViewerCanvas(props: ViewerCanvasProps) {
   const { theme, pose, fieldOfView, maxPixelRatio, label } = props;
+  const controllerRef = useRef<CameraController | null>(null);
+
+  // The view can be turned and zoomed from the keyboard once it has the focus.
+  // Our design: the reference turns with the arrow keys as well, by a step that
+  // could not be measured (ADD-31); zooming with plus and minus is ours.
+  const handleKey = (event: KeyboardEvent): void => {
+    const active = controllerRef.current;
+    if (!active || event.altKey || event.ctrlKey || event.metaKey) return;
+    const turn = KEY_TURNS[event.key];
+    if (turn) active.turnBy(turn[0] * KEY_TURN, turn[1] * KEY_TURN);
+    else if (event.key === '+' || event.key === '=') active.zoomBy(1);
+    else if (event.key === '-' || event.key === '_') active.zoomBy(-1);
+    else return;
+    // The keys are spent: the page must not scroll.
+    event.preventDefault();
+  };
+
   return (
     <Canvas
       frameloop="demand"
       dpr={[1, maxPixelRatio]}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
-      camera={{ fov: fieldOfView, near: 0.02, far: 60, position: [...pose.position] }}
-      role="img"
+      // "manual": the controller keeps the shape of the picture itself (see `beside`).
+      camera={{
+        manual: true,
+        fov: fieldOfView,
+        near: 0.02,
+        far: 60,
+        position: [...pose.position],
+      }}
+      // The view takes keys of its own, so it is announced as an application:
+      // a screen reader then passes the arrow keys on instead of reading with them.
+      role="application"
       aria-label={label}
+      tabIndex={0}
+      onKeyDown={handleKey}
     >
       <color attach="background" args={[theme.background]} />
       <Lighting />
-      <Scene {...props} />
+      <Scene {...props} controllerRef={controllerRef} />
     </Canvas>
   );
 }
@@ -112,22 +157,40 @@ function Scene({
   selectedMeshIds,
   pose,
   moveRequest,
+  pivot,
+  homePose,
+  beside,
   reducedMotion,
   onPick,
+  onPickTwice,
   onMiss,
   onGestureEnd,
   onReady,
   onDebugApi,
-}: ViewerCanvasProps) {
-  const camera = useThree((state) => state.camera);
+  controllerRef,
+}: ViewerCanvasProps & { controllerRef: RefObject<CameraController | null> }) {
+  // The canvas is created with a perspective camera (see ViewerCanvas above).
+  const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const renderer = useThree((state) => state.gl);
   const element = renderer.domElement;
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
-  const controller = useRef<CameraController | null>(null);
   const frames = useRef(0);
   // What the long-lived callbacks below must see: always the values of the last render.
-  const current = { model, pose, moveRequest, reducedMotion, onPick, onMiss, onGestureEnd, camera };
+  const current = {
+    model,
+    pose,
+    moveRequest,
+    pivot,
+    homePose,
+    beside,
+    reducedMotion,
+    onPick,
+    onPickTwice,
+    onMiss,
+    onGestureEnd,
+    camera,
+  };
   const latest = useRef(current);
 
   // Keeps the controller in step with the props. Declared before the effect
@@ -135,44 +198,85 @@ function Scene({
   useEffect(() => {
     const previous = latest.current;
     latest.current = current;
-    const active = controller.current;
+    const active = controllerRef.current;
     if (!active) return;
     active.setDamping(!current.reducedMotion);
-    if (current.moveRequest !== previous.moveRequest) active.moveTo(current.pose);
+    active.setBeside(current.beside?.left ?? 0, current.beside?.right ?? 0);
+    if (current.moveRequest !== previous.moveRequest) active.moveTo(current.pose, current.pivot);
   });
 
   useEffect(() => {
     const start = latest.current;
-    const created = new CameraController(camera, element, invalidate, start.pose);
+    const created = new CameraController(camera, element, invalidate, start.pose, {
+      home: start.homePose,
+      centre: start.model.centre,
+    });
     created.onGestureEnd = (endPose) => {
       latest.current.onGestureEnd(endPose);
     };
-    // A click picks the front-most structure under the pointer, or reports a miss.
-    created.onClick = (point: ClickPoint) => {
-      const { model: shown, camera: view, onPick: pick, onMiss: miss } = latest.current;
+    // The view turns about, and zooms towards, the point of the model under the pointer.
+    created.surfaceAt = (x, y) => latest.current.model.hit(latest.current.camera, x, y)?.point;
+    /** What a click at this place means: a mesh, or a miss; null while the view has no size. */
+    const clickAt = (point: ClickPoint): { meshId: string | undefined } | null => {
+      const { model: shown, camera: view } = latest.current;
       const box = element.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) return;
+      if (box.width === 0 || box.height === 0) return null;
+      const reach = PICK_REACH_PX[point.pointerType] ?? PICK_REACH_PX.mouse ?? 0;
       const meshId = shown.pick(
         view,
         ((point.clientX - box.left) / box.width) * 2 - 1,
         1 - ((point.clientY - box.top) / box.height) * 2,
+        { x: (2 * reach) / box.width, y: (2 * reach) / box.height },
       );
-      if (meshId === undefined) miss();
-      else pick(meshId);
+      return { meshId };
+    };
+    // A click picks the front-most structure under the pointer, or reports a miss.
+    created.onClick = (point) => {
+      const click = clickAt(point);
+      if (!click) return;
+      if (click.meshId === undefined) latest.current.onMiss();
+      else latest.current.onPick(click.meshId);
+    };
+    created.onDoubleClick = (point) => {
+      const meshId = clickAt(point)?.meshId;
+      if (meshId !== undefined) latest.current.onPickTwice?.(meshId);
     };
     created.setDamping(!start.reducedMotion);
-    controller.current = created;
+    created.setBeside(start.beside?.left ?? 0, start.beside?.right ?? 0);
+    controllerRef.current = created;
     onReady?.({
       flushGesture: () => {
         created.flushGesture();
+      },
+      frame: (meshIds, request) => {
+        const { model: shown, camera: view, homePose: home, beside: around } = latest.current;
+        const box = shown.boundsOf(meshIds);
+        const width = element.clientWidth;
+        const height = element.clientHeight;
+        if (!box || width === 0 || height === 0) return null;
+        // The camera looks at the middle of the whole picture; the shift that
+        // was asked for counts from the middle of the canvas.
+        const middle = ((around?.right ?? 0) - (around?.left ?? 0)) / 2;
+        return frameBox(
+          box,
+          { width, height, tanHalfFov: Math.tan((view.fov * Math.PI) / 360) },
+          {
+            side: request.side === 'auto' ? sideFor(box, shown.centre[2]) : request.side,
+            from: request.from,
+            // On a narrow screen the shift must not push the structure out of the picture.
+            shiftX: Math.min(request.shiftX ?? 0, width * MAX_FRAME_SHIFT) - middle,
+            // Never further away than the view of the whole model.
+            maxDistance: stateOf(home).distance,
+          },
+        );
       },
     });
     return () => {
       onReady?.(null);
       created.dispose();
-      controller.current = null;
+      controllerRef.current = null;
     };
-  }, [camera, element, invalidate, onReady]);
+  }, [camera, element, invalidate, onReady, controllerRef]);
 
   useEffect(() => {
     model.apply(displayStates, selectedMeshIds);
@@ -189,12 +293,9 @@ function Scene({
   );
 
   useFrame(() => {
-    controller.current?.update();
+    controllerRef.current?.update();
     // Structures that are looked at closely get their detailed geometry.
-    if ((camera as PerspectiveCamera).isPerspectiveCamera) {
-      const height = renderer.domElement.height;
-      if (model.updateDetail(camera as PerspectiveCamera, height)) invalidate();
-    }
+    if (model.updateDetail(camera, renderer.domElement.height)) invalidate();
     frames.current += 1;
   }, -1);
 
@@ -202,8 +303,8 @@ function Scene({
     if (!onDebugApi) return;
     onDebugApi({
       pointOn: (meshId) => pointOn(model, camera, size, meshId),
-      pose: () => controller.current?.pose() ?? latest.current.pose,
-      moving: () => controller.current?.isBusy() ?? false,
+      pose: () => controllerRef.current?.pose() ?? latest.current.pose,
+      moving: () => controllerRef.current?.isBusy() ?? false,
       frameCount: () => frames.current,
       renderStats: () => ({
         drawCalls: renderer.info.render.calls,
@@ -211,11 +312,28 @@ function Scene({
       }),
       detailLoaded: () => model.hasDetail,
       usesDetail: (meshId) => model.usesDetail(meshId),
+      surfaceAt: (x, y) => {
+        const point = model.hit(camera, (x / size.width) * 2 - 1, 1 - (y / size.height) * 2)?.point;
+        return point ? [point.x, point.y, point.z] : null;
+      },
+      meshAt: (x, y) =>
+        model.hit(camera, (x / size.width) * 2 - 1, 1 - (y / size.height) * 2)?.meshId ?? null,
+      project: (point) => {
+        camera.updateMatrixWorld();
+        const seen = new Vector3(...point).project(camera);
+        if (seen.z > 1) return null;
+        return { x: ((seen.x + 1) / 2) * size.width, y: ((1 - seen.y) / 2) * size.height };
+      },
+      boundsOf: (meshIds) => {
+        const box = model.boundsOf(meshIds);
+        return box ? { min: box.min.toArray(), max: box.max.toArray() } : null;
+      },
+      centre: () => model.centre,
     });
     return () => {
       onDebugApi(null);
     };
-  }, [model, camera, size, renderer, onDebugApi]);
+  }, [model, camera, size, renderer, onDebugApi, controllerRef]);
 
   return <primitive object={model.group} />;
 }

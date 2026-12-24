@@ -1,5 +1,5 @@
 import {
-  type Box3,
+  Box3,
   BufferAttribute,
   type BufferGeometry,
   type Camera,
@@ -46,6 +46,22 @@ const DETAIL_OFF = 0.0004;
  * a toe does not change the look of the skull.
  */
 const NEIGHBOUR_REACH = 0.12;
+
+/**
+ * A click that misses everything by a hair still selects: rays are tried on
+ * two circles round the place, the nearer circle first. `PICK_RING` is how
+ * many rays a circle gets.
+ */
+const PICK_RING = 8;
+
+/** Where a ray met the model. */
+export interface Hit {
+  readonly meshId: string;
+  /** The point of the surface that was hit. */
+  readonly point: Vector3;
+  /** How far that point is from the eye. */
+  readonly distance: number;
+}
 
 /** How much of the baked shade joint cartilage shows (see `occlusion` in surfaceMaterial.ts). */
 const PATCH_OCCLUSION = 0.55;
@@ -189,6 +205,8 @@ export class Model {
   /** Meshes the geometry source could not supply (nothing is drawn for them). */
   readonly missing: readonly string[];
   readonly triangleCount: number;
+  /** The box round every mesh of the model. */
+  readonly bounds = new Box3();
   /** Told when the model has changed by itself and the view must be drawn again. */
   private readonly listeners = new Set<() => void>();
   private readonly meshes = new Map<string, Mesh>();
@@ -200,7 +218,7 @@ export class Model {
   private readonly materials: MaterialSet;
   private readonly raycaster = new Raycaster();
   private readonly pointer = new Vector2();
-  private readonly centre = new Vector3();
+  private readonly scratch = new Vector3();
 
   constructor(
     descriptors: readonly MeshDescriptor[],
@@ -227,9 +245,30 @@ export class Model {
       this.coarse.set(descriptor.meshId, geometry);
       if (isPatch) this.patches.set(descriptor.meshId, descriptor.hostMeshId);
       this.group.add(mesh);
+      if (geometry.boundingBox) this.bounds.union(geometry.boundingBox);
       triangles += triangleCountOf(geometry);
     }
     this.triangleCount = triangles;
+  }
+
+  /** The middle of the model: what the view turns about while the whole model is in view. */
+  get centre(): readonly [number, number, number] {
+    if (this.bounds.isEmpty()) return [0, 0, 0];
+    const middle = this.bounds.getCenter(new Vector3());
+    return [middle.x, middle.y, middle.z];
+  }
+
+  /**
+   * The box round the given meshes, or null when none of them has a shape.
+   * Meshes do not move, so the box of the first level of detail will do.
+   */
+  boundsOf(meshIds: Iterable<string>): Box3 | null {
+    const box = new Box3();
+    for (const meshId of meshIds) {
+      const own = this.coarse.get(meshId)?.boundingBox;
+      if (own) box.union(own);
+    }
+    return box.isEmpty() ? null : box;
   }
 
   /**
@@ -284,7 +323,7 @@ export class Model {
       // Distance to the nearest point the mesh can have.
       const distance = Math.max(
         0,
-        this.centre.copy(sphere.center).distanceTo(camera.position) - sphere.radius,
+        this.scratch.copy(sphere.center).distanceTo(camera.position) - sphere.radius,
       );
       const footprint = distance * spread;
       const usesDetail = mesh.geometry === detailed;
@@ -327,15 +366,52 @@ export class Model {
   }
 
   /**
-   * The front-most mesh under a point of the view, if any. `x` and `y` are in
-   * normalised device coordinates: -1 to 1, with +y up. Hidden meshes are
-   * never picked; faded ones are.
+   * What lies front-most under a point of the view, if anything. `x` and `y`
+   * are in normalised device coordinates: -1 to 1, with +y up. Hidden meshes
+   * are never hit; faded ones are.
    */
-  pick(camera: Camera, x: number, y: number): string | undefined {
+  hit(camera: Camera, x: number, y: number): Hit | undefined {
     camera.updateMatrixWorld();
     this.raycaster.setFromCamera(this.pointer.set(x, y), camera);
     const [first] = this.raycaster.intersectObject(this.group, true);
-    return first ? this.meshIdOf(first.object) : undefined;
+    const meshId = first ? this.meshIdOf(first.object) : undefined;
+    return first && meshId !== undefined
+      ? { meshId, point: first.point, distance: first.distance }
+      : undefined;
+  }
+
+  /**
+   * The mesh a click at a point of the view selects, if any (coordinates as
+   * for `hit`). The mesh under the point wins. When nothing is under it,
+   * `reach` gives a click a little tolerance, so that a thin bone can be hit
+   * in a view of the whole body (DR-22): the nearest mesh within that
+   * distance of the point, measured in the same coordinates along each axis,
+   * is taken. Our design: the reference showed no tolerance that could be
+   * noticed (ADD-29), so the tolerance is kept to a few pixels.
+   */
+  pick(
+    camera: Camera,
+    x: number,
+    y: number,
+    reach?: { readonly x: number; readonly y: number },
+  ): string | undefined {
+    const exact = this.hit(camera, x, y);
+    if (exact || !reach || (reach.x <= 0 && reach.y <= 0)) return exact?.meshId;
+    for (const share of [0.5, 1]) {
+      let nearest: Hit | undefined;
+      for (let i = 0; i < PICK_RING; i += 1) {
+        // The outer circle is turned by half a step, to look between the rays of the inner one.
+        const angle = ((i + (share === 1 ? 0.5 : 0)) / PICK_RING) * Math.PI * 2;
+        const found = this.hit(
+          camera,
+          x + Math.cos(angle) * reach.x * share,
+          y + Math.sin(angle) * reach.y * share,
+        );
+        if (found && (!nearest || found.distance < nearest.distance)) nearest = found;
+      }
+      if (nearest) return nearest.meshId;
+    }
+    return undefined;
   }
 
   /** Shows the given display states and selection. Meshes without an entry are visible. */

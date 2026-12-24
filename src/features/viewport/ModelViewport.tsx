@@ -2,8 +2,8 @@ import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from 
 import { Button, viewportTokens } from '@/design-system';
 import { table } from '@/features/anatomy/anatomy';
 import { useReducedMotion } from '@/features/settings/useReducedMotion';
-import { actions, setCameraGestureFlusher } from '@/stores/actions';
-import { CAMERA_FOV, useCameraStore } from '@/stores/camera';
+import { actions, setCameraFramer, setCameraGestureFlusher } from '@/stores/actions';
+import { CAMERA_FOV, DEFAULT_CAMERA_POSE, useCameraStore } from '@/stores/camera';
 import { usePreferencesStore } from '@/stores/preferences';
 import { useSelectionStore } from '@/stores/selection';
 import { useVisibilityStore } from '@/stores/visibility';
@@ -19,8 +19,10 @@ import {
 } from '@/viewer';
 import { ViewerCanvas } from '@/viewer/ViewerCanvas';
 import { createDisplayStates, createMeshDescriptors, selectedMeshIdsOf } from './descriptors';
+import { frameNodes } from './framing';
 import { MODEL_SYSTEM_ID, planModel, wantsLightModel } from './modelFiles';
 import styles from './ModelViewport.module.css';
+import { useBeside } from './useBeside';
 
 const DESCRIPTORS = createMeshDescriptors();
 const PIXEL_RATIO = { low: 1, auto: 1.5, high: 2 } as const;
@@ -133,9 +135,15 @@ function useModel(light: boolean): { state: LoadState; cancel: () => void; retry
   };
 }
 
+// A click selects and leaves the camera alone (ADD-28).
 const pick = (meshId: string): void => {
   const node = table.nodeForMesh(meshId);
   if (node) actions.select(node.id, node.name);
+};
+// A double-click also goes to the structure, without turning the view (ADD-30).
+const pickTwice = (meshId: string): void => {
+  const node = table.nodeForMesh(meshId);
+  if (node) actions.select(node.id, node.name, { frame: 'keep' });
 };
 const miss = (): void => {
   actions.clearSelection();
@@ -143,7 +151,8 @@ const miss = (): void => {
 const commit = (pose: ViewPose): void => {
   actions.commitCameraGesture(pose);
 };
-// Lets an action ask for a camera gesture that has just ended to be recorded first.
+// Lets an action ask for a camera gesture that has just ended to be recorded
+// first, and for the view that shows a structure.
 const connect = (handle: ViewerHandle | null): void => {
   setCameraGestureFlusher(
     handle
@@ -152,6 +161,7 @@ const connect = (handle: ViewerHandle | null): void => {
         }
       : null,
   );
+  setCameraFramer(handle ? (nodeIds, style) => frameNodes(handle, nodeIds, style) : null);
 };
 // Test hook: lets end-to-end tests find a structure on screen. Not in production builds.
 const exposeDebugApi =
@@ -172,7 +182,11 @@ export default function ModelViewport() {
   const systems = useVisibilityStore((store) => store.systems);
   const pose = useCameraStore((store) => store.pose);
   const moveRequest = useCameraStore((store) => store.moveRequest);
+  const pivot = useCameraStore((store) => store.pivot);
   const reducedMotion = useReducedMotion();
+  // The frame of the 3D view, once it is on the page.
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null);
+  const beside = useBeside(frame);
   const displayStates = useMemo(
     () => createDisplayStates(overrides, systems),
     [overrides, systems],
@@ -213,6 +227,7 @@ export default function ModelViewport() {
   }
   return (
     <div
+      ref={setFrame}
       className={styles.viewport}
       data-testid="viewport"
       data-mesh-count={state.model.meshCount}
@@ -222,15 +237,19 @@ export default function ModelViewport() {
         <ViewerCanvas
           model={state.model}
           theme={viewportTokens}
-          label="3D model of the human skeleton. Use the Anatomy Tree or Search to choose a structure with the keyboard."
+          label="3D model of the human skeleton. Arrow keys turn the view, plus and minus zoom. Use the Anatomy Tree or Search to choose a structure with the keyboard."
           fieldOfView={CAMERA_FOV}
           displayStates={displayStates}
           selectedMeshIds={selectedMeshIds}
           pose={pose}
           moveRequest={moveRequest}
+          pivot={pivot}
+          homePose={DEFAULT_CAMERA_POSE}
+          beside={beside}
           reducedMotion={reducedMotion}
           maxPixelRatio={PIXEL_RATIO[quality]}
           onPick={pick}
+          onPickTwice={pickTwice}
           onMiss={miss}
           onGestureEnd={commit}
           onReady={connect}

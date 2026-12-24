@@ -1,4 +1,10 @@
-import { type CameraPose, DEFAULT_CAMERA_POSE, posesEqual, useCameraStore } from './camera';
+import {
+  type CameraPose,
+  DEFAULT_CAMERA_POSE,
+  posesEqual,
+  useCameraStore,
+  type Vec3,
+} from './camera';
 import { type Command, composeCommands, useHistoryStore } from './history';
 import { useSelectionStore } from './selection';
 import {
@@ -30,6 +36,32 @@ export function setCameraGestureFlusher(flush: (() => void) | null): void {
   flushCameraGesture = flush ?? (() => undefined);
 }
 
+/**
+ * How the view is to go to a structure. "structure": the way the reference
+ * shows it when it is chosen in the tree, from its own side (ADD-34 to
+ * ADD-38). "keep": without turning, as after a double-click (ADD-30).
+ */
+export type FrameStyle = 'structure' | 'keep';
+
+/** The view that shows a structure, and the middle of that structure. */
+export interface CameraFraming {
+  readonly pose: CameraPose;
+  readonly centre: Vec3;
+}
+
+type CameraFramer = (nodeIds: readonly string[], style: FrameStyle) => CameraFraming | null;
+
+/**
+ * Only the 3D view knows where a structure is and how large the picture is,
+ * so it registers how to work out the view that shows one. Until it has (the
+ * model is still loading), a selection selects without moving the camera.
+ */
+let frameCamera: CameraFramer = () => null;
+
+export function setCameraFramer(framer: CameraFramer | null): void {
+  frameCamera = framer ?? (() => null);
+}
+
 function selectionCommand(label: string, next: readonly string[]): Command {
   const before = useSelectionStore.getState().selectedIds;
   return {
@@ -57,6 +89,19 @@ function cameraCommand(label: string, next: CameraPose, viewAlreadyThere: boolea
   };
 }
 
+function framingCommand(label: string, framing: CameraFraming): Command {
+  const before = useCameraStore.getState().pose;
+  return {
+    label,
+    apply: () => {
+      useCameraStore.getState().setPose(framing.pose, { moveView: true, pivot: framing.centre });
+    },
+    revert: () => {
+      useCameraStore.getState().setPose(before, { moveView: true });
+    },
+  };
+}
+
 function overridesCommand(
   label: string,
   nodeIds: readonly string[],
@@ -76,12 +121,27 @@ function overridesCommand(
 }
 
 export const actions = {
-  /** Selects one node. Selecting what is already selected records nothing. */
-  select(nodeId: string, name: string): void {
+  /**
+   * Selects one node. With `frame`, the view goes to it as well: the tree, the
+   * breadcrumb and a double-click do that (ADD-30, ADD-34, INT-020); a single
+   * click on the model does not (ADD-28). Selection and camera move are one
+   * step for Undo: our design, how the reference undoes them was not recorded.
+   * Selecting what is already selected records nothing, unless the view moves.
+   */
+  select(nodeId: string, name: string, options: { frame?: FrameStyle } = {}): void {
     flushCameraGesture();
     const current = useSelectionStore.getState().selectedIds;
-    if (current.length === 1 && current[0] === nodeId) return;
-    execute(selectionCommand(`Select ${name}`, [nodeId]));
+    const steps: Command[] = [];
+    if (current.length !== 1 || current[0] !== nodeId) {
+      steps.push(selectionCommand(`Select ${name}`, [nodeId]));
+    }
+    const framing = options.frame ? frameCamera([nodeId], options.frame) : null;
+    if (framing && !posesEqual(framing.pose, useCameraStore.getState().pose)) {
+      steps.push(framingCommand(`Go to ${name}`, framing));
+    }
+    const [first] = steps;
+    if (!first) return;
+    execute(steps.length === 1 ? first : composeCommands(first.label, steps));
   },
 
   clearSelection(): void {
@@ -163,7 +223,12 @@ export type { VisibilityOverride };
 /** Puts every store back to its initial state. For tests and for "start over". */
 export function resetModelState(): void {
   useSelectionStore.getState().replace([]);
-  useCameraStore.setState({ pose: DEFAULT_CAMERA_POSE, moveRequest: 0, isDefault: true });
+  useCameraStore.setState({
+    pose: DEFAULT_CAMERA_POSE,
+    moveRequest: 0,
+    isDefault: true,
+    pivot: null,
+  });
   useVisibilityStore.setState({
     overrides: {},
     systems: { 'system.skeletal': { enabled: true, depth: 0 } },

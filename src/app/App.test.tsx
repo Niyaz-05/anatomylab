@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearToasts } from '@/design-system';
-import { actions, resetModelState } from '@/stores/actions';
+import { actions, resetModelState, setCameraFramer } from '@/stores/actions';
 import { useCameraStore } from '@/stores/camera';
 import { DEFAULT_PREFERENCES, usePreferencesStore } from '@/stores/preferences';
 import { useSelectionStore } from '@/stores/selection';
@@ -26,6 +26,7 @@ const FEMUR_PATH = [
 
 function resetApp(): void {
   resetModelState();
+  setCameraFramer(null);
   useUiStore.setState({
     openPanel: null,
     sheetSize: 'compact',
@@ -111,6 +112,12 @@ describe('app shell', () => {
 
   it('selects a structure from the tree and shows its path and its sheet', async () => {
     const user = await renderApp();
+    // In place of the 3D view: notes what it is asked to go to.
+    const shown: [nodeIds: readonly string[], style: string][] = [];
+    setCameraFramer((nodeIds, style) => {
+      shown.push([nodeIds, style]);
+      return null;
+    });
     act(() => {
       useUiStore.getState().expandTreeRows(FEMUR_PATH);
     });
@@ -125,6 +132,8 @@ describe('app shell', () => {
     expect(rows).toHaveLength(2);
     await user.click(rows[1]!);
     expect(useSelectionStore.getState().selectedIds).toEqual(['bone.femur.left']);
+    // A row of the tree also takes the view to its structure (ADD-34).
+    expect(shown).toEqual([[['bone.femur.left'], 'structure']]);
 
     const path = screen.getByRole('navigation', { name: 'Location of the selection' });
     expect(
@@ -167,6 +176,8 @@ describe('app shell', () => {
     await user.click(within(path).getByRole('button', { name: 'Thigh & Leg' }));
     expect(useSelectionStore.getState().selectedIds).toEqual(['group.bones-of-thigh-and-leg.left']);
     expect(screen.getByRole('region', { name: 'Bones of Thigh & Leg (Left)' })).toBeInTheDocument();
+    // ...and takes the view to it (INT-020).
+    expect(shown.at(-1)).toEqual([['group.bones-of-thigh-and-leg.left'], 'structure']);
   });
 
   it('opens a section, which makes the sheet larger, and reads the description', async () => {

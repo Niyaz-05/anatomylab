@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryStorageAdapter } from '@/platform/storage';
-import { actions, resetModelState, setCameraGestureFlusher } from './actions';
+import {
+  actions,
+  type CameraFraming,
+  resetModelState,
+  setCameraFramer,
+  setCameraGestureFlusher,
+} from './actions';
 import { type CameraPose, DEFAULT_CAMERA_POSE, posesEqual, useCameraStore } from './camera';
 import { composeCommands, HISTORY_LIMIT, useHistoryStore } from './history';
 import { DEFAULT_PREFERENCES, usePreferencesStore } from './preferences';
@@ -16,9 +22,15 @@ import {
 const selected = (): readonly string[] => useSelectionStore.getState().selectedIds;
 const history = () => useHistoryStore.getState();
 const zoomed: CameraPose = { position: [0, 1.4, 1.2], target: [0, 1.4, 0] };
+/** What the 3D view would answer when asked for the view that shows the left thigh bone. */
+const femurView: CameraFraming = {
+  pose: { position: [0.24, 0.63, -1.07], target: [0.24, 0.63, -0.04] },
+  centre: [0.09, 0.63, -0.04],
+};
 
 beforeEach(() => {
   resetModelState();
+  setCameraFramer(null);
 });
 
 describe('history', () => {
@@ -95,6 +107,87 @@ describe('selection actions', () => {
     actions.select('bone.femur.left', 'Femur (Left)');
     actions.select('bone.femur.left', 'Femur (Left)');
     expect(history().past).toHaveLength(1);
+  });
+});
+
+describe('going to a structure', () => {
+  const asked: { nodeIds: readonly string[]; style: string }[] = [];
+  beforeEach(() => {
+    asked.length = 0;
+    setCameraFramer((nodeIds, style) => {
+      asked.push({ nodeIds, style });
+      return femurView;
+    });
+  });
+
+  it('selects without moving the camera unless it is asked to (ADD-28)', () => {
+    actions.select('bone.femur.left', 'Femur (Left)');
+    expect(asked).toEqual([]);
+    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(useCameraStore.getState().moveRequest).toBe(0);
+  });
+
+  it('selects and moves the view in one step that Undo takes back whole (ADD-34)', () => {
+    actions.select('bone.femur.left', 'Femur (Left)', { frame: 'structure' });
+    expect(asked).toEqual([{ nodeIds: ['bone.femur.left'], style: 'structure' }]);
+    expect(selected()).toEqual(['bone.femur.left']);
+    const camera = useCameraStore.getState();
+    expect(posesEqual(camera.pose, femurView.pose)).toBe(true);
+    // The view is asked to move, and to turn about the structure afterwards.
+    expect(camera.moveRequest).toBe(1);
+    expect(camera.pivot).toEqual(femurView.centre);
+    expect(camera.isDefault).toBe(false);
+    expect(history().past.map((command) => command.label)).toEqual(['Select Femur (Left)']);
+
+    actions.undo();
+    expect(selected()).toEqual([]);
+    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(useCameraStore.getState().moveRequest).toBe(2);
+    expect(useCameraStore.getState().pivot).toBeNull();
+
+    actions.redo();
+    expect(selected()).toEqual(['bone.femur.left']);
+    expect(posesEqual(useCameraStore.getState().pose, femurView.pose)).toBe(true);
+    expect(useCameraStore.getState().pivot).toEqual(femurView.centre);
+  });
+
+  it('goes to a structure again when it is chosen again after the view has moved (ADD-34)', () => {
+    actions.select('bone.femur.left', 'Femur (Left)', { frame: 'structure' });
+    // Chosen again at once: nothing to do.
+    actions.select('bone.femur.left', 'Femur (Left)', { frame: 'structure' });
+    expect(history().past).toHaveLength(1);
+    actions.commitCameraGesture(zoomed);
+    actions.select('bone.femur.left', 'Femur (Left)', { frame: 'structure' });
+    expect(history().past.map((command) => command.label)).toEqual([
+      'Select Femur (Left)',
+      'Move view',
+      'Go to Femur (Left)',
+    ]);
+    expect(posesEqual(useCameraStore.getState().pose, femurView.pose)).toBe(true);
+    actions.undo();
+    expect(posesEqual(useCameraStore.getState().pose, zoomed)).toBe(true);
+    expect(selected()).toEqual(['bone.femur.left']);
+  });
+
+  it('passes on how the view is to go there (a double-click keeps the direction, ADD-30)', () => {
+    actions.select('bone.femur.left', 'Femur (Left)', { frame: 'keep' });
+    expect(asked).toEqual([{ nodeIds: ['bone.femur.left'], style: 'keep' }]);
+  });
+
+  it('only selects while the 3D view cannot say where the structure is', () => {
+    setCameraFramer(null);
+    actions.select('bone.femur.left', 'Femur (Left)', { frame: 'structure' });
+    expect(selected()).toEqual(['bone.femur.left']);
+    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(useCameraStore.getState().moveRequest).toBe(0);
+  });
+
+  it('Home clears what the view turns about', () => {
+    actions.select('bone.femur.left', 'Femur (Left)', { frame: 'structure' });
+    actions.home();
+    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(useCameraStore.getState().pivot).toBeNull();
+    expect(selected()).toEqual([]);
   });
 });
 
