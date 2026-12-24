@@ -9,8 +9,9 @@ the open **BodyParts3D** data set (© The Database Center for Life Science, CC B
 `docs/MODEL_PIPELINE.md` for what was done to it and what is computed. The anatomy text is
 **sample text** marked as such and is not authoritative.
 
-**Status:** Phase 0 (foundation) is built, and the placeholder skeleton has been replaced
-by a real model. See `docs/PHASE_0_REPORT.md` and `docs/SKELETON_MODEL_REPORT.md`.
+**Status:** Phase 0 (foundation) and Phase 1 (viewer and camera) are built, and the
+placeholder skeleton has been replaced by a real model. See `docs/PHASE_0_REPORT.md`,
+`docs/SKELETON_MODEL_REPORT.md` and `docs/PHASE_1_REPORT.md`.
 
 ## Run it
 
@@ -72,16 +73,17 @@ Imports may only go "downwards" (`app → features → stores → domain`); ESLi
 
 ## Documents
 
-| File                            | Contents                                                              |
-| ------------------------------- | --------------------------------------------------------------------- |
-| `docs/PHASE_0_REPORT.md`        | What was built, what is verified, known issues, questions for you     |
-| `docs/SKELETON_MODEL_REPORT.md` | The real skeleton model: what changed, how close it is, what is open  |
-| `docs/MODEL_PIPELINE.md`        | Where the skeleton model comes from and how it is built               |
-| `docs/DECISIONS.md`             | Architecture and design decisions, each with its reason               |
-| `docs/TRACEABILITY.md`          | Each research ID (DR / F / INT) and the files and tests that cover it |
-| `docs/ASSET_SPEC.md`            | The contract every 3D model file follows                              |
-| `docs/CONTENT_SPEC.md`          | The contract for anatomy text, media, related models and quizzes      |
-| `docs/RESEARCH_ADDENDUM.md`     | Observations made after the research folder was closed                |
+| File                            | Contents                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `docs/PHASE_0_REPORT.md`        | What was built, what is verified, known issues, questions for you        |
+| `docs/SKELETON_MODEL_REPORT.md` | The real skeleton model: what changed, how close it is, what is open     |
+| `docs/PHASE_1_REPORT.md`        | Viewer and camera: what was measured in the reference and what was built |
+| `docs/MODEL_PIPELINE.md`        | Where the skeleton model comes from and how it is built                  |
+| `docs/DECISIONS.md`             | Architecture and design decisions, each with its reason                  |
+| `docs/TRACEABILITY.md`          | Each research ID (DR / F / INT) and the files and tests that cover it    |
+| `docs/ASSET_SPEC.md`            | The contract every 3D model file follows                                 |
+| `docs/CONTENT_SPEC.md`          | The contract for anatomy text, media, related models and quizzes         |
+| `docs/RESEARCH_ADDENDUM.md`     | Observations made after the research folder was closed                   |
 
 ## Supplying models and content
 

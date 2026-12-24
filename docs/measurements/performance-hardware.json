@@ -8,17 +8,17 @@
   "drawCallsPerFrame": 715,
   "trianglesPerFrame": 490644,
   "firstFrameMs": [
-    5232,
-    2739,
-    2137
+    4701,
+    2135,
+    2101
   ],
-  "firstFrameMedianMs": 2739,
+  "firstFrameMedianMs": 2135,
   "orbit": {
     "seconds": 5.01,
-    "framesDrawn": 301,
+    "framesDrawn": 300,
     "animationTicks": 301,
     "longestGapMs": 17,
-    "framesPerSecond": 60.1,
-    "animationTicksPerSecond": 60.1
+    "framesPerSecond": 59.8,
+    "animationTicksPerSecond": 60
   }
 }

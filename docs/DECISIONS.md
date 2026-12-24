@@ -134,8 +134,11 @@ pen 5 px, a finger 8 px). A click never moves the view, and a drag never selects
 sends one ray into the model; the nearest visible mesh wins. Hidden meshes are moved to a
 separate layer so they cannot catch a click meant for what lies behind them.
 
-Still to come in Phase 1 (DR-22): a tolerance for thin bones, and a faster hit test for
-real models with over a million triangles (a bounding-volume hierarchy or an ID buffer).
+Phase 1 added the tolerance for thin bones (D-41). A faster hit test (a bounding-volume
+hierarchy or an ID buffer, DR-22) was not needed: measured in the test browser on this
+machine, a ray into the whole body takes 0.1 to 0.2 ms as a rule and 3 ms at most now and
+then, and close to the thorax, with the detailed meshes in use, 2 ms as a rule and 11 ms at
+most. The question returns when more systems are on screen (Phase 8).
 
 ### D-11 Home behaves as in the reference (your decision)
 
@@ -435,23 +438,189 @@ you and the notes on how the reference behaves. They describe behaviour in our o
 and contain nothing of the reference (hard rule 4). The repository has no licence file,
 so the code stays yours alone by default; say so if you want an open-source licence.
 
+## The 3D view and the camera (Phase 1)
+
+How the reference behaves here was measured in a second live check (ADD-20 to ADD-42 in
+`docs/RESEARCH_ADDENDUM.md`). Each entry says what was seen and what is ours.
+
+### D-36 The opening view
+
+As seen (ADD-20, research screenshot `03_01`): the body takes up about four fifths of the
+height of the view and stands a little above its middle, clear of the system bar. The
+camera is 3.83 m from the body and looks at a point 0.75 m above the ground.
+
+Ours: the opening angle of the camera, 30 degrees up and down. The reference's cannot be
+measured from outside.
+
+The reference draws its 3D view under the side bar as well, so the body stands in the
+middle of the whole window and not of what the bar leaves free. The app gets the same
+picture without drawing anything under the bar: its 3D view is drawn as the left part of a
+picture that is as wide as the window (`setBeside` in `src/viewer/cameraController.ts`).
+
+### D-37 Turning the view
+
+As seen: the view turns by 0.45 degrees for every pixel the pointer travels, sideways and
+up or down, at every zoom level and in every window size (ADD-21). A sideways drag turns
+about the upright axis of the body; an up or down drag tilts and stops at the view from
+above and the view from below, and never flips over (ADD-22).
+
+Ours, because it could not be measured (ADD-33): how far the view coasts after a quick
+release (INT-039). The speed of the last 100 ms is kept and dies away with a time constant
+of 160 ms. The hardest flick carries the view half a turn further. A pointer that rested
+for more than 60 ms before the release leaves the view where it is, which is what INT-039
+describes. With reduced motion nothing coasts. The speed is taken from the single
+movements of the pointer, with the times the browser gives them, so a page that draws
+slowly measures it as well as a fast one.
+
+A press ends when its release is heard. If the release goes to another window, the press
+ends as soon as the pointer comes back with no button held: the view does not follow a
+pointer that only hovers.
+
+### D-38 Zooming
+
+As seen: one step of the wheel in multiplies the distance of the camera by 0.70, one step
+out by 1.30, and the place under the pointer stays under the pointer (ADD-23). The zoom
+glides; steps that arrive during the glide do not add up fully (ADD-24, INT-035, INT-036).
+Ours is the way that is done: a glide of 90 ms that is never more than one step ahead of
+the picture. Zooming out stops two steps beyond the opening view (ADD-25); the research
+had read this as "at about the default distance" (INT-031).
+
+Ours is how that limit is measured: the eye may be 1.3 x 1.3 times as far from the middle
+of the body as in the opening view, and no further. From the opening view that is two
+steps wherever the pointer is; over a bone that lies behind the middle of the body the
+second step ends a fraction of a per cent short of a whole one. The farthest view is the
+same whatever was zoomed at on the way there. A step out is not begun when less than 4 %
+of the way is left: such a sliver would only look like a twitch.
+
+After a zoom the view "looks at" the depth of the point it zoomed towards. What the view
+turns about (D-39) and where empty space is held, when the wheel or a drag is used beside
+the model, go by that depth. An earlier version counted wheel steps instead; a review of
+the code showed that the count goes wrong when one zooms at a near bone and then, through
+a gap, at a far one.
+
+Ours: zooming in stops 8 cm from the place looked at, where the view is about 4 cm high.
+The reference does not stop, and after ten to twelve steps the camera passes through the
+bone (ADD-25). I took that for a flaw and not for something to mirror; the limit is
+reached after eleven steps, so the range is the same. Say so if you want it gone.
+
+Two fingers on a touch screen zoom by their spread and slide the view (D-20). That is
+written and tested as logic only; nothing here has a touch screen.
+
+### D-39 What the view turns about
+
+As seen: while the whole body is in view, up to about three wheel steps in, the body turns
+about its own middle wherever the pointer is pressed (ADD-26). Closer than that, a drag
+that starts on a structure turns the view about the point that was pressed (ADD-27). A
+click alone changes nothing about it (ADD-28). After the tree has shown a structure, a
+drag that starts on empty space turned about that structure in some cases and about
+another point in others (ADD-39, INT-141).
+
+Ours: the last case. No rule was found that explains all five observations of ADD-39, so
+the app uses the simplest one that fits most of them: closer than three steps, a drag on
+empty space turns about the place last zoomed at or last shown.
+
+"Closer than three steps" is measured as a distance: the view counts as close when what it
+looks at (D-38) is nearer than the opening distance divided by 3.5. From the opening view
+that is the fourth step, for every bone of the body.
+
+### D-40 Going to a structure
+
+As seen: a row of the tree and a step of the path select the structure and take the view
+to it with a glide (ADD-34, INT-020, INT-026). A click in the 3D view selects without
+moving the camera (ADD-01, ADD-28). A double-click in the 3D view goes to the structure
+too, but keeps the direction of view (ADD-30).
+
+- **How close** (ADD-36). The reference shows long bones at about three quarters of the
+  height of the view and compact structures at a little under two thirds. The formula is
+  ours: the view is 1.2 times as high as the structure measures from corner to corner, and
+  at least 30 cm. It gives 80 % for the femur (reference 74 %) and 63 % for the sternum
+  (reference 60 %). The view never stands further away than the opening view.
+- **From which side** (ADD-37). Level, from the front or from behind. The side belongs to
+  the structure. The sides that were seen are written down
+  (`src/features/viewport/framingSides.ts`). For everything else a rule decides, and the
+  rule is ours (ADD-38): a structure whose middle lies more than 6 mm behind the middle of
+  the body is shown from behind. It agrees with every side that was seen; a test holds it
+  to that. Left and right are treated alike.
+- **Where** (ADD-35, ADD-42). The structure is put at half the height of the view and
+  114 pixels right of its middle: the middle of what the list of the selection panel
+  leaves free. As in the reference, the place is the same when the panel is at the bottom
+  instead, so the sheet covers the lower end of a long bone (research screenshots `12_02`,
+  `14_16`). This is question 3 of the Phase 1 report.
+- **How fast** (ADD-34). The reference glides for 0.6 to 1 second; the app takes 0.65.
+  With reduced motion the view is there at once. The glide begins with the first frame
+  that shows it, so that drawing the new selection does not swallow its beginning. The
+  wheel and the keys do nothing while it runs; a drag that is begun or held meanwhile
+  takes hold when it is over, from the view as it is then. That part is ours.
+
+Ours:
+
+- The selection and the move are **one step for Undo** ("Select Femur (Left)"). Choosing
+  the selected row again goes to it again, as in the reference, and is a step of its own
+  ("Go to Femur (Left)").
+- On a view narrower than about 710 pixels the shift to the right is limited to 16 % of
+  the width, so that the structure stays in the picture. The reference was only seen in
+  wider windows.
+
+### D-41 Selecting in the 3D view
+
+As seen: the selected structure gets a flat tint through which its shading stays visible;
+there is no outline and nothing happens on hovering (ADD-28). The app does the same. The
+brief lists an outline under rendering quality; under hard rule 6 it is left out.
+
+Ours (DR-22): a click that just misses a structure still selects it. The reach is 3
+pixels for a mouse, 4 for a pen and 10 for a finger. A direct hit always wins; otherwise
+the nearest structure within reach. The reference showed no such tolerance (ADD-29), and
+the research names its absence a flaw (F-06, INT-127). This is the one place in Phase 1
+where the app knowingly does more than the reference; it is question 2 of the report.
+
+### D-42 The 3D view by keyboard (our design)
+
+The 3D view can be reached with the Tab key and shows a focus ring. The arrow keys turn it
+by 2 degrees for each press, in the direction a drag would; plus and minus zoom by one
+wheel step towards what the camera looks at, which is the middle of the window (D-36).
+Each use is one step for Undo. To screen readers the
+view is an "application", so that they pass the arrow keys on.
+
+The reference also turns with the arrow keys, by a much smaller amount for each press
+(ADD-31: sixty presses gave 10 to 15 degrees), and its plus key did nothing that could be
+seen. Its rate could not be measured properly, and a press that changes nothing visible is
+of little use, so the step is ours. Structures are chosen by keyboard in the Anatomy Tree
+and in Search, not in the 3D view.
+
+### D-43 No orientation buttons in the main view
+
+The brief and DR-19 ask for view presets (front, back, sides, top, bottom) in the main
+view and call them an improvement on the reference. The reference has them in Isolate
+only (F-47), and the live check found none in the main view. Under hard rule 6 the main
+view gets none; they come with Isolate in Phase 4. This is question 1 of the report.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
 
-| ID   | Design                                                                                | Why                                                        |
-| ---- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| D-20 | **Moving the view sideways**: right or middle mouse button, or two fingers            | The pan mapping could not be recorded (DR-16)              |
-| D-21 | **Keyboard**: Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo (Cmd on a Mac)                 | Expected on the web; the reference was only used by mouse  |
-| D-22 | **A click on the model while a popup is open** closes the popup and selects in one go | Removes the lost click of INT-114                          |
-| D-23 | **A side panel takes the keyboard focus** when its button opens it, and gives it back | Needed for keyboard use (DR-41); not observable in a video |
-| D-24 | **Planned systems** answer a click with a short notice instead of doing nothing       | An honest placeholder until the system exists              |
-| D-25 | **Settings** holds two things for now: motion (system / reduced / full) and quality   | The reference's Settings were never opened (by rule)       |
-| D-26 | **Help & About** page: gestures, privacy, attributions, licences                      | Required by the brief (DR-44)                              |
-| D-27 | **Costal cartilages** are structures of their own, ten per side, beside the ribs      | Their place in the reference's tree was not recorded       |
-| D-31 | **Three levels of detail**, chosen by device and by distance                          | How the reference loads its models cannot be observed      |
-| D-32 | **Creases of the data set are softened**, so that they do not look like cracks        | A property of our source; the reference has other models   |
+| ID   | Design                                                                                                                                            | Why                                                                                                                 |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| D-20 | **Moving the view sideways**: right or middle mouse button, or two fingers; the place pressed follows the pointer                                 | The pan mapping could not be recorded (DR-16)                                                                       |
+| D-21 | **Keyboard**: Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo (Cmd on a Mac)                                                                             | Expected on the web; the reference was only used by mouse                                                           |
+| D-22 | **A click on the model while a popup is open** closes the popup and selects in one go                                                             | Removes the lost click of INT-114                                                                                   |
+| D-23 | **A side panel takes the keyboard focus** when its button opens it, and gives it back                                                             | Needed for keyboard use (DR-41); not observable in a video                                                          |
+| D-24 | **Planned systems** answer a click with a short notice instead of doing nothing                                                                   | An honest placeholder until the system exists                                                                       |
+| D-25 | **Settings** holds two things for now: motion (system / reduced / full) and quality                                                               | The reference's Settings were never opened (by rule)                                                                |
+| D-26 | **Help & About** page: gestures, privacy, attributions, licences                                                                                  | Required by the brief (DR-44)                                                                                       |
+| D-27 | **Costal cartilages** are structures of their own, ten per side, beside the ribs                                                                  | Their place in the reference's tree was not recorded                                                                |
+| D-31 | **Three levels of detail**, chosen by device and by distance                                                                                      | How the reference loads its models cannot be observed                                                               |
+| D-32 | **Creases of the data set are softened**, so that they do not look like cracks                                                                    | A property of our source; the reference has other models                                                            |
+| D-36 | **Opening angle of the camera**: 30 degrees                                                                                                       | The reference's cannot be measured from outside                                                                     |
+| D-37 | **How far the view coasts** after a quick release: at most half a turn, dying away in a fraction of a second                                      | Seen (INT-039) but not measurable (ADD-33)                                                                          |
+| D-38 | **Zooming in stops** 8 cm from the place looked at                                                                                                | The reference lets the camera pass through the bone (ADD-25)                                                        |
+| D-38 | **The far limit is measured from the middle of the body**; a last sliver of a step (under 4 %) is not made                                        | Seen: two steps from the opening view (ADD-25). How the reference measures it cannot be seen                        |
+| D-39 | **Close up, a drag on empty space** turns about the place last zoomed at or last shown                                                            | No rule explains everything the reference did (ADD-39)                                                              |
+| D-40 | **Selecting in the tree and the move of the view are one step for Undo**; the formula for how close; the rule for the side of structures not seen | Undo of the reference was not recorded for this; the numbers were seen, the formula and the rule are fitted to them |
+| D-40 | **On a narrow view the shift to the right is limited** to 16 % of the width                                                                       | The reference was only seen in wider windows                                                                        |
+| D-41 | **A click that just misses a structure selects it**: 3 pixels (mouse), 4 (pen), 10 (finger)                                                       | Asked for by DR-22; the reference has no tolerance (ADD-29)                                                         |
+| D-42 | **Keyboard in the 3D view**: arrow keys turn by 2 degrees, plus and minus zoom                                                                    | Needed for keyboard use (DR-41); the reference's own step is too small to see (ADD-31)                              |
 
 ## Open questions
 
-Collected in `docs/PHASE_0_REPORT.md`, section "Questions for you".
+Collected in the section "Questions for you" of each report: `docs/PHASE_0_REPORT.md`,
+`docs/SKELETON_MODEL_REPORT.md` and `docs/PHASE_1_REPORT.md`.
