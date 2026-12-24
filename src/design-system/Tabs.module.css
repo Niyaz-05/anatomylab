@@ -64,6 +64,15 @@
   }
 }
 
+/* The choice in Settings overrules the system, both ways (tokens.css). */
+:global(:root[data-reduced-motion='on']) .list {
+  scroll-behavior: auto;
+}
+
+:global(:root[data-reduced-motion='off']) .list {
+  scroll-behavior: smooth;
+}
+
 .vertical .list {
   flex-direction: column;
   overflow-x: visible;
@@ -108,6 +117,59 @@
 .vertical .tab[data-state='active'] {
   border-left-color: var(--color-accent);
   background: var(--color-surface-3);
+}
+
+.even .tab {
+  flex: 1;
+}
+
+/*
+ * Tabs with pictures: the picture stands above the label in a row, before it
+ * in a column. In a row the picture is larger and has room under its label,
+ * as in the selection sheet of the reference (ADD-55).
+ */
+.icons .tab {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 4.25rem;
+  padding: var(--space-1) var(--space-2) var(--space-3);
+}
+
+.horizontal .icons .icon,
+.horizontal .icons .icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* The first label begins where the heading above the row begins. */
+.horizontal .icons .list {
+  padding: 0 var(--space-2);
+}
+
+.vertical .icons .tab {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0 var(--space-3);
+}
+
+.icon {
+  display: inline-flex;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.tab[data-state='active'] .icon {
+  color: var(--color-accent);
 }
 
 .scroll {

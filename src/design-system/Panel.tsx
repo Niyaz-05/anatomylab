@@ -1,9 +1,13 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { Sheet } from './Sheet';
 
 export interface PanelProps {
   title: string;
   onClose: () => void;
+  /** The element inside that gets the focus when the panel opens. Default: the panel itself. */
+  initialFocusRef?: RefObject<HTMLElement | null> | undefined;
+  /** Escape closes the panel. Default: true. */
+  closeOnEscape?: boolean;
   /** Extra buttons in the header, before the close button. */
   headerActions?: ReactNode;
   children: ReactNode;
@@ -15,7 +19,7 @@ const ignoreSize = (): void => undefined;
 /**
  * A titled side panel with a close button, e.g. the anatomy tree. It takes
  * the keyboard focus when it opens and returns it when it closes; Escape
- * closes it.
+ * closes it, unless that is switched off.
  */
 export function Panel(props: PanelProps) {
   return (

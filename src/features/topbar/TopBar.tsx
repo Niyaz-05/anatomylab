@@ -1,5 +1,5 @@
 import { House, Redo2, Undo2 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Breadcrumb, IconButton } from '@/design-system';
 import { breadcrumbOf, table } from '@/features/anatomy/anatomy';
 import { actions } from '@/stores/actions';
@@ -7,6 +7,7 @@ import { useCameraStore } from '@/stores/camera';
 import { useHistoryStore } from '@/stores/history';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
 import styles from './TopBar.module.css';
+import { trailEndFor } from './trail';
 
 const selectCrumb = (id: string): void => {
   actions.select(id, table.require(id).name, { frame: 'structure' });
@@ -16,16 +17,19 @@ const selectCrumb = (id: string): void => {
  * Home, Undo, Redo and the path of the selection. As in the research (UI
  * Inventory §1), each button is shown only while it can do something: Home
  * when the view is not the default one, Undo and Redo when there is a step.
+ * The level of the path that is selected is marked.
  */
 export function TopBar() {
   const viewMoved = useCameraStore((state) => !state.isDefault);
   const undoLabel = useHistoryStore((state) => state.past.at(-1)?.label);
   const redoLabel = useHistoryStore((state) => state.future[0]?.label);
   const selectedId = useSelectionStore(selectPrimaryId);
-  const crumbs = useMemo(
-    () => (selectedId === undefined ? [] : breadcrumbOf(selectedId)),
-    [selectedId],
-  );
+  // The path can reach beyond the selection: see `trailEndFor`. It is worked
+  // out from the selection while drawing, so it is never one step behind.
+  const [trailEnd, setTrailEnd] = useState<string | undefined>(undefined);
+  const end = trailEndFor(selectedId, trailEnd);
+  if (end !== trailEnd) setTrailEnd(end);
+  const crumbs = useMemo(() => (end === undefined ? [] : breadcrumbOf(end)), [end]);
 
   return (
     <header className={styles.bar}>
@@ -68,6 +72,7 @@ export function TopBar() {
         <Breadcrumb
           label="Location of the selection"
           items={crumbs}
+          currentId={selectedId}
           onSelect={selectCrumb}
           className={styles.crumbs}
         />

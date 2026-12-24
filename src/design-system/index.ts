@@ -1,6 +1,8 @@
 export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from './Breadcrumb';
 export { Button, type ButtonProps } from './Button';
 export { IconButton, type IconButtonProps } from './IconButton';
+export { Marked, type MarkedProps } from './Marked';
+export { Menu, type MenuItem, type MenuProps } from './Menu';
 export { Modal, type ModalProps } from './Modal';
 export { Panel, type PanelProps } from './Panel';
 export { Popover, type PopoverProps } from './Popover';
@@ -25,4 +27,5 @@ export { ToastProvider } from './Toast';
 export { clearToasts, showToast, type ToastMessage } from './toastStore';
 export { useMediaQuery } from './useMediaQuery';
 export { viewportTokens, type ViewportTokens, WIDE_LAYOUT_MIN_WIDTH } from './tokens';
-export { Tree, type TreeProps, type TreeRow } from './Tree';
+export { splitByRanges, type TextPiece, type TextRange } from './textRanges';
+export { Tree, type TreeHandle, type TreeProps, type TreeRow } from './Tree';

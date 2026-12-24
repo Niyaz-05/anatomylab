@@ -1,5 +1,6 @@
 import {
   boxOf,
+  clickRow,
   DEFAULT_POSE,
   directionOf,
   distanceOf,
@@ -11,9 +12,9 @@ import {
   FRAME_SHIFT,
   meshAt,
   meshIdsOf,
-  openTree,
   modelCentre,
   openModel,
+  openTree,
   picture,
   pointOn,
   reachOf,
@@ -423,7 +424,7 @@ test.describe('camera', () => {
     const rows = tree.getByRole('treeitem', { name: 'Femur (Left)', exact: true });
     await rows.locator('[data-tree-toggle]').click();
     await expect(rows).toHaveCount(2);
-    await rows.nth(1).click();
+    await clickRow(rows.nth(1));
     await expect(page.getByRole('region', { name: 'Femur (Left)' })).toBeVisible();
     const framedPose = await settledPose(page);
     const framed = directionOf(framedPose);
@@ -466,7 +467,7 @@ test.describe('camera', () => {
     expect(Math.hypot(stayed.x - middle.x, stayed.y - middle.y)).toBeLessThan(1);
 
     // Choosing the row again goes there again (ADD-34).
-    await rows.nth(1).click();
+    await clickRow(rows.nth(1));
     expectPoseClose(await settledPose(page), framedPose);
     await expect(undo).toHaveAttribute('title', 'Undo: Go to Femur (Left) (Ctrl+Z)');
   });
@@ -481,7 +482,7 @@ test.describe('camera', () => {
     await settledPose(page);
 
     const tree = await openTree(page, ['Skeletal System', 'Axial Skeleton', 'Bones of Thorax']);
-    await tree.getByRole('treeitem', { name: 'Sternum', exact: true }).click();
+    await clickRow(tree.getByRole('treeitem', { name: 'Sternum', exact: true }));
     await expect(page.getByRole('region', { name: 'Sternum' })).toBeVisible();
     const framed = directionOf(await settledPose(page));
     const sternum = await boxOf(page, meshIdsOf('bone.sternum'));

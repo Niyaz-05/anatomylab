@@ -118,8 +118,9 @@ test.describe('model view', () => {
       'Lower Limb',
       'Free Part of Lower Limb',
       'Thigh & Leg',
-      'Femur',
-      'Femur',
+      // The group of the bone and the bone, both by their full name (research screenshot 12_02).
+      'Femur (Left)',
+      'Femur (Left)',
     ]);
     await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
     // A click selects; it does not move the view (checked in the reference app).

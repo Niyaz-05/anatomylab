@@ -13,7 +13,10 @@ const QUICK_FACT_LABELS = {
 const asText = (value: string | readonly string[]): string =>
   typeof value === 'string' ? value : value.join(', ');
 
-/** Names, Quick Facts and prose of a structure. Shows what exists and says what does not. */
+/**
+ * Quick Facts and prose of a structure. Shows what exists and says what does
+ * not. Its other names are behind the button beside its name (`NamesButton`).
+ */
 export function DescriptionTab({ node }: { node: AnatomyNode }) {
   const state = useNodeContent(node);
   if (state.status === 'loading') {
@@ -43,11 +46,6 @@ export function DescriptionTab({ node }: { node: AnatomyNode }) {
       {state.content?.sample ? (
         <p className={styles.sample}>
           Sample text written for development. It will be replaced by reviewed content.
-        </p>
-      ) : null}
-      {node.synonyms.length > 0 ? (
-        <p className={styles.synonyms}>
-          <span className={styles.term}>Also called</span> {node.synonyms.join(', ')}
         </p>
       ) : null}
       {description ? (

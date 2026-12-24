@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Search, X } from 'lucide-react';
-import { type KeyboardEvent, useId, useRef } from 'react';
+import { type KeyboardEvent, type RefObject, useId, useRef } from 'react';
 import styles from './SearchField.module.css';
 
 export interface SearchFieldProps {
@@ -10,6 +10,8 @@ export interface SearchFieldProps {
   onChange: (value: string) => void;
   placeholder?: string;
   autoFocus?: boolean;
+  /** Gives the caller the input element, e.g. to put the cursor into it. */
+  inputRef?: RefObject<HTMLInputElement | null> | undefined;
   className?: string;
 }
 
@@ -24,12 +26,18 @@ export function SearchField({
   onChange,
   placeholder,
   autoFocus,
+  inputRef,
   className,
 }: SearchFieldProps) {
   const id = useId();
-  const input = useRef<HTMLInputElement>(null);
+  const ownRef = useRef<HTMLInputElement>(null);
+  const input = inputRef ?? ownRef;
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    // While a text is being composed, Escape belongs to the input method. Some
+    // browsers end the composition before they report the key, which then
+    // carries the code 229.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape' && value !== '') {
       event.preventDefault();
       event.stopPropagation();

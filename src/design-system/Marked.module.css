@@ -1,0 +1,4 @@
+.mark {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}

@@ -44,16 +44,17 @@ describe('anatomy data of the app', () => {
     expect(tabsOf(table.require('group.appendicular-skeleton'))).toContain('isolate');
   });
 
-  it('writes the path without sides, repeating a bone that sits in a group of its name', () => {
+  it('names regions shortly in the path and repeats a bone that sits in a group of its name', () => {
     expect(breadcrumbOf('bone.femur.left').map((crumb) => crumb.label)).toEqual([
       'Skeletal System',
       'Appendicular',
       'Lower Limb',
       'Free Part of Lower Limb',
       'Thigh & Leg',
-      'Femur',
-      'Femur',
+      'Femur (Left)',
+      'Femur (Left)',
     ]);
+    expect(breadcrumbOf('group.carpal-bones.right').at(-1)?.label).toBe('Carpals');
     expect(breadcrumbOf('bone.sternum').map((crumb) => crumb.id)).toEqual([
       'system.skeletal',
       'group.axial-skeleton',

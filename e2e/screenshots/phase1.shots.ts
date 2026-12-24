@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import {
+  clickRow,
   clickStructure,
   drag,
   emptySpot,
@@ -31,9 +32,13 @@ const save = async (page: Page, name: string): Promise<void> => {
 /** Chooses a row of the tree by its name and closes the tree. */
 const choose = async (page: Page, name: string, which = 0): Promise<void> => {
   const tree = page.getByRole('tree', { name: 'Structures' });
-  await tree.getByRole('treeitem', { name, exact: true }).nth(which).click();
+  await clickRow(tree.getByRole('treeitem', { name, exact: true }).nth(which));
   await settledPose(page);
-  await page.keyboard.press('Escape');
+  // Not Escape: that would close the selection as well (INT-124).
+  await page
+    .getByRole('region', { name: 'Anatomy Tree' })
+    .getByRole('button', { name: 'Close' })
+    .click();
 };
 
 const LEFT_LEG = [

@@ -12,4 +12,7 @@ export default defineConfig({
   testMatch: '**/*.shots.ts',
   outputDir: 'test-results/screenshots',
   reporter: [['list']],
+  // The scripts allow themselves ten minutes; a single step that cannot be
+  // done (a button that is not there) must not use all of them.
+  use: { ...base.use, actionTimeout: 60_000 },
 });

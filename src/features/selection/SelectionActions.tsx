@@ -16,8 +16,9 @@ export interface SelectionActionsProps {
 
 /**
  * HIDE and FADE for the selection (UI Inventory §1, "floating selection
- * toolbar"). A second press undoes the first. "Hide others" and "Fade others"
- * belong to Phase 3.
+ * toolbar"). A second press undoes the first. A whole body system cannot be
+ * hidden here, only faded (INT-123). "Hide others" and "Fade others" belong
+ * to Phase 3.
  */
 export function SelectionActions({ node, floating = false }: SelectionActionsProps) {
   const overrides = useVisibilityStore((store) => store.overrides);
@@ -36,7 +37,7 @@ export function SelectionActions({ node, floating = false }: SelectionActionsPro
         size="sm"
         variant="ghost"
         pressed={allHidden}
-        disabled={none}
+        disabled={none || node.kind === 'system'}
         onClick={() => {
           actions.setVisibility(ids, allHidden ? 'visible' : 'hidden', node.name);
         }}

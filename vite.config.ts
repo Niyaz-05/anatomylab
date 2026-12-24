@@ -117,6 +117,7 @@ export default defineConfig({
           environment: 'node',
           include: [
             'src/app/**/*.test.ts',
+            'src/design-system/**/*.test.ts',
             'src/domain/**/*.test.ts',
             'src/stores/**/*.test.ts',
             'src/viewer/**/*.test.ts',

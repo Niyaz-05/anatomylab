@@ -6,7 +6,7 @@ import {
 } from '@/domain/content/tabs';
 import { loadAnatomy } from '@/domain/hierarchy/load';
 import { type AnatomyNode, TREE_KINDS } from '@/domain/hierarchy/schema';
-import { contentKeyOf, stripSideLabel } from '@/domain/ids';
+import { contentKeyOf } from '@/domain/ids';
 
 /**
  * The anatomy data of the app: the hierarchy and the content index, read from
@@ -73,14 +73,15 @@ export interface Crumb {
 }
 
 /**
- * Path from the system down to the node. Labels are short and carry no side,
- * as recorded in the research (INT-019); a bone inside a group of the same
- * name appears twice, as it does there.
+ * Path from the system down to the node. A region is named shortly and
+ * without its side ("Lower Limb", INT-019); a bone, and the group that holds
+ * it and its surfaces, are named in full, so that a bone inside a group of the
+ * same name appears twice (research screenshot 12_02: "Femur (Left)", twice).
  */
 export function breadcrumbOf(nodeId: string): Crumb[] {
   return table.path(nodeId).map((node) => ({
     id: node.id,
-    label: stripSideLabel(node.shortName ?? node.name),
+    label: node.shortName ?? node.name,
   }));
 }
 

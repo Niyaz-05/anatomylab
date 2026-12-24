@@ -42,7 +42,11 @@ test.describe('phase 0 pictures, narrow window (1102 x 866)', () => {
     await page.getByRole('button', { name: 'Anatomy Tree' }).click();
     await expect(page.getByRole('tree')).toBeVisible();
     await save(page, '05-tree-with-selection');
-    await page.keyboard.press('Escape');
+    // Not Escape: that would close the selection as well (INT-124).
+    await page
+      .getByRole('region', { name: 'Anatomy Tree' })
+      .getByRole('button', { name: 'Close' })
+      .click();
 
     // Hidden and faded structures, and the badge on the system (INT-107, INT-113).
     await page.getByRole('button', { name: 'Hide', exact: true }).click();

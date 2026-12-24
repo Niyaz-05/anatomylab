@@ -54,7 +54,7 @@ export function ToolsPanel() {
   const close = useUiStore((state) => state.closePanel);
   const headingId = useId();
   return (
-    <Panel title="Tools" onClose={close}>
+    <Panel title="Tools" onClose={close} closeOnEscape={false}>
       <div className={styles.body}>
         <PlannedNote phase={5}>
           The tools are not built yet. This is the list that is planned.

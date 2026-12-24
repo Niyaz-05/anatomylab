@@ -15,6 +15,8 @@ import styles from './Tabs.module.css';
 export interface TabItem {
   id: string;
   label: string;
+  /** A small picture for the tab: above the label in a row of tabs, before it in a column. */
+  icon?: ReactNode;
 }
 
 type Orientation = 'horizontal' | 'vertical';
@@ -77,6 +79,8 @@ export interface TabListProps {
   tabs: readonly TabItem[];
   /** Takes the free height of the column it is in and scrolls inside it. */
   fill?: boolean;
+  /** The tabs share the width of the row equally, e.g. two views of one list. */
+  even?: boolean;
   className?: string | undefined;
 }
 
@@ -86,7 +90,7 @@ export interface TabListProps {
  * the user can always see that tabs exist beyond the edge (the reference cut
  * them off). Arrow keys move between tabs and bring the focused tab into view.
  */
-export function TabList({ label, tabs, fill = false, className }: TabListProps) {
+export function TabList({ label, tabs, fill = false, even = false, className }: TabListProps) {
   const { orientation, value } = useContext(TabsContext);
   const listRef = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState({ start: false, end: false });
@@ -123,9 +127,18 @@ export function TabList({ label, tabs, fill = false, className }: TabListProps) 
   };
 
   const horizontal = orientation === 'horizontal';
+  const withIcons = tabs.some((tab) => tab.icon !== undefined);
 
   return (
-    <div className={clsx(styles.bar, fill && styles.fill, className)}>
+    <div
+      className={clsx(
+        styles.bar,
+        fill && styles.fill,
+        even && styles.even,
+        withIcons && styles.icons,
+        className,
+      )}
+    >
       {horizontal && overflow.start ? (
         <button
           type="button"
@@ -142,6 +155,11 @@ export function TabList({ label, tabs, fill = false, className }: TabListProps) 
       <RadixTabs.List ref={listRef} aria-label={label} className={styles.list}>
         {tabs.map((tab) => (
           <RadixTabs.Trigger key={tab.id} value={tab.id} className={styles.tab}>
+            {withIcons ? (
+              <span className={styles.icon} aria-hidden="true">
+                {tab.icon}
+              </span>
+            ) : null}
             {tab.label}
           </RadixTabs.Trigger>
         ))}
@@ -186,13 +204,23 @@ export function Tabs({ label, tabs, children, ...root }: TabsProps) {
 
 export interface TabPanelProps {
   id: string;
+  /**
+   * The panel is a stop for the Tab key, so that a panel of plain text can be
+   * reached and scrolled. Default: true. Switch it off for a panel whose
+   * content is itself such a stop.
+   */
+  focusable?: boolean;
   children: ReactNode;
   className?: string | undefined;
 }
 
-export function TabPanel({ id, children, className }: TabPanelProps) {
+export function TabPanel({ id, focusable = true, children, className }: TabPanelProps) {
   return (
-    <RadixTabs.Content value={id} className={clsx(styles.panel, className)}>
+    <RadixTabs.Content
+      value={id}
+      tabIndex={focusable ? 0 : -1}
+      className={clsx(styles.panel, className)}
+    >
       {children}
     </RadixTabs.Content>
   );

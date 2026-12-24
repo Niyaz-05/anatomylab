@@ -71,6 +71,22 @@ if (typeof window !== 'undefined') {
   if (typeof Element.prototype.scrollIntoView !== 'function') {
     Element.prototype.scrollIntoView = () => undefined;
   }
+  // jsdom keeps scroll positions but has no call that sets both at once.
+  if (typeof Element.prototype.scrollTo !== 'function') {
+    Element.prototype.scrollTo = function scrollTo(
+      this: Element,
+      options?: ScrollToOptions | number,
+      y?: number,
+    ): void {
+      if (typeof options === 'number') {
+        this.scrollLeft = options;
+        this.scrollTop = y ?? 0;
+        return;
+      }
+      if (options?.top !== undefined) this.scrollTop = options.top;
+      if (options?.left !== undefined) this.scrollLeft = options.left;
+    };
+  }
   // Radix primitives call these pointer-capture APIs, which jsdom lacks.
   if (typeof Element.prototype.hasPointerCapture !== 'function') {
     Element.prototype.hasPointerCapture = () => false;

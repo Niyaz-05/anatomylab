@@ -85,6 +85,24 @@
   overflow-wrap: anywhere;
 }
 
+/* The name of the selection leads the bottom sheet (User Interface Inventory, section 1). */
+.bottom .title {
+  font-size: var(--text-xl);
+}
+
+/*
+ * Room above the name and between the two names, and what follows close
+ * under them: the proportions of the reference's sheet (ADD-55).
+ */
+.bottom .header {
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-1);
+}
+
+.bottom .subtitle {
+  margin-top: var(--space-2);
+}
+
 .subtitle {
   margin-top: 2px;
   color: var(--color-text-muted);

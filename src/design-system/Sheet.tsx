@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Maximize2, Minimize2, X } from 'lucide-react';
-import { type KeyboardEvent, type ReactNode, useEffect, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { IconButton } from './IconButton';
 import styles from './Sheet.module.css';
 
@@ -20,6 +20,16 @@ export interface SheetProps {
    * accompanies what the user is doing elsewhere. Default: false.
    */
   takesFocus?: boolean;
+  /**
+   * With `takesFocus`: the element inside that gets the focus instead of the
+   * container, e.g. a search field the user is expected to type into at once.
+   */
+  initialFocusRef?: RefObject<HTMLElement | null> | undefined;
+  /**
+   * Escape closes the sheet. Default: true. Switch it off where a screen has
+   * its own rule for Escape and closes the sheet itself.
+   */
+  closeOnEscape?: boolean;
   /** Extra buttons in the header, before the size and close buttons. */
   headerActions?: ReactNode;
   /**
@@ -34,7 +44,7 @@ export interface SheetProps {
 
 /**
  * Non-modal container for the details of the current selection. The 3D view
- * stays usable while it is open. Escape closes it.
+ * stays usable while it is open. Escape closes it, unless that is switched off.
  */
 export function Sheet({
   title,
@@ -45,13 +55,15 @@ export function Sheet({
   onClose,
   resizable = true,
   takesFocus = false,
+  initialFocusRef,
+  closeOnEscape = true,
   headerActions,
   aside,
   children,
   className,
 }: SheetProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    if (event.key === 'Escape' && !event.defaultPrevented) {
+    if (closeOnEscape && event.key === 'Escape' && !event.defaultPrevented) {
       event.stopPropagation();
       onClose();
     }
@@ -64,7 +76,7 @@ export function Sheet({
     const element = container.current;
     if (!takesFocus || !element) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    element.focus({ preventScroll: true });
+    (initialFocusRef?.current ?? element).focus({ preventScroll: true });
     return () => {
       // Give the focus back only if it was still here (it is on the body once
       // the focused control has been removed). The user may have moved on.
@@ -72,7 +84,7 @@ export function Sheet({
       const lost = active === null || active === document.body || element.contains(active);
       if (lost && opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [takesFocus]);
+  }, [takesFocus, initialFocusRef]);
 
   return (
     // A region landmark that handles Escape for everything inside it.

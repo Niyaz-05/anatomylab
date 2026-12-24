@@ -8,11 +8,11 @@ export function SearchPanel() {
   const close = useUiStore((state) => state.closePanel);
   const togglePanel = useUiStore((state) => state.togglePanel);
   return (
-    <Panel title="Search" onClose={close}>
+    <Panel title="Search" onClose={close} closeOnEscape={false}>
       <div className={styles.body}>
-        <PlannedNote phase={2}>
-          Search is not built yet. Searching the model comes in Phase 2 and searching all content in
-          Phase 6.
+        <PlannedNote phase={6}>
+          Searching all content is not built yet. The structures of this model can be searched in
+          the Anatomy Tree.
         </PlannedNote>
         <div className={styles.action}>
           <Button
@@ -21,7 +21,7 @@ export function SearchPanel() {
               togglePanel('tree');
             }}
           >
-            Browse the Anatomy Tree
+            Search in the Anatomy Tree
           </Button>
         </div>
       </div>

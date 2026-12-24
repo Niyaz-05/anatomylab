@@ -1,6 +1,6 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   Breadcrumb,
@@ -390,6 +390,26 @@ const TREE_ROWS: TreeRow[] = [
   },
 ];
 
+/** A tree of rows on one level, for the keys that go by the names of the rows. */
+function renderFlatTree(labels: readonly string[]) {
+  const onSelect = vi.fn();
+  render(
+    <Tree
+      label="Anatomy"
+      rows={labels.map((label, index) => ({
+        id: `row-${index}`,
+        label,
+        depth: 0,
+        hasChildren: false,
+        expanded: false,
+      }))}
+      onSelect={onSelect}
+      onToggle={vi.fn()}
+    />,
+  );
+  return { onSelect };
+}
+
 function renderTree(selectedId?: string) {
   const onSelect = vi.fn();
   const onToggle = vi.fn();
@@ -479,6 +499,28 @@ describe('Tree', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('keeps the keyboard in the tree after a click on a control of a row', async () => {
+    const { item, onSelect } = renderTree();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide Axial Skeleton' }));
+    // The controls are outside the tab order: the focus goes to the row they belong to.
+    expect(item('Axial Skeleton')).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(item('Appendicular Skeleton')).toHaveFocus();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('leaves alone the keys that belong to the browser', () => {
+    const { item, onToggle } = renderTree();
+    const row = item('Appendicular Skeleton');
+    row.focus();
+    // Alt+Left is "Back". `fireEvent` answers true when the default action was left alone.
+    expect(fireEvent.keyDown(row, { key: 'ArrowLeft', altKey: true })).toBe(true);
+    expect(fireEvent.keyDown(row, { key: 'End', ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(row, { key: 'ArrowDown', metaKey: true })).toBe(true);
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(row).toHaveFocus();
+  });
+
   it('jumps to the next row that starts with the typed letters', async () => {
     const { item } = renderTree();
     item('Skeletal System').focus();
@@ -486,6 +528,43 @@ describe('Tree', () => {
     expect(item('Femur')).toHaveFocus();
     await userEvent.keyboard('m');
     expect(item('Femur')).toHaveFocus(); // "fm" matches nothing: the focus stays
+  });
+
+  it('stays on a row while the typed text still fits it', async () => {
+    // A bone inside a group of its own name: two rows begin alike.
+    renderFlatTree(['Sternum', 'Femur (Left)', 'Femur (Left)', 'Fibula (Left)']);
+    const rows = screen.getAllByRole('treeitem');
+    rows[0]!.focus();
+    await userEvent.keyboard('fe');
+    expect(rows[1]).toHaveFocus();
+    await userEvent.keyboard('mur');
+    expect(rows[1]).toHaveFocus();
+    // A text that no longer fits the row moves on to one it fits.
+    rows[1]!.focus();
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    await userEvent.keyboard('fi');
+    expect(rows[3]).toHaveFocus();
+  });
+
+  it('steps through the rows that begin with a letter when it is typed again', async () => {
+    renderFlatTree(['Sacrum', 'Femur (Left)', 'Scapula (Left)', 'Sternum']);
+    const rows = screen.getAllByRole('treeitem');
+    rows[1]!.focus();
+    await userEvent.keyboard('s');
+    expect(rows[2]).toHaveFocus();
+    await userEvent.keyboard('s');
+    expect(rows[3]).toHaveFocus();
+    await userEvent.keyboard('s');
+    expect(rows[0]).toHaveFocus();
+  });
+
+  it('takes a space as part of a text that is being typed', async () => {
+    const { onSelect } = renderFlatTree(['Bones of Cranium', 'Bones of Foot', 'Sternum']);
+    const rows = screen.getAllByRole('treeitem');
+    rows[2]!.focus();
+    await userEvent.keyboard('bones of f');
+    expect(rows[1]).toHaveFocus();
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });
 
@@ -524,6 +603,15 @@ describe('SearchField', () => {
     expect(onKeyDown).not.toHaveBeenCalled();
     await userEvent.keyboard('{Escape}');
     expect(onKeyDown).toHaveBeenCalledOnce();
+  });
+
+  it('leaves Escape to the input method while a text is being composed', () => {
+    render(<SearchHarness initial="fem" />);
+    const input = screen.getByRole('searchbox');
+    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    // Some browsers end the composition before they report the key; it then has the code 229.
+    fireEvent.keyDown(input, { key: 'Escape', keyCode: 229 });
+    expect(input).toHaveValue('fem');
   });
 });
 
@@ -667,7 +755,121 @@ describe('Stepper', () => {
   });
 });
 
+describe('Sheet and Panel on a screen with its own rule for Escape', () => {
+  it('leaves Escape alone when told to, so that the screen can act on it', async () => {
+    const onClose = vi.fn();
+    const onKeyDown = vi.fn();
+    render(
+      // Stands for the screen around the sheet.
+      // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+      <div onKeyDown={onKeyDown}>
+        <Sheet
+          title="Femur (Left)"
+          placement="bottom"
+          size="compact"
+          closeOnEscape={false}
+          onSizeChange={vi.fn()}
+          onClose={onClose}
+        >
+          <button type="button">Inside</button>
+        </Sheet>
+      </div>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Inside' }));
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onKeyDown).toHaveBeenCalledOnce();
+  });
+
+  it('puts the focus into the element it is given instead of onto itself', async () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      const [text, setText] = useState('femur');
+      const field = useRef<HTMLInputElement>(null);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            Open
+          </button>
+          {open ? (
+            <Panel
+              title="Anatomy Tree"
+              initialFocusRef={field}
+              onClose={() => {
+                setOpen(false);
+              }}
+            >
+              <SearchField label="Search" value={text} onChange={setText} inputRef={field} />
+            </Panel>
+          ) : null}
+        </>
+      );
+    }
+    render(<Harness />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(opener);
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveFocus();
+    // The opener is still remembered: closing gives the focus back to it.
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(opener).toHaveFocus();
+  });
+});
+
+describe('Tabs with pictures', () => {
+  it('names a tab by its label alone and can share the width equally', () => {
+    render(
+      <TabsRoot value="a" onValueChange={vi.fn()}>
+        <TabList
+          label="Views"
+          even
+          tabs={[
+            { id: 'a', label: 'Structures', icon: <svg data-testid="icon-a" /> },
+            { id: 'b', label: 'Mapped' },
+          ]}
+        />
+        <TabPanel id="a" focusable={false}>
+          Content
+        </TabPanel>
+      </TabsRoot>,
+    );
+    const tab = screen.getByRole('tab', { name: 'Structures' });
+    expect(within(tab).getByTestId('icon-a').parentElement).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('tablist', { name: 'Views' }).parentElement).toHaveClass(
+      'even',
+      'icons',
+    );
+    // A panel whose content is a stop for the Tab key need not be one itself.
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('tabindex', '-1');
+  });
+});
+
 describe('Breadcrumb', () => {
+  it('can mark a level that is not the last one', () => {
+    render(
+      <Breadcrumb
+        label="Location in the body"
+        currentId="group.thigh"
+        items={[
+          { id: 'system.skeletal', label: 'Skeletal System' },
+          { id: 'group.thigh', label: 'Thigh' },
+          { id: 'bone.femur.left', label: 'Femur (Left)' },
+        ]}
+        onSelect={vi.fn()}
+      />,
+    );
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.map((button) => button.getAttribute('aria-current'))).toEqual([
+      null,
+      'location',
+      null,
+    ]);
+  });
+
   it('lists the path as buttons and marks the current item', async () => {
     const onSelect = vi.fn();
     render(

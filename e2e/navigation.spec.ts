@@ -1,4 +1,5 @@
 import {
+  clickRow,
   clickStructure,
   expect,
   findOnScreen,
@@ -16,12 +17,15 @@ test.describe('anatomy tree', () => {
     await button.focus();
     await page.keyboard.press('Enter');
     const panel = page.getByRole('region', { name: 'Anatomy Tree' });
-    // Opening the panel takes the focus into it.
-    await expect(panel).toBeFocused();
+    // Opening the panel puts the cursor into its search field, as in the
+    // reference: typing started there at once (INT-122).
+    const field = panel.getByRole('searchbox', { name: 'Search this model' });
+    await expect(field).toBeFocused();
     const tree = panel.getByRole('tree', { name: 'Structures' });
     await expect(tree.getByRole('treeitem')).toHaveCount(11);
 
-    await page.keyboard.press('Tab');
+    // The close button comes before the field.
+    await page.keyboard.press('Shift+Tab');
     const close = panel.getByRole('button', { name: 'Close' });
     await expect(close).toBeFocused();
     // The focused control is clearly marked.
@@ -32,7 +36,12 @@ test.describe('anatomy tree', () => {
       }),
     ).toBe(true);
 
-    // The tree is one stop in the tab order; the arrow keys move inside it.
+    // After the field come the two tabs, which are one stop, and the tree,
+    // which is one stop as well; the arrow keys move inside it.
+    await page.keyboard.press('Tab');
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(panel.getByRole('tab', { name: 'Structures' })).toBeFocused();
     await page.keyboard.press('Tab');
     const skeletal = tree.getByRole('treeitem', { name: 'Skeletal System' });
     await expect(skeletal).toBeFocused();
@@ -72,10 +81,12 @@ test.describe('anatomy tree', () => {
     await page.keyboard.press('Home');
     await expect(skeletal).toBeFocused();
 
-    // Escape closes the panel and returns the focus to its button.
+    // Escape closes the panel and returns the focus to its button. As in the
+    // reference it closes the selection in the same step (INT-124).
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
     await expect(button).toBeFocused();
+    await expect(page.getByRole('region', { name: 'Sternum' })).toHaveCount(0);
 
     // The tree remembers what was open (INT-006).
     await page.keyboard.press('Enter');
@@ -114,14 +125,21 @@ test.describe('anatomy tree', () => {
     await expect(tree.getByRole('treeitem', { name: 'Head of Femur (Left)' })).toBeVisible();
 
     // A surface is a structure of its own.
-    await tree.getByRole('treeitem', { name: 'Head of Femur (Left)' }).click();
+    await clickRow(tree.getByRole('treeitem', { name: 'Head of Femur (Left)' }));
     await expect(page.getByRole('region', { name: 'Head of Femur (Left)' })).toBeVisible();
     // The group selects the bone and its surfaces together.
-    await femurRows.first().click();
-    await expect(page.getByRole('region', { name: 'Femur (Left)' })).toBeVisible();
-    await expect(
-      page.getByRole('navigation', { name: 'Location of the selection' }).getByRole('button'),
-    ).toHaveCount(6);
+    await clickRow(femurRows.first());
+    await expect(page.getByRole('region', { name: 'Femur (Left)', exact: true })).toBeVisible();
+    // The group is a level of the path that led to the surface, so the path
+    // stays as long as it was and the group is the marked level (research
+    // screenshot 12_35).
+    const crumbs = page
+      .getByRole('navigation', { name: 'Location of the selection' })
+      .getByRole('button');
+    await expect(crumbs).toHaveCount(7);
+    await expect(crumbs.nth(5)).toHaveAttribute('aria-current', 'location');
+    await expect(crumbs.nth(6)).toHaveText('Head of Femur (Left)');
+    await expect(crumbs.nth(6)).not.toHaveAttribute('aria-current');
   });
 
   test('is never covered by the selection sheet', async ({ page }) => {
@@ -151,7 +169,7 @@ test.describe('anatomy tree', () => {
     const lastBox = (await last.boundingBox())!;
     const sheetTop = (await page.getByRole('region', { name: 'Femur (Left)' }).boundingBox())!.y;
     expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(sheetTop + 1);
-    await last.click();
+    await clickRow(last);
     await expect(page.getByRole('region', { name: 'Integumentary System' })).toBeVisible();
   });
 });
@@ -211,6 +229,67 @@ test.describe('pages', () => {
   });
 });
 
+test.describe('Escape', () => {
+  test('stays with a dialog, which closes on it', async ({ page }) => {
+    // The model has a rule of its own for Escape (INT-124). A dialog over it
+    // must close without that rule hearing of the key. No screen of the model
+    // has a dialog yet, so this is shown on the one of the gallery.
+    await page.goto('/design-system');
+    await page.getByRole('button', { name: 'Open modal' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Example dialog' });
+    await expect(dialog).toBeVisible();
+    const escapesHeard = (): Promise<number> =>
+      page.evaluate(() => (window as unknown as { escapesHeard?: number }).escapesHeard ?? -1);
+    await page.evaluate(() => {
+      const counter = window as unknown as { escapesHeard?: number };
+      counter.escapesHeard = 0;
+      // Where the rule of the model listens.
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') counter.escapesHeard = (counter.escapesHeard ?? 0) + 1;
+      });
+    });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    expect(await escapesHeard()).toBe(0);
+    // With no dialog open the key arrives.
+    await page.keyboard.press('Escape');
+    expect(await escapesHeard()).toBe(1);
+  });
+
+  test('leaves the model alone while another page is open', async ({ page }) => {
+    await openModel(page);
+    await clickStructure(page, 'bone.femur.left');
+    await page.getByRole('button', { name: 'Anatomy Tree' }).click();
+    await expect(page.getByRole('region', { name: 'Anatomy Tree' })).toBeVisible();
+    await page.getByRole('link', { name: 'Hub' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Hub' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.getByRole('link', { name: 'Back to the model' }).click();
+    // Nothing was closed behind the page.
+    await expect(page.getByRole('region', { name: 'Anatomy Tree' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Femur (Left)' })).toBeVisible();
+  });
+
+  test('closes an open list of choices before the panel it is in', async ({ page }) => {
+    await openModel(page);
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('button', { name: 'Settings' })
+      .click();
+    const settings = page.getByRole('region', { name: 'Settings', exact: true });
+    const motion = settings.getByRole('combobox', { name: 'Motion' });
+    await motion.click();
+    const listOpen = (): Promise<boolean> => motion.evaluate((element) => element.matches(':open'));
+    await expect.poll(listOpen).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect.poll(listOpen).toBe(false);
+    await expect(settings).toBeVisible();
+    // With the list closed, the key closes the panel.
+    await page.keyboard.press('Escape');
+    await expect(settings).toHaveCount(0);
+  });
+});
+
 test.describe('side panels', () => {
   test('open one at a time beside the sidebar', async ({ page }) => {
     await openModel(page);
@@ -232,7 +311,7 @@ test.describe('side panels', () => {
     await expect(tools).toHaveCount(0);
     await page
       .getByRole('region', { name: 'Search' })
-      .getByRole('button', { name: 'Browse the Anatomy Tree' })
+      .getByRole('button', { name: 'Search in the Anatomy Tree' })
       .click();
     await expect(page.getByRole('region', { name: 'Anatomy Tree' })).toBeVisible();
 

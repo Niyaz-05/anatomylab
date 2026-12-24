@@ -99,13 +99,29 @@ describe('generated skeletal hierarchy', () => {
     ]);
     // INT-074
     expect(labels('bone.sternum')).toEqual(['Skeletal System', 'Axial', 'Thorax', 'Sternum']);
-    // INT-149
-    expect(labels('group.patella.left').slice(2)).toEqual([
+    // Research screenshot 12_02: a region carries no side, a bone and the group
+    // around it carry theirs.
+    expect(labels('bone.femur.left').slice(1)).toEqual([
+      'Appendicular',
       'Lower Limb',
       'Free Part of Lower Limb',
       'Thigh & Leg',
-      'Patella',
+      'Femur (Left)',
+      'Femur (Left)',
     ]);
+    // Research screenshot 09_02
+    expect(labels('group.carpal-bones.left').slice(2)).toEqual([
+      'Upper Limb',
+      'Free Part of Upper Limb',
+      'Hand',
+      'Carpals',
+    ]);
+    // Research screenshot 11_04
+    expect(labels('group.hip-bone.right').slice(2)).toEqual(['Lower Limb', 'Hip']);
+    // Interface Discovery Findings: a bone inside a group of its own name appears twice.
+    expect(labels('bone.occipital-bone').slice(-2)).toEqual(['Occipital Bone', 'Occipital Bone']);
+    // Not observed: a region without a label of its own drops only its side.
+    expect(labels('group.ribs.left').at(-1)).toBe('Ribs');
   });
 
   it('uses the observed naming patterns for limb bones and facets', () => {

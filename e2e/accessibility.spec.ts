@@ -40,6 +40,13 @@ test.describe('accessibility checks', () => {
       .locator('[data-tree-toggle]')
       .click();
     await expectNoViolations(page, 'tree open');
+    // A long list, of which only the rows around the part in view are drawn (DR-31).
+    await page.getByRole('searchbox', { name: 'Search this model' }).fill('t');
+    await expect(page.getByRole('tree', { name: 'Structures' })).toHaveAttribute(
+      'data-row-count',
+      /^\d{3,}$/,
+    );
+    await expectNoViolations(page, 'tree with a long list');
   });
 
   test('side panels', async ({ page }) => {

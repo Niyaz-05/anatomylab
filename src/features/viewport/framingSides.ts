@@ -14,6 +14,9 @@ import { twinIdOf } from '@/domain/ids';
  * Where a bone has a group row and a bone row, both get the side that was
  * seen for one of them; left and right behave alike (ADD-38), so one side of
  * the body stands for both.
+ *
+ * The whole skeleton is the one entry the rule cannot give: its middle is the
+ * middle of the body, and the reference shows it from behind (ADD-43).
  */
 const OBSERVED_SIDE: Readonly<Record<string, 'front' | 'behind'>> = {
   'bone.sternum': 'front',
@@ -28,6 +31,7 @@ const OBSERVED_SIDE: Readonly<Record<string, 'front' | 'behind'>> = {
   'bone.patella.left': 'front',
   'group.bones-of-foot.left': 'front',
 
+  'system.skeletal': 'behind',
   'group.axial-skeleton': 'behind',
   'bone.parietal-bone.left': 'behind',
   'group.atlas': 'behind',

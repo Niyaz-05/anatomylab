@@ -351,7 +351,7 @@ const hand = group(
           features: neighbourFacets(shortName, neighbours),
         }),
       ),
-      { latin: 'Ossa carpi', synonyms: ['Wrist Bones', 'Carpus'] },
+      { short: 'Carpals', latin: 'Ossa carpi', synonyms: ['Wrist Bones', 'Carpus'] },
     ),
     group(
       'metacarpal-bones',
@@ -422,7 +422,7 @@ const hipBone = group(
     bone('ischium', 'Ischium', { latin: 'Os ischii' }),
     bone('pubis', 'Pubis', { latin: 'Os pubis', synonyms: ['Pubic Bone'] }),
   ],
-  { latin: 'Os coxae', synonyms: ['Coxal Bone', 'Innominate Bone', 'Pelvic Bone'] },
+  { short: 'Hip', latin: 'Os coxae', synonyms: ['Coxal Bone', 'Innominate Bone', 'Pelvic Bone'] },
 );
 
 const thighAndLeg = group(

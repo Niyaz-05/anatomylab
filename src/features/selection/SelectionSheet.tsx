@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { ArrowLeft } from 'lucide-react';
-import { type MouseEvent, useMemo } from 'react';
+import { createElement, type MouseEvent, useMemo } from 'react';
 import { IconButton, Sheet, TabList, TabPanel, Tabs, TabsRoot } from '@/design-system';
 import { TAB_LABELS, type TabId } from '@/domain/content/tabs';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
@@ -9,8 +9,10 @@ import { PlannedNote } from '@/features/shared/PlannedNote';
 import { actions } from '@/stores/actions';
 import { DEFAULT_TAB, useUiStore } from '@/stores/ui';
 import { DescriptionTab } from './DescriptionTab';
+import { NamesButton } from './NamesButton';
 import { SelectionActions } from './SelectionActions';
 import styles from './Selection.module.css';
+import { TAB_ICONS } from './tabIcons';
 
 /** Roadmap phase that builds each tab that has no view yet. */
 const TAB_PHASE: Readonly<Partial<Record<TabId, number>>> = {
@@ -41,6 +43,8 @@ export interface SelectionSheetProps {
 /**
  * Details of the selected structure. At first it lists the sections the
  * structure has. Which sections exist is decided by the content (DR-05).
+ * Escape is left to the rule of the model screen, which closes more than
+ * this sheet (see `useEscapeRule`).
  *
  * Narrow window: a sheet at the bottom; choosing a section makes it larger and
  * shows that section under the row of tabs (INT-019, INT-027).
@@ -56,7 +60,13 @@ export function SelectionSheet({ node, placement }: SelectionSheetProps) {
   const setSize = useUiStore((state) => state.setSheetSize);
   const setActiveTab = useUiStore((state) => state.setActiveTab);
   const tabIds = useMemo(() => tabsOf(node), [node]);
-  const tabs = useMemo(() => tabIds.map((id) => ({ id, label: TAB_LABELS[id] })), [tabIds]);
+  const tabs = useMemo(
+    () => tabIds.map((id) => ({ id, label: TAB_LABELS[id], icon: createElement(TAB_ICONS[id]) })),
+    [tabIds],
+  );
+  // The Latin name stands in brackets under the name (research screenshot 12_02).
+  const subtitle = node.latinName ? `(${node.latinName})` : undefined;
+  const names = <NamesButton node={node} />;
 
   const expanded = size === 'expanded';
   const shown = tabIds.find((id) => id === activeTab) ?? DEFAULT_TAB;
@@ -104,10 +114,12 @@ export function SelectionSheet({ node, placement }: SelectionSheetProps) {
       >
         <Sheet
           title={node.name}
-          subtitle={node.latinName}
+          subtitle={subtitle}
           placement="side"
           size={size}
           resizable={false}
+          closeOnEscape={false}
+          headerActions={names}
           onSizeChange={setSize}
           onClose={closeSheet}
           className={clsx(styles.sheet, styles.side)}
@@ -140,9 +152,11 @@ export function SelectionSheet({ node, placement }: SelectionSheetProps) {
   return (
     <Sheet
       title={node.name}
-      subtitle={node.latinName}
+      subtitle={subtitle}
       placement="bottom"
       size={size}
+      closeOnEscape={false}
+      headerActions={names}
       onSizeChange={setSize}
       onClose={closeSheet}
       className={styles.sheet}

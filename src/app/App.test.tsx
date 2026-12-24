@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearToasts } from '@/design-system';
@@ -146,12 +146,22 @@ describe('app shell', () => {
       'Lower Limb',
       'Free Part of Lower Limb',
       'Thigh & Leg',
-      'Femur',
-      'Femur',
+      // The group of the bone and the bone itself, both by their full name
+      // (research screenshot 12_02).
+      'Femur (Left)',
+      'Femur (Left)',
     ]);
+    expect(within(path).getAllByRole('button').at(-1)).toHaveAttribute('aria-current', 'location');
 
     const sheet = screen.getByRole('region', { name: 'Femur (Left)' });
-    expect(within(sheet).getByText('Femur', { selector: '[lang="la"]' })).toBeInTheDocument();
+    // The Latin name stands in brackets under the name.
+    expect(within(sheet).getByText('(Femur)', { selector: '[lang="la"]' })).toBeInTheDocument();
+    // Every tab carries a picture, which is not part of its name.
+    expect(
+      within(sheet)
+        .getAllByRole('tab')
+        .every((tab) => tab.querySelector('[aria-hidden="true"] svg') !== null),
+    ).toBe(true);
     // The tabs come from the content of the structure (DR-05), in a fixed order.
     expect(
       within(sheet)
@@ -178,6 +188,118 @@ describe('app shell', () => {
     expect(screen.getByRole('region', { name: 'Bones of Thigh & Leg (Left)' })).toBeInTheDocument();
     // ...and takes the view to it (INT-020).
     expect(shown.at(-1)).toEqual([['group.bones-of-thigh-and-leg.left'], 'structure']);
+    // The path still runs down to the femur; the selected level is the marked
+    // one (research screenshot 12_35).
+    const crumbs = within(path).getAllByRole('button');
+    expect(crumbs).toHaveLength(7);
+    expect(crumbs.map((crumb) => crumb.getAttribute('aria-current'))).toEqual([
+      null,
+      null,
+      null,
+      null,
+      'location',
+      null,
+      null,
+    ]);
+    // A structure that is not on the path starts a new one.
+    act(() => {
+      actions.select('bone.sternum', 'Sternum');
+    });
+    expect(
+      within(screen.getByRole('navigation', { name: 'Location of the selection' }))
+        .getAllByRole('button')
+        .map((crumb) => crumb.textContent),
+    ).toEqual(['Skeletal System', 'Axial', 'Thorax', 'Sternum']);
+  });
+
+  it('shows the other names of a structure from the button beside its name', async () => {
+    const user = await renderApp();
+    selectFemur();
+    const sheet = screen.getByRole('region', { name: 'Femur (Left)' });
+    await user.click(within(sheet).getByRole('button', { name: 'Alternative names' }));
+    // As in the reference: the name, a speaker, a heading and the list (INT-120).
+    const names = await screen.findByRole('dialog', { name: 'Names of Femur (Left)' });
+    expect(within(names).getByRole('heading', { name: 'Alternative names' })).toBeInTheDocument();
+    expect(
+      within(names)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Thigh Bone']);
+    await user.click(within(names).getByRole('button', { name: 'Hear the name Femur (Left)' }));
+    expect(await screen.findByText('Hearing the name is planned for Phase 6.')).toBeInTheDocument();
+
+    // A structure with one name only has the speaker in that place (INT-053).
+    act(() => {
+      actions.select('bone.frontal-bone', 'Frontal Bone');
+    });
+    const frontal = screen.getByRole('region', { name: 'Frontal Bone' });
+    expect(within(frontal).queryByRole('button', { name: 'Alternative names' })).toBeNull();
+    expect(
+      within(frontal).getByRole('button', { name: 'Hear the name Frontal Bone' }),
+    ).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('lets a whole system be faded but not hidden', async () => {
+    const user = await renderApp();
+    act(() => {
+      actions.select('system.skeletal', 'Skeletal System');
+    });
+    const group = screen.getByRole('group', { name: 'Visibility of the selection' });
+    // INT-123: HIDE is not available for the Skeletal System.
+    expect(within(group).getByRole('button', { name: 'Hide' })).toBeDisabled();
+    await user.click(within(group).getByRole('button', { name: 'Fade' }));
+    expect(useVisibilityStore.getState().overrides['bone.sternum']).toBe('faded');
+  });
+
+  it('closes the menu, the tree and the selection with one Escape', async () => {
+    const user = await renderApp();
+    act(() => {
+      useUiStore.getState().expandTreeRows(FEMUR_PATH);
+    });
+    const treeButton = screen.getByRole('button', { name: 'Anatomy Tree' });
+    await user.click(treeButton);
+    const tree = screen.getByRole('tree', { name: 'Structures' });
+    const row = within(tree).getAllByRole('treeitem', { name: 'Femur (Left)' })[1]!;
+    await user.click(row);
+    await user.click(within(row).getByRole('button', { name: 'More options for Femur (Left)' }));
+    expect(
+      await screen.findByRole('menu', { name: 'Options for Femur (Left)' }),
+    ).toBeInTheDocument();
+
+    // INT-124: one press closes all three. The view is not asked to move.
+    const pose = useCameraStore.getState().pose;
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+    expect(screen.queryByRole('region', { name: 'Anatomy Tree' })).toBeNull();
+    expect(useSelectionStore.getState().selectedIds).toEqual([]);
+    expect(screen.queryByRole('region', { name: 'Femur (Left)' })).toBeNull();
+    expect(useCameraStore.getState().pose).toBe(pose);
+    await waitFor(() => {
+      expect(treeButton).toHaveFocus();
+    });
+    // Clearing the selection is a step that can be undone; closing the panel is not one.
+    await user.keyboard('{Control>}z{/Control}');
+    expect(useSelectionStore.getState().selectedIds).toEqual(['bone.femur.left']);
+    expect(screen.queryByRole('region', { name: 'Anatomy Tree' })).toBeNull();
+  });
+
+  it('clears the search text with the first Escape and closes with the second', async () => {
+    const user = await renderApp();
+    selectFemur();
+    await user.click(screen.getByRole('button', { name: 'Anatomy Tree' }));
+    const field = screen.getByRole('searchbox', { name: 'Search this model' });
+    expect(field).toHaveFocus();
+    await user.keyboard('hyoid');
+    expect(await screen.findByRole('treeitem', { name: 'Hyoid Bone' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(field).toHaveValue('');
+    expect(screen.getByRole('region', { name: 'Anatomy Tree' })).toBeInTheDocument();
+    expect(useSelectionStore.getState().selectedIds).toEqual(['bone.femur.left']);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Anatomy Tree' })).toBeNull();
+    expect(useSelectionStore.getState().selectedIds).toEqual([]);
   });
 
   it('opens a section, which makes the sheet larger, and reads the description', async () => {
@@ -322,7 +444,7 @@ describe('app shell', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(screen.queryByRole('region', { name: 'Tools' })).toBeNull();
     const search = screen.getByRole('region', { name: 'Search' });
-    await user.click(within(search).getByRole('button', { name: 'Browse the Anatomy Tree' }));
+    await user.click(within(search).getByRole('button', { name: 'Search in the Anatomy Tree' }));
     const tree = screen.getByRole('region', { name: 'Anatomy Tree' });
     within(tree).getAllByRole('treeitem')[0]!.focus();
     await user.keyboard('{Escape}');
@@ -347,6 +469,47 @@ describe('app shell', () => {
     expect(screen.getByRole('region', { name: 'Femur (Left)' })).toBeInTheDocument();
     expect(document.title).toBe('AnatomyLab');
     expect(hub).toHaveFocus();
+  });
+
+  it('leaves the model alone when Escape is pressed on another page', async () => {
+    const user = await renderApp();
+    selectFemur();
+    await user.click(screen.getByRole('button', { name: 'Anatomy Tree' }));
+    await user.click(screen.getByRole('link', { name: 'Hub' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hub' })).toHaveFocus();
+    // The model view lies under the page: its rule for Escape must not act from there.
+    await user.keyboard('{Escape}');
+    expect(useUiStore.getState().openPanel).toBe('tree');
+    expect(useSelectionStore.getState().selectedIds).toEqual(['bone.femur.left']);
+  });
+
+  it('leaves Escape to the input method while a text is being composed', async () => {
+    await renderApp();
+    selectFemur();
+    fireEvent.keyDown(document.body, { key: 'Escape', isComposing: true });
+    // Some browsers end the composition before they report the key; it then has the code 229.
+    fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 229 });
+    expect(useSelectionStore.getState().selectedIds).toEqual(['bone.femur.left']);
+    fireEvent.keyDown(document.body, { key: 'Escape', keyCode: 27 });
+    expect(useSelectionStore.getState().selectedIds).toEqual([]);
+  });
+
+  it('leaves Escape to a list of choices that is open', async () => {
+    await renderApp();
+    await userEvent.click(
+      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', {
+        name: 'Settings',
+      }),
+    );
+    const motion = screen.getByRole('combobox', { name: 'Motion' });
+    // jsdom has no lists that open; the field is made to say that its list is open.
+    const matches = vi.spyOn(motion, 'matches').mockImplementation((query) => query === ':open');
+    fireEvent.keyDown(motion, { key: 'Escape' });
+    expect(useUiStore.getState().openPanel).toBe('settings');
+    // With the list closed, the key closes the panel as anywhere else.
+    matches.mockImplementation(() => false);
+    fireEvent.keyDown(motion, { key: 'Escape' });
+    expect(useUiStore.getState().openPanel).toBeNull();
   });
 
   it('has an About page with the attribution list, and a page for unknown addresses', async () => {

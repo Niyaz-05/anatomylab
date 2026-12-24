@@ -37,6 +37,7 @@ for (const mesh of summarizeGlb(readFileSync(`public/assets/${lod.file}`)).meshe
   whole.union(box);
 }
 const middleZ = (whole.min.z + whole.max.z) / 2;
+const WHOLE_SKELETON = 'system.skeletal';
 
 function boxOf(nodeId: string): Box3 {
   const box = new Box3();
@@ -56,11 +57,14 @@ describe('the side a structure is shown from', () => {
     }
   });
 
-  it('follows a rule that agrees with everything that was seen in the reference (ADD-38)', () => {
+  it('follows a rule that agrees with what was seen in the reference (ADD-38)', () => {
     const disagreeing = OBSERVED_SIDE_IDS.filter(
       (id) => sideFor(boxOf(id), middleZ) !== observedSide(id),
     );
-    expect(disagreeing).toEqual([]);
+    // The whole skeleton is shown from behind (ADD-43). Its middle is the middle
+    // of the body, so no line through the body can say that; the list has to.
+    expect(disagreeing).toEqual([WHOLE_SKELETON]);
+    expect(observedSide(WHOLE_SKELETON)).toBe('behind');
   });
 
   it('treats left and right alike (ADD-38)', () => {

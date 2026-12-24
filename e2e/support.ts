@@ -241,6 +241,43 @@ export async function openTree(page: Page, names: readonly string[]): Promise<Lo
   return tree;
 }
 
+/** A row of the Anatomy Tree by its name. A bone and the group that holds it share one. */
+export const treeRow = (tree: Locator, name: string): Locator =>
+  tree.getByRole('treeitem', { name, exact: true });
+
+/**
+ * Clicks a row of the tree on its name, as a user would. The eye and the menu
+ * button follow the name directly (ADD-48), so the middle of a row can lie on
+ * one of them.
+ */
+export async function clickRow(row: Locator): Promise<void> {
+  await row.locator('[data-tree-text]').click();
+}
+
+/**
+ * Waits until the tree has stopped scrolling and returns where it stands. The
+ * place is read once for every frame the browser draws, so a frame that takes
+ * long cannot be mistaken for rest.
+ */
+export function treeScrollSettled(tree: Locator): Promise<{ top: number; left: number }> {
+  return tree.locator('xpath=..').evaluate(
+    (element) =>
+      new Promise<{ top: number; left: number }>((resolve) => {
+        let top = element.scrollTop;
+        let left = element.scrollLeft;
+        let same = 0;
+        const step = (): void => {
+          same = element.scrollTop === top && element.scrollLeft === left ? same + 1 : 0;
+          top = element.scrollTop;
+          left = element.scrollLeft;
+          if (same >= 12) resolve({ top, left });
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+  );
+}
+
 /**
  * Drags from one place to another with a button held, as a user would. The
  * pointer rests before it lets go, which leaves the view exactly where the

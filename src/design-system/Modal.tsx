@@ -26,6 +26,14 @@ export function Modal({ open, onOpenChange, title, description, children, footer
         <Dialog.Overlay className={styles.scrim} />
         <Dialog.Content
           className={styles.modal}
+          // Lets a screen with a rule of its own for Escape see that a dialog is open.
+          data-modal=""
+          // Escape closes the dialog and goes no further: a rule for Escape on the
+          // screen behind would otherwise act on the same press, by which time
+          // the dialog is gone and can no longer be seen to have taken the key.
+          onEscapeKeyDown={(event) => {
+            event.stopPropagation();
+          }}
           onOpenAutoFocus={() => {
             opener.current =
               document.activeElement instanceof HTMLElement ? document.activeElement : null;

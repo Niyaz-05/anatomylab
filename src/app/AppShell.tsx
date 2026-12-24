@@ -2,6 +2,7 @@ import { type FocusEvent, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { ModelScreen } from './ModelScreen';
 import styles from './AppShell.module.css';
+import { useEscapeRule } from './useEscapeRule';
 import { useGlobalShortcuts } from './useGlobalShortcuts';
 
 /**
@@ -12,7 +13,9 @@ import { useGlobalShortcuts } from './useGlobalShortcuts';
 export function AppShell() {
   const onModel = useLocation().pathname === '/';
   const lastFocus = useRef<HTMLElement | null>(null);
+  // Keys that act on the model, only while the model is the page in view.
   useGlobalShortcuts(onModel);
+  useEscapeRule(onModel);
 
   // Coming back from a page, the focus returns to where it was in the model view.
   useEffect(() => {

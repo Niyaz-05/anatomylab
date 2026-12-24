@@ -23,7 +23,7 @@ export function SettingsPanel() {
   const motionId = useId();
   const qualityId = useId();
   return (
-    <Panel title="Settings" onClose={close}>
+    <Panel title="Settings" onClose={close} closeOnEscape={false}>
       <div className={styles.body}>
         <div className={styles.field}>
           <label htmlFor={motionId}>Motion</label>

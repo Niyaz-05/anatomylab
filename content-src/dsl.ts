@@ -26,7 +26,12 @@ export interface Spec {
   slug: string;
   /** Name without the side label. */
   name: string;
-  /** Breadcrumb label. */
+  /**
+   * Label in the path of the selection, for a group that names a region
+   * ("Head" for "Bones of Head"). Without it such a group shows its name
+   * without the side; a bone, and the group that holds a bone and its
+   * surfaces, show their full name (research screenshots 09_02 and 12_02).
+   */
   short?: string;
   latin?: string;
   synonyms?: readonly string[];
@@ -138,7 +143,8 @@ export function emitSystem(systemId: string, specs: readonly Spec[]): AnatomyNod
           parentId,
           kind: 'group',
           name: `${spec.name}${label}`,
-          shortName: spec.short,
+          // A region is named without its side in the path ("Upper Limb").
+          shortName: spec.short ?? (side === 'none' ? undefined : spec.name),
           latinName: spec.latin,
           side,
           synonyms: spec.synonyms,
@@ -160,7 +166,7 @@ export function emitSystem(systemId: string, specs: readonly Spec[]): AnatomyNod
           parentId,
           kind: 'group',
           name: `${spec.name}${label}`,
-          shortName: spec.short ?? spec.name,
+          shortName: spec.short,
           latinName: spec.latin,
           side,
           systemId,
