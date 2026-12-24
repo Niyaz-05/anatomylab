@@ -5,20 +5,20 @@
   "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x000015D8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
   "viewport": "1102 x 866",
   "model": "skeleton from BodyParts3D, level of detail 1 shown first",
-  "drawCallsPerFrame": 709,
-  "trianglesPerFrame": 495607,
+  "drawCallsPerFrame": 715,
+  "trianglesPerFrame": 490644,
   "firstFrameMs": [
-    4202,
-    1570,
-    1841
+    5232,
+    2739,
+    2137
   ],
-  "firstFrameMedianMs": 1841,
+  "firstFrameMedianMs": 2739,
   "orbit": {
     "seconds": 5.01,
     "framesDrawn": 301,
     "animationTicks": 301,
     "longestGapMs": 17,
-    "framesPerSecond": 60,
-    "animationTicksPerSecond": 60
+    "framesPerSecond": 60.1,
+    "animationTicksPerSecond": 60.1
   }
 }

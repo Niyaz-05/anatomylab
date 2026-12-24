@@ -180,8 +180,9 @@ transform, the model is not in metres, or a budget is exceeded.
 - The exact list of articular-surface features should be reconciled with the meshes your
   models contain; rows without a mesh can be removed from the generator
   (`content-src/skeletal/*.ts`).
-- Costal cartilages: the hierarchy has the seven of the true ribs on each side, as a group
-  between the ribs and the sternum. Where the reference keeps them in its tree was not
-  observed; the place is our design (D-27). Cartilages 8 to 10 are missing because the
-  data set does not have them.
+- Costal cartilages: the hierarchy has ten on each side, as a group between the ribs and
+  the sternum. Where the reference keeps them in its tree was not observed; the place is
+  our design (D-27). A model that has the cartilages of ribs 8 to 10 as one piece per
+  side, as our data set does, must be cut into three meshes
+  (`docs/MODEL_PIPELINE.md`, section 4.6).
 - The middle levels of detail are 34 % and 10 % of the first one, as asked for above.

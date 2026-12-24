@@ -8,38 +8,74 @@ it, what is computed rather than modelled, and how to build it again.
 
 | Item        | Value                                                                                                 |
 | ----------- | ----------------------------------------------------------------------------------------------------- |
-| Data set    | BodyParts3D, version 4.0, "is-a" tree, polygon reduction 99 % (`isa_BP3D_4.0_obj_99.zip`)             |
+| Data set    | BodyParts3D, release 3.0, polygon reduction 95 % (`BodyParts3D_3.0_obj_95.zip`, one file per part)    |
 | Publisher   | The Database Center for Life Science (DBCLS), Japan                                                   |
-| Address     | <https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html>                                     |
+| Address     | <https://dbarchive.biosciencedbc.jp/data/bodyparts3d/20110915/>                                       |
 | Licence     | Creative Commons Attribution 4.0 International (CC BY 4.0)                                            |
 | Credit line | "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International" |
-| Chosen by   | The owner, on 2026-12-22 (D-28)                                                                       |
+| Chosen by   | The owner: the data set on 2026-12-22 (D-28), this release on 2026-12-24 (D-34)                       |
 
 The licence asks for the credit line and for a note of what was changed. Both are in
 `public/assets/manifest.json`, and the Help & About page prints them from there. An
 end-to-end test fails if the credit line is not on that page.
 
-Used from the data set: 241 parts (196 bones, 28 teeth, 14 costal cartilages, the two hip
-bones, and the sacrum with the coccyx), together 566,909 triangles. The body is 1.707 m
-tall. 589 of these triangles belong to loose fragments and are left out (section 4.1).
+**The licence of this release was checked on 2026-12-24.** The README of release 3.0
+(`README_e.html` in the folder above) and the licence page of the archive
+(<https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html>, last updated 2025-02-27)
+both name CC BY 4.0. An earlier version of this file said that the archive of release 3.0
+still carried an older share-alike text. That was my assumption and it was wrong; neither
+page says so. The archive itself contains no licence file, and its model files carry only
+a one-line comment with the name of the data set.
+
+Used from the data set: 243 parts (196 bones, 28 teeth, 14 costal cartilages, one piece per
+side with the cartilages of ribs 8 to 10, the two hip bones, and the sacrum with the
+coccyx), together 2,137,142 triangles. The body is 1.642 m tall. 314 of these triangles
+belong to loose fragments and are left out (section 4.1).
 
 The source files are **not** in the repository. `pnpm models:fetch` downloads them into
-`assets-src/bodyparts3d/` (ignored by git). The built model files in `public/assets/` are
-in the repository, so the app builds and runs without a download.
+`assets-src/bodyparts3d-3.0/` (ignored by git). The built model files in `public/assets/`
+are in the repository, so the app builds and runs without a download.
+
+### 1.1 Why release 3.0 and not the newer 4.0
+
+The model was first built from version 4.0, whose most detailed files are reduced to 1 %
+of the original polygons ("99 %"). Release 3.0 is offered at 95 %. For the 241 parts both
+have, that is 2,099,044 triangles instead of 566,909, and triangles of 1.3 mm instead of
+2.3 mm (the median of the mean edge length of a part). A femur has 12,990 triangles
+instead of 3,102, a shoulder blade 121,816 instead of 28,106. The extra triangles are
+measured shape, not smoothing: that is the reason for the change.
+
+Two things come with it, and both are worth knowing:
+
+- **It is a different shape of the same body.** The notes of version 4.0 say that the
+  skeleton was altered there to make room for the organs of the trunk. Fitted onto each
+  other part by part, 160 of the 241 parts agree to within 0.2 mm; 81 were reshaped,
+  among them the hip bones, the sacrum, the femur and the tibia, the ribs, the sternum
+  and the vertebrae. The skeleton of release 3.0 is 164.2 cm tall instead of 170.7 cm
+  (femur 46.0 cm instead of 48.5 cm, tibia 36.1 instead of 39.2, pelvis 26.3 cm wide
+  instead of 29.0; the humerus is 32.7 cm in both). Both are believable proportions.
+  These figures were measured once with separate scripts on 2026-12-24.
+- **Later systems must fit these bones.** Release 3.0 also has the muscles (some 350
+  to 400 parts, by a rough count of their names), the brain, the large organs and the
+  main vessels at this reduction, so the muscular system can come from the same
+  release. It has about fifty arteries and veins and almost no nerves. The notes of
+  version 4.0 say that the arteries and veins of the body were added there, that is, on
+  the altered skeleton; they will not fit these bones as they are. Which data a later
+  system uses has to be decided before its phase.
 
 ## 2. What is not in the data set
 
 Everything in this section is computed or a stand-in. It is our own work and it is an
 approximation; none of it is an anatomical measurement.
 
-| Mesh                                                | How it is made                                                                                                                   |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Ilium, ischium, pubis (the source has one hip bone) | The hip bone is cut into three along straight lines from the centre of the hip socket, which is found from the head of the femur |
-| Sacrum and coccyx (one part in the source)          | Cut where the part is narrowest near its lower end                                                                               |
-| 453 articular surfaces                              | Computed, see section 4.5                                                                                                        |
-| Six ear ossicles                                    | Small ellipsoids at the place of the middle ear. **Stand-ins**, not bone shapes                                                  |
-| Four wisdom teeth                                   | Slightly smaller copies of the second molars, moved back. **Stand-ins**                                                          |
-| Costal cartilages 8 to 10                           | Not in the data set and not in the hierarchy. Ribs 8 to 10 end free in the model                                                 |
+| Mesh                                                         | How it is made                                                                                                                                              |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ilium, ischium, pubis (the source has one hip bone)          | The hip bone is cut into three along straight lines from the centre of the hip socket, which is found from the head of the femur                            |
+| Sacrum and coccyx (one part in the source)                   | Cut where the part is narrowest near its lower end                                                                                                          |
+| Costal cartilages 8, 9 and 10 (one piece per side in source) | The piece is real data. It is cut into three where the cartilage of one rib runs into that of the rib above; the line of each cut is computed (section 4.6) |
+| 453 articular surfaces                                       | Computed, see section 4.5                                                                                                                                   |
+| Six ear ossicles                                             | Small ellipsoids at the place of the middle ear. **Stand-ins**, not bone shapes                                                                             |
+| Four wisdom teeth                                            | Slightly smaller copies of the second molars, moved back. **Stand-ins**                                                                                     |
 
 `docs/measurements/model-build.json` lists the stand-ins and the surfaces of each build,
 the fragments that were left out, and how far the result lies from the data set.
@@ -58,16 +94,18 @@ pnpm models:build
 pnpm assets:check
 ```
 
-- `models:fetch` reads the 244 element files it needs out of the archive with HTTP range
-  requests (about 11 MB of 136 MB). It sends nothing but the requests.
+- `models:fetch` reads the 245 part files it needs out of the archive with HTTP range
+  requests (about 41 MB of 548 MB; unpacked they take 136 MB). It sends nothing but the
+  requests.
 - `models:build` needs about 3.5 GB of memory (the script asks Node for it) and, on the
-  development machine, seven to ten minutes, most of which bake the light. Close other
+  development machine, nine to ten minutes, most of which bake the light. Close other
   programs that need much memory first (the preview of the app, a browser): when memory
   runs short, the bake takes several times as long. The refined, simplified and lit
-  meshes are kept in `assets-src/bodyparts3d/cache/`, so a build that only changes the
-  later steps (articular surfaces, stand-ins, writing the files) takes under a minute.
-  The key of the cache covers the sources, the budgets and the settings; raise `version`
-  in `scripts/models/build.ts` after a change to the code of the cached steps.
+  meshes are kept in `assets-src/bodyparts3d-3.0/cache/`, so a build that only changes
+  the later steps (the cuts, articular surfaces, stand-ins, writing the files) takes
+  about a minute. The key of the cache covers the sources, the budgets and the settings;
+  raise `version` in `scripts/models/build.ts` after a change to the code of the cached
+  steps.
 - The files get a name that contains a hash of their content, because the browser keeps
   model files for offline use by name (D-17). Old files are removed by the build.
 
@@ -77,29 +115,33 @@ Code: `scripts/models/`. Tests: `scripts/models/models.test.ts`.
 
 ### 4.1 Reading
 
-Each part is read from its OBJ files, joined, and turned from the frame of the data set
-(millimetres, +X left, +Y back, +Z up) into ours (metres, +X left, +Y up, +Z front, see
-`docs/ASSET_SPEC.md`). This is a rotation: nothing is mirrored. Vertices at the same place
-are joined, and the whole skeleton is set on the floor, midway between the feet.
+Each mesh is read from the OBJ files of its parts (one file per part; the sternum is
+joined from three), and turned from the frame of the data set (millimetres, +X left, +Y
+back, +Z up) into ours (metres, +X left, +Y up, +Z front, see `docs/ASSET_SPEC.md`). This
+is a rotation: nothing is mirrored. Vertices at the same place are joined, and the whole
+skeleton is set on the floor, midway between the feet.
 
-Fourteen parts of the data set come with **loose fragments**: separate pieces of one to
-eighty triangles that float beside the bone or lie inside it, none larger than 3 mm. They
-are left over from how the data set was made and are not anatomy. Drawn, two of them were
-specks of 2 mm in the air, one deep in the right eye socket and one just off the back of
-the skull; smaller ones lay beside the sternum, a rib cartilage and three finger bones.
-The build leaves out every separate piece that is smaller than a twentieth of the largest
-piece of its part (`withoutFragments`): 49 pieces with 589 triangles. A bone that the data
-set gives in several real pieces keeps them all (the sternum has three). Two pieces
-inside the ethmoid bone (7 mm and 5 mm) are larger than that and stay.
+Ten parts of the data set come with **loose fragments**: separate pieces of one to
+twenty-two triangles, each about a millimetre or smaller. They lie beside four costal cartilages of
+the right side and the left piece of the lower cartilages, on the two upper second
+molars, and beside three small bones of the right hand and foot. They are left over from
+how the data set was made and are not anatomy. The build leaves out every separate piece
+that is smaller than a twentieth of the largest piece of its part (`withoutFragments`):
+47 pieces with 314 triangles. A bone that the data set gives in several real pieces keeps
+them all (the sternum has three). After this step the sternum is the only mesh that has
+more than one piece, at every level.
 
 ### 4.2 Refining without changing the shape
 
-The source has about 2,300 triangles per bone, which shows as flat faces close up. Every
-mesh is refined with Loop subdivision, at most twice, until its triangles are about
-1.6 mm small (or a 45th of the size of the mesh).
+The parts of the data set are not equally fine. The mean edge of a part is between 0.4 mm
+and 3.8 mm, and 1.3 mm for the median part; the long bones and the hip bones are the
+coarsest, and they show flat faces close up. A part whose triangles are larger than
+about 1.6 mm (or a 45th of the size of the part) is therefore refined with Loop
+subdivision, once or twice. That applies to 130 of the 243 parts (81 once, 49 twice). The
+other 113 are fine enough and stay as the data set gives them.
 
-Plain subdivision would shrink every bone, because the smooth surface it converges to
-lies inside the corners of the original. Before refining, the vertices are therefore moved
+Plain subdivision would shrink a bone, because the smooth surface it converges to lies
+inside the corners of the original. Before refining, the vertices are therefore moved
 outwards so that the smooth surface passes close to the vertices of the source
 (`compensate`), and afterwards every vertex is put onto that surface (`toLimit`).
 
@@ -107,17 +149,17 @@ Two things are deliberately **not** followed to the letter, because following th
 the bones look cracked:
 
 - Grooves are restored by a quarter only, and the correction is applied once, not until
-  it is exact. Applied three times it sharpened the creases of the coarse source until
-  the surface folded over itself.
+  it is exact. Applied three times it sharpened the creases of a coarse part until the
+  surface folded over itself.
 - Where the refined surface still has a sharp concave crease (more than 10 degrees
   between neighbouring triangles, in full from 25), the vertices around it are evened out
   (`relaxCreases`). No vertex moves further than three quarters of the mean edge length
-  of its mesh. That limit is about half a millimetre for most bones, 0.2 mm for the
-  finest and 1.6 mm for the coarsest; the largest move was 1.5 mm. On some bones the data
-  set marks the place where two parts of the bone meet with such a crease, for example
-  around the head of the humerus; a shallow groove is left of it. About a third of all
-  vertices lie near a crease of this kind, and a fifth of all vertices move by more than
-  0.05 mm.
+  of its mesh. That limit is about half a millimetre for most of the refined parts,
+  0.2 mm for the finest and 0.9 mm for the coarsest; the largest move was 0.9 mm, on a
+  patella. On some bones the data set marks the place where two parts of the bone meet
+  with such a crease, for example around the head of the humerus; a shallow groove is
+  left of it. Of the vertices of the refined parts, three in ten lie near a crease of
+  this kind and 18 in 100 move by more than 0.05 mm.
 
 What this costs in exactness is measured by every build: the distance of each vertex of
 the data set from the surface of the finest level (`scripts/models/fidelity.ts`, written
@@ -125,38 +167,45 @@ to `docs/measurements/model-build.json`). In the current build:
 
 | Vertices of the data set | Distance from the finest level |
 | ------------------------ | ------------------------------ |
-| On average               | 0.06 mm                        |
-| Half of them             | within 0.03 mm                 |
-| Nine in ten              | within 0.14 mm                 |
-| 99 in 100                | within 0.53 mm                 |
-| The furthest             | 2.07 mm                        |
+| On average               | 0.025 mm                       |
+| Half of them             | within 0.016 mm                |
+| Nine in ten              | within 0.055 mm                |
+| 99 in 100                | within 0.177 mm                |
+| The furthest             | 0.965 mm                       |
 
-238 of the 283,490 vertices (0.08 %) lie further than 1 mm off. 206 of them are shut in
-by bone or lie deep in a hollow, most of them inside the skull bones, where the furthest
-one is (deep inside the left temporal bone). 32 lie on the outside of a bone; the
-furthest of those is 1.4 mm off, on a talus.
+No vertex lies further than 1 mm off. 390 of the 1,068,722 vertices (0.04 %) lie further
+than half a millimetre off. 315 of them are shut in by bone or lie deep in a hollow or a
+gap, most of them in the sphenoid and temporal bones and in vertebrae; the furthest one
+is in a gap of the second lumbar vertebra. 75 lie on the outside of a bone.
 
-Followed to the letter (three corrections, grooves in full, no evening) the average was
-0.01 mm and the furthest vertex 0.65 mm, and the bones looked cracked. Those two figures,
-the count of the vertices beyond 1 mm and the figures about the creases above were
+With the first source (version 4.0) the same steps left the vertices 0.06 mm off on
+average and 2.07 mm at most. The finer source needs less refining, so less of it is
+changed. The figures about the creases and the count beyond half a millimetre were
 measured once with separate scripts on 2026-12-24; the build does not print them.
 
 The result has the shape the data set describes, without its facets. It has **no more
-anatomical detail** than the data set: small foramina, fine ridges and the texture of
-real bone are not in the source.
+anatomical detail** than the data set. Release 3.0 has more of it than version 4.0 had,
+for example the pits near the ends of the long bones, the processes of the vertebrae and
+the thin bones inside the nose. The finest relief and the texture of real bone are not in
+the source.
 
 ### 4.3 Three levels of detail
 
 | Level | Triangles | File size | Shown when                                                  |
 | ----- | --------- | --------- | ----------------------------------------------------------- |
-| 0     | 1,458,216 | 9.8 MB    | Added in the background; used for what is looked at closely |
-| 1     | 495,607   | 4.3 MB    | First, on a device with a graphics chip                     |
-| 2     | 141,403   | 2.1 MB    | Alone, where the browser draws with the processor, or "Low" |
+| 0     | 1,459,099 | 10.0 MB   | Added in the background; used for what is looked at closely |
+| 1     | 490,644   | 4.3 MB    | First, on a device with a graphics chip                     |
+| 2     | 141,366   | 2.1 MB    | Alone, where the browser draws with the processor, or "Low" |
 
 Each level is simplified from the one before with meshoptimizer to one tolerance for the
-whole skeleton (0.048 mm at level 0, 0.144 mm at level 1, 0.484 mm at level 2), so that
-small bones are not treated worse than large ones. The vertices of a level are a subset of those of the finer one and keep their
-normals and their light. The limit of `docs/ASSET_SPEC.md` (1.5 million triangles at level 0) is checked by `pnpm assets:check`.
+whole skeleton (0.061 mm at level 0, 0.174 mm at level 1, 0.578 mm at level 2), so that
+small bones are not treated worse than large ones. The vertices of a level are a subset
+of those of the finer one and keep their normals and their light. The limit of
+`docs/ASSET_SPEC.md` (1.5 million triangles at level 0) is checked by `pnpm assets:check`.
+
+Level 0 has fewer triangles than the 2.1 million of the data set. That is not a loss of
+shape at the scale named above: flat places need few triangles, and the build spends
+them where the surface bends.
 
 ### 4.4 Light and relief, stored per vertex
 
@@ -190,12 +239,32 @@ of the place where the two come closest (`buildFeatures` in `scripts/models/deri
 The partners come from `articulatesWith` in the hierarchy. The surface is lifted 0.12 mm
 off the bone.
 
-The outline is cut through the triangles, not along their edges. The meshes of the data
-set are grid-like, and an outline that follows a rule decided vertex by vertex shows as
-steps. The numbers that say where a surface is are therefore averaged over neighbouring
-vertices, and the outline is then put where the surface is as large as before, so that
-small facets do not shrink away (`evenOutline`). Two surfaces of one bone never overlap:
-the one that is made later ends at the outline of the earlier one.
+The outline is cut through the triangles, not along their edges. A rule that is decided
+vertex by vertex (this vertex is near enough, that one looks away) gives an outline of
+steps, spikes and slivers, and the finer meshes of release 3.0 showed more of them than
+the first model did. Three things make a line of it (`evenOutline`):
+
+1. The rule is replaced by the **distance from the border**, measured over the surface of
+   the bone. A distance changes evenly along a long triangle, so the place where the
+   border crosses it can be told from its corners.
+2. The distances are **averaged over a fixed width** around each vertex: a tenth of the
+   square root of the area of the surface, at least 0.4 mm and at most 2 mm. A spike or a
+   sliver is narrow and goes; so does a pinhole. Because the width is a length and not a
+   number of neighbours, a place with small triangles is treated like one with large
+   ones, and a small facet is not averaged away.
+3. The border is put **where the surface is as large as before**, so that averaging does
+   not shrink it.
+
+Two surfaces of one bone never overlap. A place within reach of two partners goes to the
+surface whose partner is nearer, each measured by its own reach, and a surface that is
+made later ends at the outline of the earlier one.
+
+How ragged an outline is can be measured: its length, compared with the length of the
+same outline evened out over 6 mm. Over all 453 surfaces of the finest level the outlines
+are 9.9 % longer than their evened form; they were 14.7 % longer before this method, and
+13.1 % in the first model. The figure is not zero for a perfect outline (a small or
+angular facet is itself shorter when evened out), so it serves to compare builds, not as
+a mark.
 
 Closeness alone is not enough in four situations, and each has a rule:
 
@@ -219,13 +288,35 @@ Two surfaces of one bone that face the same partner (the two condyles of the fem
 head and the tubercle of a rib) are separated by position.
 
 A small surface can vanish between the few triangles of level 2. It is then taken from
-level 1 (thirteen surfaces in the current build).
+level 1 (eight surfaces in the current build; `docs/measurements/model-build.json` lists
+them).
 
 **What this cannot do:** a surface is found from where the bones are close in the one pose
 of the model. The surfaces of the hinge joints are therefore still narrower than the area
 that is covered by cartilage in a real joint (the front of the femur where the patella
 glides, for example, is only partly covered), and no surface follows the exact outline an
 atlas would draw.
+
+### 4.6 The cartilages of the eighth to tenth ribs
+
+The data set has these three cartilages of a side as one piece ("left costal cartilage",
+"right costal cartilage"). The cartilage of the tenth rib runs into that of the ninth, the
+ninth into the eighth, and the eighth into the seventh; together they close the lower edge
+of the rib cage. The hierarchy has a row for each of them, so the piece is cut into three
+(`splitCostalArch` in `scripts/models/derive.ts`).
+
+First the places are found where the piece touches the three ribs and the seventh
+cartilage. Then every place of the piece gets its distance from the seventh cartilage,
+measured over the surface. Seen from the three ribs, the piece is three arms that meet one
+after the other on the way to the seventh cartilage. Where two arms meet, the lower
+cartilage ends; from there on everything belongs to the upper one. A bump on the side of a
+cartilage goes to the cartilage it sits on.
+
+What is computed here is only **where one cartilage ends and the next begins**; the shape
+is the shape of the data set. The line of a cut follows the edges of the triangles and is
+found again for each level of detail, so it is slightly toothed and not exactly the same
+at every level. The cut ends are open, like those of the three parts of the hip bone: with
+one of the three hidden, the view goes into the hollow shell of its neighbour.
 
 ## 5. How the app shows it
 
@@ -249,22 +340,27 @@ atlas would draw.
 
 ## 6. Limits you should know
 
-1. **Detail.** The data set is of medium detail. The model is smooth and correctly shaped
-   at the scale of a bone, and it stays smooth when you zoom in, but it does not gain new
-   detail the closer you get. The small bones of the hand and foot are the coarsest.
+1. **Detail.** The data set is of medium detail: on the median part its triangles are
+   1.3 mm across, on the long bones and the hip bones 3 to 4 mm, and it has no textures.
+   The model is correctly shaped at the scale of a bone, it stays smooth when you zoom
+   in, and it shows more relief than the first model did. It does not show the fine
+   surface of real bone.
 2. **It is not the reference's model** and cannot look identical to it. The look follows
    the same idea (pale bone, blue-grey joint cartilage, pale costal cartilage, dark
    background); the shapes, the colours and the shading are ours.
 3. **Pose.** The pose is the one of the data set (arms slightly away from the body,
    forearms turned in a little). It has not been changed to the strict anatomical position.
-4. **Computed parts** (section 2) are approximations.
-5. **Speed.** Frame rates measured on the development machine (two cores, integrated
+4. **Stature.** The body of this release is 164 cm tall (section 1.1).
+5. **Computed parts** (section 2) are approximations.
+6. **Speed.** Frame rates measured on the development machine (two cores, integrated
    graphics) say nothing about the targets of the brief.
 
 ## 7. Ways to more detail
 
-| Option                                                                   | What it needs                                                                                                                                        |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| BodyParts3D 3.0, polygon reduction 95 % (about five times the triangles) | A download of 522 MB, a new mapping (other part numbers), and a decision on the licence: the archive still carries the older CC BY-SA 2.1 Japan text |
-| A purchased or commissioned model                                        | A licence that allows this use, and meshes named as in `docs/ASSET_SPEC.md`. They load without code changes                                          |
-| Textures (colour, normal, roughness)                                     | Authored or scanned material. The material already has the places for them                                                                           |
+The data set has nothing finer to offer: the archive holds release 3.0 reduced to 95 % and
+to 99 %, and version 4.0 reduced to 99 % only (looked up on 2026-12-24).
+
+| Option                               | What it needs                                                                                               |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| A purchased or commissioned model    | A licence that allows this use, and meshes named as in `docs/ASSET_SPEC.md`. They load without code changes |
+| Textures (colour, normal, roughness) | Authored or scanned material. The material already has the places for them                                  |

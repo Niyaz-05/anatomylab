@@ -272,16 +272,21 @@ reference and that it must look real, also close up.
 
 The reference shows costal cartilages in its skeleton view (screenshot `03_05`). Where it
 keeps them in the tree was not recorded. Here they are a paired group "Costal Cartilages"
-between the ribs and the sternum, seven on each side, of a new node kind `cartilage`. They
-can be selected, hidden and faded like bones. Cartilages 8 to 10 are missing: the data set
-does not have them. They are drawn pale, a little cooler and smoother than bone, as the
-reference shows them (ADD-16); the blue-grey is kept for joint surfaces.
+between the ribs and the sternum, of a new node kind `cartilage`. They can be selected,
+hidden and faded like bones. They are drawn pale, a little cooler and smoother than bone,
+as the reference shows them (ADD-16); the blue-grey is kept for joint surfaces.
+
+There are ten on each side (changed on 2026-12-24; there were seven). The reference closes
+the lower edge of the rib cage with the cartilages of ribs 8 to 10 (ADD-18), and release
+3.0 of the data set has them (D-34). It gives the three of a side as one piece, so the
+build cuts them apart where one joins the next (D-29). Ribs 11 and 12 end free, as in the
+body. That the three are separate rows, like the seven above them, is our design.
 
 ### D-28 The model is built from BodyParts3D (your decision)
 
-You chose the open BodyParts3D data set (version 4.0, CC BY 4.0, The Database Center for
-Life Science) over waiting for a purchased model. `docs/MODEL_PIPELINE.md` describes the
-build. The licence asks for a credit line and a note of the changes; both are on the Help
+You chose the open BodyParts3D data set (CC BY 4.0, The Database Center for Life Science)
+over waiting for a purchased model. It was first built from version 4.0 and is built from
+release 3.0 since 2026-12-24 (D-34). `docs/MODEL_PIPELINE.md` describes the build. The licence asks for a credit line and a note of the changes; both are on the Help
 & About page, and a test fails without them. The source files are downloaded by a script
 and are not in the repository; the built model files are.
 
@@ -291,14 +296,20 @@ cartilage on the joints, pale cartilage between ribs and sternum, a dark backgro
 
 ### D-29 What the data set lacks is computed or a stand-in, and is labelled so
 
-Ilium, ischium and pubis are cut out of the hip bone, the coccyx off the sacrum, and the
-453 articular surfaces are computed from how close each bone lies to its partner. The ear
+Ilium, ischium and pubis are cut out of the hip bone, the coccyx off the sacrum, the
+cartilages of ribs 8 to 10 out of the one piece the data set has per side, and the 453
+articular surfaces are computed from how close each bone lies to its partner. The ear
 ossicles and the wisdom teeth are stand-ins. All of this is approximate. It is listed in
 `docs/MODEL_PIPELINE.md`, in `docs/measurements/model-build.json` and in the credit line.
 
 The outline of a surface is cut through the triangles along an evened line, and a
 surface that continues over a ball or a socket ends in a circle, so that no outline
-follows the grid of the mesh.
+follows the grid of the mesh. The line is evened over a fixed width on the bone (0.4 to
+2 mm, by the size of the surface), not over a number of neighbouring vertices: with the
+finer meshes of release 3.0 the second way left spikes and slivers. A place that two
+partners of a bone both reach goes to the surface of the nearer partner. Both rules are
+ours; the reference's surfaces are modelled, not computed, and neither rule was observed
+there.
 
 One consequence stays visible: a surface is found from where the bones are close in the
 one pose of the model. The surfaces of the large hinge joints (knee, elbow, ankle) reach
@@ -329,7 +340,7 @@ Three rules keep the stored shade believable:
 
 ### D-31 Three levels of detail, chosen by device and by distance (our design)
 
-The app shows the middle level first (4.3 MB) and loads the full one (9.8 MB) in the
+The app shows the middle level first (4.3 MB) and loads the full one (10.0 MB) in the
 background. A bone is drawn with the full level only while it is looked at closely (one
 pixel covers less than 0.3 mm of it), so the view of the whole body stays light. A browser
 that draws with the processor instead of a graphics chip (a virtual machine, a remote
@@ -346,28 +357,61 @@ most. Three things soften it, and each is a deliberate departure from the data:
 - Refining restores what smoothing takes from ridges, but grooves only by a quarter, and
   it does so once instead of three times (`compensate`).
 - Vertices around a sharp concave crease are evened out, by three quarters of an edge
-  length at most (`relaxCreases`). That is about half a millimetre on most bones and up
-  to 1.5 mm on the coarsest. About a third of all vertices lie near such a crease.
+  length at most (`relaxCreases`). That is about half a millimetre on most of the bones
+  that are refined and 0.9 mm on the coarsest. Three in ten of their vertices lie near
+  such a crease.
 - The stored shade leaves out what a bone casts on itself from closer than 4 mm, and
   the material marks a groove only lightly.
 
 What this costs is measured by every build (`scripts/models/fidelity.ts`): the vertices
-of the data set lie 0.06 mm from the finished surface on average and 99 in 100 within
-0.53 mm; the furthest lies 2.07 mm off, deep inside the left temporal bone. On the
-outside of a bone the largest departure is 1.4 mm. Followed to the letter the average
-was 0.01 mm. The groove itself is still there and
-still shows: it is in the shape of the data.
+of the data set lie 0.025 mm from the finished surface on average and 99 in 100 within
+0.18 mm; the furthest lies 0.97 mm off, in a gap of the second lumbar vertebra. With
+version 4.0 of the data set, which was coarser and needed more refining, it was 0.06 mm
+on average and 2.07 mm at most. The groove itself is still there and still shows: it is
+in the shape of the data.
+
+Since the model is built from release 3.0 (D-34), these three steps apply to the 130
+coarser parts only. The other 113 are fine enough and are not refined at all.
 
 ### D-33 Loose fragments of the data set are left out
 
-Fourteen parts of the data set come with separate pieces of a few triangles that float
-beside the bone or lie inside it: 49 pieces, 589 of 566,909 triangles, none larger than
-3 mm. They are left over from how the data set was made and are not anatomy. Two of them
-showed as specks of 2 mm beside the skull. The build leaves out every separate piece that
-is smaller than a twentieth of the largest piece of its part (`withoutFragments`), so a
-bone that comes in several real pieces, like the sternum, keeps them all. The note of
-changes in the credit line says so, and `docs/measurements/model-build.json` lists the
-parts.
+Some parts of the data set come with separate pieces of a few triangles that float
+beside the bone or lie inside it. They are left over from how the data set was made and
+are not anatomy. In version 4.0 there were 49 of them in fourteen parts, and two showed
+as specks of 2 mm beside the skull. Release 3.0 has 47 in ten parts, 314 of 2,137,142
+triangles, each about a millimetre across or less. The build leaves out every separate
+piece that is smaller than a twentieth of the largest piece of its part
+(`withoutFragments`), so a bone that comes in several real pieces, like the sternum,
+keeps them all. The note of changes in the credit line says so, and
+`docs/measurements/model-build.json` lists the parts.
+
+### D-34 The model is built from release 3.0 of the data set (your decision, and what comes with it)
+
+After the first model you wrote that the reference shows real bone also after zooming in.
+Version 4.0 of the data set is offered only reduced to 1 % of its polygons. Release 3.0 is
+offered at 5 %: for the same bones about four times the triangles, 1.3 mm small instead
+of 2.3 mm. You approved the download on 2026-12-24, and the skeleton is built from
+release 3.0 since. `docs/MODEL_PIPELINE.md`, section 1.1, has the figures.
+
+Four things come with the change:
+
+- **More measured shape, not more smoothing.** The pipeline is the same; it has finer
+  data to start from and needs to refine less of it.
+- **A slightly different body.** The notes of version 4.0 say that its skeleton was
+  altered to make room for the organs. The skeleton of release 3.0 is 164.2 cm tall
+  instead of 170.7 cm, with a narrower pelvis and shorter legs; a third of the parts
+  have another shape. Neither of us knew this when the download was approved. Both
+  bodies have believable proportions. The earlier model is in the history of the
+  repository (commit `f548f3f`) if you prefer it.
+- **The cartilages of ribs 8 to 10** are in this release, so the lower edge of the rib
+  cage is closed as in the reference (ADD-18, D-27).
+- **Later systems.** Muscles can come from the same release and will fit these bones.
+  Most arteries and veins exist only in version 4.0, on the altered skeleton, and will
+  not fit as they are. Which data a later system uses is a decision for its phase.
+
+The licence is the same, CC BY 4.0. I had written that the archive of release 3.0 might
+still carry an older share-alike text. I checked on 2026-12-24: the README of the release
+and the licence page of the archive both name CC BY 4.0, and the credit line is unchanged.
 
 ## Our designs (not observed)
 
@@ -382,7 +426,7 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-24 | **Planned systems** answer a click with a short notice instead of doing nothing       | An honest placeholder until the system exists              |
 | D-25 | **Settings** holds two things for now: motion (system / reduced / full) and quality   | The reference's Settings were never opened (by rule)       |
 | D-26 | **Help & About** page: gestures, privacy, attributions, licences                      | Required by the brief (DR-44)                              |
-| D-27 | **Costal cartilages** are structures of their own, between the ribs and the sternum   | Their place in the reference's tree was not recorded       |
+| D-27 | **Costal cartilages** are structures of their own, ten per side, beside the ribs      | Their place in the reference's tree was not recorded       |
 | D-31 | **Three levels of detail**, chosen by device and by distance                          | How the reference loads its models cannot be observed      |
 | D-32 | **Creases of the data set are softened**, so that they do not look like cracks        | A property of our source; the reference has other models   |
 

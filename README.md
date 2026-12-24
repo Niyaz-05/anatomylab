@@ -2,6 +2,8 @@
 
 An independent, browser-based 3D human anatomy application for study and teaching.
 
+**Live:** <https://anatomylab-xi.vercel.app>
+
 AnatomyLab has its own name, visual identity and code. The skeleton it shows is built from
 the open **BodyParts3D** data set (© The Database Center for Life Science, CC BY 4.0); see
 `docs/MODEL_PIPELINE.md` for what was done to it and what is computed. The anatomy text is
@@ -41,7 +43,7 @@ Then open <http://localhost:5173>.
 | `pnpm content:build` | Regenerate the hierarchy and the content index from `content-src/`             |
 | `pnpm content:check` | Validate every content file, cross-reference and media file                    |
 | `pnpm assets:check`  | Validate the 3D model files against `docs/ASSET_SPEC.md`                       |
-| `pnpm models:fetch`  | Download the BodyParts3D source files the skeleton is built from (about 11 MB) |
+| `pnpm models:fetch`  | Download the BodyParts3D source files the skeleton is built from (about 41 MB) |
 | `pnpm models:build`  | Build the model files in `public/assets/` from them (about nine minutes)       |
 | `pnpm icons:build`   | Re-render the app icons from `public/favicon.svg`                              |
 | `pnpm verify`        | lint, typecheck, content check, assets check and unit tests in one go          |

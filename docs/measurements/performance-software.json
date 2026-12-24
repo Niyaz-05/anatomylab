@@ -5,20 +5,20 @@
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "viewport": "1102 x 866",
   "model": "skeleton from BodyParts3D, level of detail 2 shown first",
-  "drawCallsPerFrame": 709,
-  "trianglesPerFrame": 141403,
+  "drawCallsPerFrame": 715,
+  "trianglesPerFrame": 141366,
   "firstFrameMs": [
-    8965,
-    1853,
-    2066
+    3678,
+    1816,
+    2235
   ],
-  "firstFrameMedianMs": 2066,
+  "firstFrameMedianMs": 2235,
   "orbit": {
-    "seconds": 5.09,
+    "seconds": 5.75,
     "framesDrawn": 8,
     "animationTicks": 8,
-    "longestGapMs": 750,
-    "framesPerSecond": 1.6,
-    "animationTicksPerSecond": 1.6
+    "longestGapMs": 733,
+    "framesPerSecond": 1.4,
+    "animationTicksPerSecond": 1.4
   }
 }

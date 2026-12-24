@@ -47,7 +47,25 @@ Then: add Playwright tests for the new workflows, take screenshots of the runnin
 1102 x 866 and compare them with the screenshots and INT entries the phase refers to,
 update `docs/TRACEABILITY.md` and `docs/DECISIONS.md`, and write the phase report (what was
 built; each DR / F / INT ID as done, partial or deferred; known issues; what to check by
-hand). Commit after each verified step.
+hand). Commit after each verified step, and publish it (next section).
+
+## Publishing
+
+The owner's standing instruction of 2026-12-24: "for future do same every new update add
+and make it live". So every verified update is committed, pushed and checked on the live
+site, without asking again.
+
+- Repository: <https://github.com/Niyaz-05/anatomylab> (public). `git push origin main`.
+- Live site: <https://anatomylab-xi.vercel.app>. Vercel (project `anatomylab`) builds
+  every push to `main` with `pnpm build` and puts it live; `vercel.json` sends the app's
+  page addresses to the app. A failed build leaves the previous version live.
+- After a push, wait until the deployment is ready and open the live site before giving
+  the link. Say so if the build failed.
+- The repository is public. Before every commit, check that it holds no secrets, no
+  personal details and nothing of the reference (hard rules 4 and 5). Stage files by
+  name, never everything at once.
+- This is the one exception to hard rule 1. It does not cover anything else outside this
+  folder: no other repository, no other host, no paid plan, no custom domain.
 
 ## Architecture in one minute
 
@@ -60,9 +78,11 @@ hand). Commit after each verified step.
 - Every change of selection, camera or visibility goes through `actions`
   (`src/stores/actions.ts`) so that it can be undone.
 - A missing mesh must never crash the app: placeholder plus a console warning.
-- The skeleton model is built from BodyParts3D by `pnpm models:build`
+- The skeleton model is built from BodyParts3D, release 3.0, by `pnpm models:build`
   (`docs/MODEL_PIPELINE.md`). Its credit line on the About page is a licence condition.
   Parts the data set lacks are computed or stand-ins and must stay labelled as such.
+  Version 4.0 of the data set is a differently shaped body: meshes of a later system
+  must fit the bones of release 3.0 (D-34).
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on
