@@ -14,7 +14,11 @@ export type MeshOrigin =
   /** One or more BodyParts3D parts, merged. */
   | { readonly kind: 'parts'; readonly names: readonly string[] }
   /** A region cut out of one BodyParts3D part (the hip bone is one piece there). */
-  | { readonly kind: 'region'; readonly of: string; readonly region: HipRegion | SacralRegion }
+  | {
+      readonly kind: 'region';
+      readonly of: string;
+      readonly region: HipRegion | SacralRegion | CostalArchRegion;
+    }
   /** A copy of another mesh, moved and scaled: a stand-in for a part the data lacks. */
   | { readonly kind: 'copy'; readonly of: string }
   /** A small generated shape: a stand-in for a part the data lacks. */
@@ -22,6 +26,8 @@ export type MeshOrigin =
 
 export type HipRegion = 'ilium' | 'ischium' | 'pubis';
 export type SacralRegion = 'sacrum' | 'coccyx';
+/** The cartilages of the eighth to tenth ribs, which the data set has as one piece per side. */
+export type CostalArchRegion = 'eighth' | 'ninth' | 'tenth';
 
 const ORDINALS = [
   'first',
@@ -140,7 +146,14 @@ export function originOf(meshId: string): MeshOrigin | undefined {
 
   if (kind === 'cartilage') {
     const match = /^costal-cartilage-(\d+)$/.exec(slug);
-    return match ? parts(sided(side, `${ordinal(Number(match[1]))} costal cartilage`)) : undefined;
+    if (!match) return undefined;
+    const n = Number(match[1]);
+    // The cartilages of the first seven ribs are parts of their own. Those of the eighth
+    // to tenth ribs run into one another, and the data set has them as one part per side.
+    if (n === 8) return { kind: 'region', of: sided(side, 'costal cartilage'), region: 'eighth' };
+    if (n === 9) return { kind: 'region', of: sided(side, 'costal cartilage'), region: 'ninth' };
+    if (n === 10) return { kind: 'region', of: sided(side, 'costal cartilage'), region: 'tenth' };
+    return n >= 1 && n <= 7 ? parts(sided(side, `${ordinal(n)} costal cartilage`)) : undefined;
   }
 
   if (kind !== 'bone') return undefined;

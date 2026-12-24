@@ -1,6 +1,15 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
+
+/**
+ * `findBy...` and `waitFor` give up after one second unless told otherwise. A
+ * page that is loaded on demand and then reads a file can take longer than
+ * that when the whole suite runs on a slow machine, and the test then fails
+ * although nothing is wrong (seen with the About page on two cores). A test
+ * that passes does not wait any longer because of this.
+ */
+configure({ asyncUtilTimeout: 5000 });
 
 /**
  * React reports its warnings (two children with the same key, a state update

@@ -21,8 +21,8 @@ describe('generated skeletal hierarchy', () => {
     expect(count('bone')).toBe(210);
     expect(count('tooth')).toBe(32);
     expect(count('feature')).toBe(453);
-    // The costal cartilages of the true ribs, seven on each side (our design, D-27).
-    expect(count('cartilage')).toBe(14);
+    // The costal cartilages of the first ten ribs, on each side (our design, D-27).
+    expect(count('cartilage')).toBe(20);
     expect(count('group')).toBe(249);
   });
 

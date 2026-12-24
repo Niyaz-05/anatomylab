@@ -13,7 +13,7 @@ import {
   triangleCount,
   vertexCount,
 } from './mesh';
-import type { HipRegion, SacralRegion } from './sources';
+import type { CostalArchRegion, HipRegion, SacralRegion } from './sources';
 
 /**
  * Meshes the BodyParts3D data does not contain as such. Everything in this
@@ -108,6 +108,129 @@ export function splitSacrum(piece: TriMesh): Record<SacralRegion, TriMesh> {
       selectFaces(piece, (face) => faceCentre(piece, face)[1] < level),
     ),
   };
+}
+
+// --- The cartilages of the eighth to tenth ribs -------------------------------
+
+/** A place of the cartilage is joined to a rib when it is at most this much (metres) further from it than the nearest place. */
+const JOINED = 0.002;
+
+/**
+ * The data set has the cartilages of the eighth, ninth and tenth ribs as one
+ * piece per side. Each of the three runs from the end of its rib towards the
+ * middle and upwards and ends where it joins the cartilage above it; the
+ * eighth joins the seventh. The piece is cut at those joins.
+ *
+ * The joins are found by coming closer to the seventh cartilage, measured over
+ * the surface of the piece. The ends at the three ribs are the places furthest
+ * from it. On the way, the cartilage of the tenth rib runs into that of the
+ * ninth, and the two into that of the eighth: from the place where two meet,
+ * everything nearer belongs to the upper one.
+ */
+export function splitCostalArch(
+  piece: TriMesh,
+  ribs: readonly [eighth: TriMesh, ninth: TriMesh, tenth: TriMesh],
+  seventhCartilage: TriMesh,
+): Record<CostalArchRegion, TriMesh> {
+  const vertices = vertexCount(piece);
+  const point = new Vector3();
+  const target = { point: new Vector3(), distance: 0, faceIndex: 0 };
+  /** The vertices of the piece that are joined to another mesh. */
+  const joinedTo = (other: TriMesh): number[] => {
+    const { bvh } = solidOf(other);
+    const distance = Float32Array.from({ length: vertices }, (_, v) => {
+      point.set(
+        piece.positions[v * 3] ?? 0,
+        piece.positions[v * 3 + 1] ?? 0,
+        piece.positions[v * 3 + 2] ?? 0,
+      );
+      return bvh.closestPointToPoint(point, target)?.distance ?? Infinity;
+    });
+    let nearest = Infinity;
+    for (const value of distance) nearest = Math.min(nearest, value);
+    const joined: number[] = [];
+    distance.forEach((value, v) => {
+      if (value <= nearest + JOINED) joined.push(v);
+    });
+    return joined;
+  };
+
+  // 1. How far every vertex is from the seventh cartilage, over the surface.
+  const neighbours = neighboursOf(piece);
+  const far = new Float64Array(vertices).fill(Infinity);
+  for (const v of joinedTo(seventhCartilage)) far[v] = 0;
+  distancesOver(piece, neighbours, far);
+
+  // 2. Take the vertices from the furthest to the nearest. Those taken so far form
+  //    groups of neighbours. A group is named after the uppermost rib it is joined to
+  //    (0 the eighth, 2 the tenth), and so is every vertex at the moment it is taken.
+  const joined = new Int8Array(vertices).fill(-1);
+  ribs.forEach((rib, index) => {
+    for (const v of joinedTo(rib)) if ((joined[v] ?? -1) === -1) joined[v] = index;
+  });
+  const order = Array.from({ length: vertices }, (_, v) => v).sort(
+    (a, b) => (far[b] ?? 0) - (far[a] ?? 0),
+  );
+  const parent = new Int32Array(vertices).fill(-1);
+  const find = (v: number): number => {
+    let root = v;
+    while ((parent[root] ?? root) !== root) root = parent[root] ?? root;
+    while ((parent[v] ?? v) !== root) {
+      const next = parent[v] ?? v;
+      parent[v] = root;
+      v = next;
+    }
+    return root;
+  };
+  const nameOfGroup = new Int8Array(vertices).fill(-1);
+  const region = new Int8Array(vertices).fill(-1);
+  for (const v of order) {
+    parent[v] = v;
+    let name = joined[v] ?? -1;
+    for (let i = neighbours.start[v] ?? 0; i < (neighbours.start[v + 1] ?? 0); i += 1) {
+      const other = neighbours.list[i] ?? 0;
+      if ((parent[other] ?? -1) === -1) continue;
+      const root = find(other);
+      if (root === v) continue;
+      const theirs = nameOfGroup[root] ?? -1;
+      if (theirs !== -1 && (name === -1 || theirs < name)) name = theirs;
+      parent[root] = v;
+    }
+    nameOfGroup[v] = name;
+    region[v] = name;
+  }
+  // A bump that is no end of a rib was taken before its group had a name: it gets
+  // the name of the cartilage it sits on.
+  const queue: number[] = [];
+  for (let v = 0; v < vertices; v += 1) if ((region[v] ?? -1) !== -1) queue.push(v);
+  for (const v of queue) {
+    for (let i = neighbours.start[v] ?? 0; i < (neighbours.start[v + 1] ?? 0); i += 1) {
+      const other = neighbours.list[i] ?? 0;
+      if ((region[other] ?? -1) !== -1) continue;
+      region[other] = region[v] ?? -1;
+      queue.push(other);
+    }
+  }
+
+  // 3. A triangle goes with its corner that is furthest from the seventh cartilage.
+  const regionOfFace = (face: number): number => {
+    let best = -1;
+    let furthest = -Infinity;
+    for (let k = 0; k < 3; k += 1) {
+      const v = piece.indices[face * 3 + k] ?? 0;
+      if ((far[v] ?? 0) > furthest) {
+        furthest = far[v] ?? 0;
+        best = region[v] ?? -1;
+      }
+    }
+    return best;
+  };
+  const part = (index: number): TriMesh =>
+    subMesh(
+      piece,
+      selectFaces(piece, (face) => regionOfFace(face) === index),
+    );
+  return { eighth: part(0), ninth: part(1), tenth: part(2) };
 }
 
 // --- Stand-ins ----------------------------------------------------------------
@@ -248,8 +371,15 @@ const TURNED_AWAY = 0.008;
 const LIFT = 0.00012;
 /** A surface never takes more than this share of its bone. */
 const MAX_SHARE = 0.4;
-/** How often the outline of a surface is evened out (see `evenOutline`). */
-const OUTLINE_PASSES = 2;
+/**
+ * Over which distance the outline of a surface is evened out (see `evenOutline`):
+ * a share of the width of a square of the same area, within limits (metres).
+ */
+const OUTLINE = { share: 0.1, least: 0.0004, most: 0.002 } as const;
+/** `evenOutline` answers in millimetres from the border (metres per unit). */
+const OUTLINE_UNIT = 0.001;
+/** No surface lies here: a number far above every answer of `evenOutline`. */
+const FREE = 1e6;
 
 type Axis = 'absX' | 'z' | 'upright';
 
@@ -460,6 +590,162 @@ function smoothField(mesh: TriMesh, field: Float32Array, passes: number): Float3
   return current;
 }
 
+/** For every vertex, the vertices it shares a triangle with (some more than once). */
+interface Neighbours {
+  readonly start: Uint32Array;
+  readonly list: Uint32Array;
+}
+
+function neighboursOf(mesh: TriMesh): Neighbours {
+  const vertices = vertexCount(mesh);
+  const start = new Uint32Array(vertices + 1);
+  for (const v of mesh.indices) start[v + 1] = (start[v + 1] ?? 0) + 2;
+  for (let v = 0; v < vertices; v += 1) start[v + 1] = (start[v + 1] ?? 0) + (start[v] ?? 0);
+  const list = new Uint32Array(start[vertices] ?? 0);
+  const filled = new Uint32Array(vertices);
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    for (let k = 0; k < 3; k += 1) {
+      const v = mesh.indices[i + k] ?? 0;
+      for (const other of [
+        mesh.indices[i + ((k + 1) % 3)] ?? 0,
+        mesh.indices[i + ((k + 2) % 3)] ?? 0,
+      ]) {
+        list[(start[v] ?? 0) + (filled[v] ?? 0)] = other;
+        filled[v] = (filled[v] ?? 0) + 1;
+      }
+    }
+  }
+  return { start, list };
+}
+
+/**
+ * How far every vertex is from the nearest place of departure, measured along
+ * the edges of the mesh. `from` holds the distance at the vertices where the
+ * way starts and Infinity at all others; it is filled in and given back.
+ */
+function distancesOver(mesh: TriMesh, neighbours: Neighbours, from: Float64Array): Float64Array {
+  const p = mesh.positions;
+  const lengthOf = (a: number, b: number): number =>
+    Math.hypot(
+      (p[a * 3] ?? 0) - (p[b * 3] ?? 0),
+      (p[a * 3 + 1] ?? 0) - (p[b * 3 + 1] ?? 0),
+      (p[a * 3 + 2] ?? 0) - (p[b * 3 + 2] ?? 0),
+    );
+  // A heap of [distance, vertex] with the nearest on top.
+  const heap: [number, number][] = [];
+  const push = (entry: [number, number]): void => {
+    let at = heap.length;
+    heap.push(entry);
+    while (at > 0) {
+      const above = (at - 1) >> 1;
+      const other = heap[above];
+      if (!other || other[0] <= entry[0]) break;
+      heap[at] = other;
+      at = above;
+    }
+    heap[at] = entry;
+  };
+  const pop = (): [number, number] | undefined => {
+    const top = heap[0];
+    const last = heap.pop();
+    if (!last || heap.length === 0) return top;
+    let at = 0;
+    for (;;) {
+      let child = at * 2 + 1;
+      if (child >= heap.length) break;
+      const right = heap[child + 1];
+      if (right && right[0] < (heap[child]?.[0] ?? Infinity)) child += 1;
+      const next = heap[child];
+      if (!next || next[0] >= last[0]) break;
+      heap[at] = next;
+      at = child;
+    }
+    heap[at] = last;
+    return top;
+  };
+  from.forEach((distance, v) => {
+    if (distance < Infinity) push([distance, v]);
+  });
+  for (let entry = pop(); entry; entry = pop()) {
+    const [distance, v] = entry;
+    if (distance > (from[v] ?? Infinity)) continue;
+    for (let i = neighbours.start[v] ?? 0; i < (neighbours.start[v + 1] ?? 0); i += 1) {
+      const other = neighbours.list[i] ?? 0;
+      const through = distance + lengthOf(v, other);
+      if (through < (from[other] ?? Infinity)) {
+        from[other] = through;
+        push([through, other]);
+      }
+    }
+  }
+  return from;
+}
+
+/**
+ * Averages a number per vertex over the surface around the vertex: over the
+ * vertices that are reached through neighbours within 2.5 times `width`
+ * (metres), each counted by the area it stands for and by a bell curve of its
+ * distance.
+ *
+ * Averaging with the neighbours alone (`smoothField`) covers a distance that
+ * depends on the triangles: a centimetre on a flat shaft, less than a
+ * millimetre where a bone has fine relief and its triangles are small. This
+ * one covers the same distance everywhere. Where the triangles are larger than
+ * that, a vertex has nothing within reach and keeps its number. (Reaching
+ * further there was tried: on a facet that is no larger than its triangles the
+ * average is then taken over more bone than the facet covers, and means
+ * nothing.)
+ */
+function smoothOver(
+  mesh: TriMesh,
+  field: ArrayLike<number>,
+  areas: ArrayLike<number>,
+  neighbours: Neighbours,
+  width: number,
+): Float32Array {
+  const vertices = vertexCount(mesh);
+  const p = mesh.positions;
+  const result = Float32Array.from(field);
+  const reach = (2.5 * width) ** 2;
+  /** The vertex whose surroundings a vertex was last collected for. */
+  const seenFor = new Int32Array(vertices).fill(-1);
+  const queue = new Int32Array(vertices);
+  for (let v = 0; v < vertices; v += 1) {
+    const x = p[v * 3] ?? 0;
+    const y = p[v * 3 + 1] ?? 0;
+    const z = p[v * 3 + 2] ?? 0;
+    const squaredDistance = (other: number): number =>
+      ((p[other * 3] ?? 0) - x) ** 2 +
+      ((p[other * 3 + 1] ?? 0) - y) ** 2 +
+      ((p[other * 3 + 2] ?? 0) - z) ** 2;
+    let sum = 0;
+    let weights = 0;
+    let head = 0;
+    let tail = 0;
+    queue[tail] = v;
+    tail += 1;
+    seenFor[v] = v;
+    while (head < tail) {
+      const u = queue[head] ?? 0;
+      head += 1;
+      const weight = (areas[u] ?? 0) * Math.exp(-squaredDistance(u) / (2 * width * width));
+      sum += weight * (field[u] ?? 0);
+      weights += weight;
+      for (let i = neighbours.start[u] ?? 0; i < (neighbours.start[u + 1] ?? 0); i += 1) {
+        const other = neighbours.list[i] ?? 0;
+        if (seenFor[other] === v) continue;
+        seenFor[other] = v;
+        if (squaredDistance(other) <= reach) {
+          queue[tail] = other;
+          tail += 1;
+        }
+      }
+    }
+    if (weights > 0) result[v] = sum / weights;
+  }
+  return result;
+}
+
 /** The share of the surface that belongs to each vertex: a third of every triangle around it. */
 function vertexAreas(mesh: TriMesh): Float32Array {
   const areas = new Float32Array(vertexCount(mesh));
@@ -475,44 +761,96 @@ function vertexAreas(mesh: TriMesh): Float32Array {
 
 /**
  * Evens out the outline of a surface. `field` says per vertex where the
- * surface is (at most 1); so does the answer.
+ * surface is (at most 1). So does the answer, in a measure of its own: 1 at
+ * the border, and one more for every millimetre outwards (`OUTLINE_UNIT`).
  *
  * Where a rule decides per vertex (this vertex belongs to another surface,
- * that one lies off the sphere), the border between "in" and "out" follows the
- * edges of the triangles, and on the grid-like meshes of the data set that
- * shows as steps. Averaging the numbers of neighbouring vertices turns the
- * steps into a line. Averaging alone would also shrink the surface, and a
- * small facet would vanish, so the border is then put where the surface is as
- * large as it was before.
+ * that one lies off the sphere, a third looks away from the partner), the
+ * border between "in" and "out" follows the edges of the triangles and every
+ * dent of the bone: steps, spikes and slivers. Three things make a line of it.
+ *
+ * 1. The numbers are replaced by the distance from the border, over the
+ *    surface of the bone (less than nothing inside). A distance changes evenly
+ *    along a long triangle, so the place where the border crosses it can be
+ *    told from its corners; a rule that only says "in" or "out" puts the
+ *    border in the middle of every edge, however long.
+ * 2. The distances are averaged over the surface around each vertex (see
+ *    `smoothOver`). A spike or a sliver is narrow, so nothing in it is far
+ *    from the border, and it goes; so does a pinhole. The distance that is
+ *    averaged over grows with the surface, so a small facet keeps its shape.
+ * 3. Averaging alone would also shrink the surface, and a small facet would
+ *    vanish, so the border is then put where the surface is as large as it
+ *    was before.
  */
 export function evenOutline(
   mesh: TriMesh,
   field: ArrayLike<number>,
   areas: ArrayLike<number> = vertexAreas(mesh),
+  neighbours: Neighbours = neighboursOf(mesh),
 ): Float32Array {
-  // Beyond 0 and 2 a number says nothing about where the border runs, and one
-  // large number next to it would pull the border onto the nearest edge.
-  const limited = Float32Array.from(field, (value) => Math.min(2, Math.max(0, value)));
+  const vertices = vertexCount(mesh);
+  const inside = (v: number): boolean => (field[v] ?? 2) <= 1;
   let wanted = 0;
-  for (let v = 0; v < limited.length; v += 1) {
-    if ((limited[v] ?? 2) <= 1) wanted += areas[v] ?? 0;
+  let everywhere = true;
+  for (let v = 0; v < vertices; v += 1) {
+    if (inside(v)) wanted += areas[v] ?? 0;
+    else everywhere = false;
   }
-  if (wanted === 0) return limited;
-  const smoothed = smoothField(mesh, limited, OUTLINE_PASSES);
-  const near: number[] = [];
-  for (let v = 0; v < smoothed.length; v += 1) if ((smoothed[v] ?? 2) < 2) near.push(v);
-  near.sort((a, b) => (smoothed[a] ?? 2) - (smoothed[b] ?? 2));
-  let level = 1;
+  if (wanted === 0) return new Float32Array(vertices).fill(2);
+  if (everywhere) return new Float32Array(vertices);
+
+  // 1. The distance from the border. It starts on the edges that the border crosses.
+  const p = mesh.positions;
+  // Beyond 0 and 2 a number says nothing about where the border runs: a vertex that
+  // looks away from the partner has a large one, and would push the border all the
+  // way to its neighbours. (Written so that "not a number" counts as far outside.)
+  const limited = (v: number): number => {
+    const value = field[v] ?? 2;
+    return value < 2 ? Math.max(0, value) : 2;
+  };
+  const distance = new Float64Array(vertices).fill(Infinity);
+  for (let v = 0; v < vertices; v += 1) {
+    if (!inside(v)) continue;
+    const own = limited(v);
+    for (let i = neighbours.start[v] ?? 0; i < (neighbours.start[v + 1] ?? 0); i += 1) {
+      const other = neighbours.list[i] ?? 0;
+      if (inside(other)) continue;
+      const length = Math.hypot(
+        (p[other * 3] ?? 0) - (p[v * 3] ?? 0),
+        (p[other * 3 + 1] ?? 0) - (p[v * 3 + 1] ?? 0),
+        (p[other * 3 + 2] ?? 0) - (p[v * 3 + 2] ?? 0),
+      );
+      // The share of the edge that lies inside.
+      const t = (1 - own) / (limited(other) - own);
+      distance[v] = Math.min(distance[v] ?? Infinity, t * length);
+      distance[other] = Math.min(distance[other] ?? Infinity, (1 - t) * length);
+    }
+  }
+  distancesOver(mesh, neighbours, distance);
+  // A piece of the bone that the border does not touch counts as a metre away.
+  const signed = Float32Array.from(distance, (value, v) =>
+    inside(v) ? -Math.min(value, 1) : Math.min(value, 1),
+  );
+
+  // 2. Evened out.
+  const width = Math.min(OUTLINE.most, Math.max(OUTLINE.least, OUTLINE.share * Math.sqrt(wanted)));
+  const smoothed = smoothOver(mesh, signed, areas, neighbours, width);
+
+  // 3. The border goes where the surface is as large as before.
+  const order = Array.from({ length: vertices }, (_, v) => v).sort(
+    (a, b) => (smoothed[a] ?? 0) - (smoothed[b] ?? 0),
+  );
+  let level = 0;
   let covered = 0;
-  for (let i = 0; i < near.length; i += 1) {
-    covered += areas[near[i] ?? 0] ?? 0;
+  for (let i = 0; i < order.length; i += 1) {
+    covered += areas[order[i] ?? 0] ?? 0;
     if (covered < wanted) continue;
-    const here = smoothed[near[i] ?? 0] ?? 1;
-    const next = smoothed[near[i + 1] ?? -1] ?? 2;
+    const here = smoothed[order[i] ?? 0] ?? 0;
+    const next = smoothed[order[i + 1] ?? -1] ?? here;
     level = (here + next) / 2;
     break;
   }
-  return smoothed.map((value) => value - level + 1);
+  return smoothed.map((value) => (value - level) / OUTLINE_UNIT + 1);
 }
 
 /**
@@ -796,34 +1134,6 @@ export function fitSphere(positions: ArrayLike<number>, picked: ArrayLike<number
     centre: [x + (middle[0] ?? 0), y + (middle[1] ?? 0), z + (middle[2] ?? 0)],
     radius: Math.sqrt(squaredRadius),
   };
-}
-
-/** For every vertex, the vertices it shares a triangle with (some more than once). */
-interface Neighbours {
-  readonly start: Uint32Array;
-  readonly list: Uint32Array;
-}
-
-function neighboursOf(mesh: TriMesh): Neighbours {
-  const vertices = vertexCount(mesh);
-  const start = new Uint32Array(vertices + 1);
-  for (const v of mesh.indices) start[v + 1] = (start[v + 1] ?? 0) + 2;
-  for (let v = 0; v < vertices; v += 1) start[v + 1] = (start[v + 1] ?? 0) + (start[v] ?? 0);
-  const list = new Uint32Array(start[vertices] ?? 0);
-  const filled = new Uint32Array(vertices);
-  for (let i = 0; i < mesh.indices.length; i += 3) {
-    for (let k = 0; k < 3; k += 1) {
-      const v = mesh.indices[i + k] ?? 0;
-      for (const other of [
-        mesh.indices[i + ((k + 1) % 3)] ?? 0,
-        mesh.indices[i + ((k + 2) % 3)] ?? 0,
-      ]) {
-        list[(start[v] ?? 0) + (filled[v] ?? 0)] = other;
-        filled[v] = (filled[v] ?? 0) + 1;
-      }
-    }
-  }
-  return { start, list };
 }
 
 /**
@@ -1157,10 +1467,11 @@ export function buildFeatures(
     }
 
     // Step 2. Round surfaces are continued, but never into a place that belongs to another one.
-    const neighbours = hostSize >= ROUND.minHost ? neighboursOf(host) : null;
+    const neighbours = neighboursOf(host);
+    const round = hostSize >= ROUND.minHost;
     const areas = vertexAreas(host);
     // Where the surfaces that are finished lie (at most 1 there): no two may overlap.
-    const claimed = new Float32Array(vertices).fill(2);
+    const claimed = new Float32Array(vertices).fill(FREE);
     // Per vertex, the two surfaces that are nearest by their place of contact.
     const nearest = new Float32Array(vertices).fill(2);
     const nearestIs = new Int32Array(vertices).fill(-1);
@@ -1178,10 +1489,17 @@ export function buildFeatures(
       }
     });
 
-    found.forEach(({ meshId, own }, index) => {
+    found.forEach(({ meshId, own: reached }, index) => {
+      // A place within reach of two partners belongs to the surface whose partner is
+      // nearer, each measured by its own reach. Otherwise the surface that is finished
+      // first would take all of it, and the other would be left with a sliver beyond.
+      const own = reached.map((value, v) => {
+        const other = (nearestIs[v] === index ? second[v] : nearest[v]) ?? 2;
+        return Math.max(value, 1 + value - other);
+      });
       let field = own;
       const contact = areaOfMesh(cutBelow(host, own, 1));
-      if (neighbours && contact > 0) {
+      if (round && contact > 0) {
         const most = Math.min(hostArea * MAX_SHARE, contact * ROUND.maxGrowth);
         // Where the other surfaces are: the finished ones, and the places of contact of the rest.
         const others = claimed.map((value, v) =>
@@ -1193,10 +1511,10 @@ export function buildFeatures(
       // Step 3. A smooth outline, and nothing where a finished surface lies
       // already: `2 - claimed` is at least 1 exactly there, so the two share
       // one border and neither covers the other.
-      const even = evenOutline(host, field, areas);
-      const final = even.map((value, v) => Math.max(value, 2 - (claimed[v] ?? 2)));
+      const even = evenOutline(host, field, areas, neighbours);
+      const final = even.map((value, v) => Math.max(value, 2 - (claimed[v] ?? FREE)));
       for (let v = 0; v < vertices; v += 1) {
-        claimed[v] = Math.min(claimed[v] ?? 2, final[v] ?? 2);
+        claimed[v] = Math.min(claimed[v] ?? FREE, final[v] ?? FREE);
       }
       let patch = cutBelow(host, final, 1);
       if (triangleCount(patch) > 0) patch = withoutSpecks(patch);

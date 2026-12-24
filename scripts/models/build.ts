@@ -15,7 +15,7 @@ import { reorder } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import { PATHS, readJson, ROOT } from '../../content-src/files';
 import { hierarchyFileSchema } from '../../src/domain/hierarchy/schema';
-import { BP3D, loadElementIndex, skeletonSources } from './bodyparts3d';
+import { BP3D, loadPartFiles, requiredFiles, skeletonSources } from './bodyparts3d';
 import { loadLevels, saveLevels } from './cache';
 import {
   buildFeatures,
@@ -24,6 +24,7 @@ import {
   movedCopy,
   ossicleStandIns,
   raised,
+  splitCostalArch,
   splitHipBone,
   splitSacrum,
 } from './derive';
@@ -58,10 +59,10 @@ import { splitMeshId } from './sources';
  * pnpm models:build
  *
  * Builds the skeleton from the BodyParts3D files (`pnpm models:fetch`):
- * turns them into our coordinate frame, refines and smooths the coarse source
- * meshes, bakes soft shading into the vertices, derives the meshes the source
- * lacks, and writes one compressed .glb per level of detail together with
- * public/assets/manifest.json. See docs/MODEL_PIPELINE.md.
+ * turns them into our coordinate frame, refines and smooths the coarser
+ * source meshes, bakes soft shading into the vertices, derives the meshes the
+ * source lacks, and writes one compressed .glb per level of detail together
+ * with public/assets/manifest.json. See docs/MODEL_PIPELINE.md.
  */
 
 /** Triangles of bones, teeth and cartilages per level of detail (surfaces come on top). */
@@ -102,8 +103,9 @@ const LICENCE = {
   url: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html',
   attribution:
     'BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. ' +
+    `Built from release ${BP3D.release} (polygon reduction ${BP3D.reduction}). ` +
     'Changed for this app: converted, loose fragments left out, smoothed and simplified; ' +
-    'hip bone, sacrum and coccyx separated; ' +
+    'hip bone, sacrum and coccyx separated; the cartilage of the eighth to tenth ribs cut into three; ' +
     'articular surfaces computed; wisdom teeth and ear ossicles are stand-ins that are not part of BodyParts3D.',
 };
 
@@ -243,7 +245,7 @@ interface Prepared {
 /** Steps 1 and 2: the parts of the data set, in our frame and standing on the origin. */
 function readPieces(
   sources: ReturnType<typeof skeletonSources>,
-  index: ReadonlyMap<string, readonly string[]>,
+  files: ReadonlyMap<string, string>,
 ): { pieces: Piece[]; height: number; fragments: Fragments } {
   // 1. Read the source parts. Parts that are cut into several meshes are read once.
   //    A few parts come with loose fragments of a few triangles, which are left out.
@@ -260,11 +262,11 @@ function readPieces(
       weld(
         fromBodyParts3d(
           merge(
-            names
-              .flatMap((name) => index.get(name) ?? [])
-              .map((element) =>
-                parseObj(readFileSync(join(BP3D.objDir, `${element}.obj`), 'utf8')),
-              ),
+            names.map((name) => {
+              const file = files.get(name);
+              if (!file) throw new Error(`BodyParts3D has no part named "${name}"`);
+              return parseObj(readFileSync(join(BP3D.objDir, `${file}.obj`), 'utf8'));
+            }),
           ),
         ),
       ),
@@ -295,10 +297,10 @@ function readPieces(
 /** Steps 1 to 4: from the source files to the lit meshes of the three levels. */
 function prepare(
   sources: ReturnType<typeof skeletonSources>,
-  index: ReadonlyMap<string, readonly string[]>,
+  files: ReadonlyMap<string, string>,
 ): Prepared {
   log('Reading the source files');
-  const { pieces, height, fragments } = readPieces(sources, index);
+  const { pieces, height, fragments } = readPieces(sources, files);
   const sourceTriangles = totalTriangles(pieces) + fragments.triangles;
   log(`${pieces.length} source parts, ${sourceTriangles} triangles, height ${height.toFixed(3)} m`);
   log(
@@ -306,10 +308,11 @@ function prepare(
       `of ${fragments.parts.length} parts`,
   );
 
-  // 3. Refine: the source is coarse (a femur has about 3,000 triangles). Loop subdivision
-  //    gives smooth outlines close up without inventing detail the source does not have.
-  //    The vertices are moved outwards first, so that the smooth surface passes through
-  //    the places of the source vertices instead of well inside them.
+  // 3. Refine: the long bones and the hip bones are coarse in the source (a femur has
+  //    about 13,000 triangles, 3 mm across). Loop subdivision gives them smooth outlines
+  //    close up without inventing detail the source does not have. The vertices are moved
+  //    outwards first, so that the smooth surface passes through the places of the source
+  //    vertices instead of well inside them. Parts that are fine enough stay as they are.
   log('Refining');
   let evened = 0;
   for (const piece of pieces) {
@@ -376,13 +379,13 @@ function prepare(
 async function main(): Promise<void> {
   if (!existsSync(BP3D.objDir)) throw new Error('Run "pnpm models:fetch" first.');
   await Promise.all([simplifierReady(), MeshoptEncoder.ready]);
-  const index = loadElementIndex();
+  const files = loadPartFiles();
   const sources = skeletonSources();
 
   const cacheKey = createHash('sha256')
     .update(
       JSON.stringify({
-        version: 6,
+        version: 7,
         BUDGET,
         EDGE_TARGET,
         MAX_REFINEMENTS,
@@ -390,9 +393,10 @@ async function main(): Promise<void> {
         CREASES,
         LIGHT,
         sources,
-        files: readdirSync(BP3D.objDir)
+        release: [BP3D.release, BP3D.reduction],
+        files: [...requiredFiles(sources, files)]
           .sort()
-          .map((name) => [name, statSync(join(BP3D.objDir, name)).size]),
+          .map((name) => [name, statSync(join(BP3D.objDir, `${name}.obj`)).size]),
       }),
     )
     .digest('hex');
@@ -403,7 +407,7 @@ async function main(): Promise<void> {
     log('Using the cached meshes (sources and settings are unchanged)');
     prepared = { ...(readJson(summaryFile) as Omit<Prepared, 'levels'>), levels: cached };
   } else {
-    prepared = prepare(sources, index);
+    prepared = prepare(sources, files);
     saveLevels(CACHE, cacheKey, prepared.levels);
     const { levels: _levels, ...summary } = prepared;
     writeFileSync(summaryFile, JSON.stringify(summary));
@@ -433,7 +437,7 @@ async function main(): Promise<void> {
   // documents quote is always the one of the files that ship.
   log('Measuring how far the finest level lies from the vertices of the data set');
   const fidelity: Fidelity = fidelityOf(
-    readPieces(sources, index).pieces.map((piece) => ({
+    readPieces(sources, files).pieces.map((piece) => ({
       key: piece.key,
       source: piece.mesh,
       surface: need(at0, piece.key),
@@ -472,16 +476,38 @@ async function main(): Promise<void> {
   for (const level of [level0, level1, level2]) {
     const byKey = new Map(level.map((piece) => [piece.key, piece.mesh]));
     const meshes = new Map<string, TriMesh>();
+    // A part that is cut into several meshes is cut once per level.
+    const cuts = new Map<string, Map<string, TriMesh>>();
+    const cutOf = (of: string, side: 'left' | 'right'): Map<string, TriMesh> => {
+      let cut = cuts.get(of);
+      if (!cut) {
+        const piece = need(byKey, `piece:${of}`);
+        const parts: Record<string, TriMesh> =
+          of === 'sacrum'
+            ? splitSacrum(piece)
+            : of.endsWith('costal cartilage')
+              ? splitCostalArch(
+                  piece,
+                  [
+                    need(byKey, `bone.rib-8.${side}`),
+                    need(byKey, `bone.rib-9.${side}`),
+                    need(byKey, `bone.rib-10.${side}`),
+                  ],
+                  need(byKey, `cartilage.costal-cartilage-7.${side}`),
+                )
+              : splitHipBone(piece, sockets[side]);
+        cut = new Map(Object.entries(parts));
+        cuts.set(of, cut);
+      }
+      return cut;
+    };
     for (const { meshId, origin } of sources) {
       if (origin.kind === 'parts') meshes.set(meshId, need(byKey, meshId));
       else if (origin.kind === 'region') {
-        const piece = need(byKey, `piece:${origin.of}`);
-        const side = splitMeshId(meshId).side;
-        const parts: Record<string, TriMesh> =
-          origin.of === 'sacrum'
-            ? splitSacrum(piece)
-            : splitHipBone(piece, sockets[side ?? 'left']);
-        meshes.set(meshId, need(new Map(Object.entries(parts)), origin.region));
+        const mesh = need(cutOf(origin.of, splitMeshId(meshId).side ?? 'left'), origin.region);
+        // A coarse level must not lose a structure: every level has the same meshes.
+        if (triangleCount(mesh) === 0) throw new Error(`The cut left nothing of ${meshId}`);
+        meshes.set(meshId, mesh);
       }
     }
     for (const { meshId, origin } of sources) {
@@ -556,7 +582,7 @@ async function main(): Promise<void> {
     REPORT,
     `${JSON.stringify(
       {
-        source: 'BodyParts3D 4.0 (is-a tree, polygon reduction 99%)',
+        source: `BodyParts3D ${BP3D.release} (polygon reduction ${BP3D.reduction})`,
         sourceParts,
         sourceTriangles,
         sourceFragmentsLeftOut: { ...fragments, parts: [...fragments.parts].sort() },

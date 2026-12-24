@@ -17,7 +17,8 @@ import {
  * Pictures of the skeleton model for docs/SKELETON_MODEL_REPORT.md: the whole
  * body and close-ups of the regions the research screenshots show (`03_01`
  * whole body, `03_05` thorax, `03_06` pelvis, `03_07` knees), plus the hand,
- * the skull and the shoulder.
+ * the skull, the shoulder, the foot, the lower edge of the rib cage with the
+ * cartilages of ribs 8 to 10, and the wrist at close range.
  *
  * The test browser draws with the processor, so by itself it gets the lightest
  * level of detail. The close-ups are taken with the quality setting "High",
@@ -43,7 +44,7 @@ const home = async (page: Page): Promise<void> => {
 test.describe('skeleton model, narrow window (1102 x 866)', () => {
   test('whole body and close-ups', async ({ page }) => {
     // Many frames of the full model, drawn by the processor.
-    test.setTimeout(900_000);
+    test.setTimeout(1_200_000);
     await openModel(page);
     const viewport = page.getByTestId('viewport');
     await expect(viewport).toHaveAttribute('data-model-level', MODEL_LEVEL);
@@ -65,6 +66,8 @@ test.describe('skeleton model, narrow window (1102 x 866)', () => {
       ['08-skull', 'bone.maxilla.left', 0.55],
       ['09-shoulder', 'bone.scapula.left', 0.45],
       ['10-foot', 'bone.talus.left', 0.4],
+      ['11-lower-ribs', 'cartilage.costal-cartilage-8.left', 0.55],
+      ['12-wrist-close', 'bone.capitate-bone.left', 0.2],
     ];
     for (const [name, meshId, distance] of closeUps) {
       await zoomInOn(page, meshId, distance);

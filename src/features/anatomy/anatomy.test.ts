@@ -13,7 +13,7 @@ import {
 describe('anatomy data of the app', () => {
   it('loads the hierarchy with the skeletal system in place', () => {
     expect(table.roots.map((node) => node.id)).toContain('system.skeletal');
-    expect(structureNodes).toHaveLength(709);
+    expect(structureNodes).toHaveLength(715);
     expect(systemBar).toHaveLength(12);
   });
 
@@ -69,7 +69,7 @@ describe('anatomy data of the app', () => {
     expect(femur.length).toBeGreaterThan(1);
     expect(femur.every((id) => id.endsWith('.left'))).toBe(true);
     expect(structuresOf('bone.femur.left').map((node) => node.id)).toEqual(['bone.femur.left']);
-    expect(structuresOf('system.skeletal')).toHaveLength(709);
+    expect(structuresOf('system.skeletal')).toHaveLength(715);
     expect(structuresOf('system.muscular')).toEqual([]);
     expect(structuresOf('no.such.node')).toEqual([]);
   });

@@ -220,6 +220,8 @@
         "bone.zygomatic-bone.right",
         "cartilage.costal-cartilage-1.left",
         "cartilage.costal-cartilage-1.right",
+        "cartilage.costal-cartilage-10.left",
+        "cartilage.costal-cartilage-10.right",
         "cartilage.costal-cartilage-2.left",
         "cartilage.costal-cartilage-2.right",
         "cartilage.costal-cartilage-3.left",
@@ -232,6 +234,10 @@
         "cartilage.costal-cartilage-6.right",
         "cartilage.costal-cartilage-7.left",
         "cartilage.costal-cartilage-7.right",
+        "cartilage.costal-cartilage-8.left",
+        "cartilage.costal-cartilage-8.right",
+        "cartilage.costal-cartilage-9.left",
+        "cartilage.costal-cartilage-9.right",
         "feature.atlas.facet-for-dens",
         "feature.atlas.inferior-articular-surface",
         "feature.atlas.superior-articular-surface",
@@ -721,21 +727,21 @@
       "lods": [
         {
           "level": 0,
-          "file": "skeletal/skeleton.lod0.776057ea.glb",
-          "sizeBytes": 9807992,
-          "triangles": 1458216
+          "file": "skeletal/skeleton.lod0.b9cae71b.glb",
+          "sizeBytes": 9999076,
+          "triangles": 1459099
         },
         {
           "level": 1,
-          "file": "skeletal/skeleton.lod1.aa5769ff.glb",
-          "sizeBytes": 4314808,
-          "triangles": 495607
+          "file": "skeletal/skeleton.lod1.a480b6be.glb",
+          "sizeBytes": 4336052,
+          "triangles": 490644
         },
         {
           "level": 2,
-          "file": "skeletal/skeleton.lod2.8816c274.glb",
-          "sizeBytes": 2095688,
-          "triangles": 141403
+          "file": "skeletal/skeleton.lod2.ca83d312.glb",
+          "sizeBytes": 2113596,
+          "triangles": 141366
         }
       ],
       "geometryCompression": "meshopt",
@@ -746,7 +752,7 @@
         "holder": "The Database Center for Life Science (DBCLS)",
         "spdx": "CC-BY-4.0",
         "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html",
-        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Changed for this app: converted, loose fragments left out, smoothed and simplified; hip bone, sacrum and coccyx separated; articular surfaces computed; wisdom teeth and ear ossicles are stand-ins that are not part of BodyParts3D."
+        "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Built from release 3.0 (polygon reduction 95 %). Changed for this app: converted, loose fragments left out, smoothed and simplified; hip bone, sacrum and coccyx separated; the cartilage of the eighth to tenth ribs cut into three; articular surfaces computed; wisdom teeth and ear ossicles are stand-ins that are not part of BodyParts3D."
       }
     }
   ]

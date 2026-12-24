@@ -395,13 +395,15 @@ const ribs = group(
  * Our design (not observed): the research shows the costal cartilages in the
  * picture of the skeleton (screenshot 03_05) but never their rows in the tree.
  * They are filed here with the ribs they continue, as anatomy textbooks do.
- * The model has seven per side: the cartilages of the eighth to tenth ribs
- * run into the seventh.
+ * There are ten per side. Those of the eighth to tenth ribs run into one
+ * another and close the lower edge of the rib cage (ADD-18); the model cuts
+ * them apart where they join (docs/MODEL_PIPELINE.md, section 2). The
+ * eleventh and twelfth ribs end free.
  */
 const costalCartilages = group(
   'costal-cartilages',
   'Costal Cartilages',
-  range(1, 7).map((n) =>
+  range(1, 10).map((n) =>
     cartilage(`costal-cartilage-${n}`, `${at(ORDINALS, n - 1)} Costal Cartilage`, {
       latin: `Cartilago costalis ${at(COSTA, n - 1)}`,
     }),

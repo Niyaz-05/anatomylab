@@ -255,23 +255,48 @@ function rib(n: number): BufferGeometry {
   );
 }
 
-/** The cartilage that joins one of the upper seven ribs to the sternum. */
-function costalCartilage(n: number): BufferGeometry {
+/**
+ * The line a costal cartilage follows, from the end of its rib. The upper
+ * seven end at the side of the sternum; the eighth to tenth end on the
+ * cartilage above, a good third of the way along it.
+ */
+function costalCartilagePath(n: number): readonly [P3, P3, P3] {
   const from: P3 = [
     pick(RIB_END_X, n - 1),
     thoracic(n).y + 0.006 - pick(RIB_DROP, n - 1),
     pick(RIB_END_Z, n - 1),
   ];
+  if (n >= 8) {
+    const [start, middle] = costalCartilagePath(n - 1);
+    const to: P3 = [
+      lerp(start[0], middle[0], 0.75),
+      lerp(start[1], middle[1], 0.75),
+      lerp(start[2], middle[2], 0.75),
+    ];
+    return [
+      from,
+      // It sags a little on the way: the lower edge of the rib cage is an arch.
+      [lerp(from[0], to[0], 0.5), lerp(from[1], to[1], 0.35), lerp(from[2], to[2], 0.6)],
+      to,
+    ];
+  }
   // Where it meets the side of the sternum: lower and further forward from rib to rib.
   const to: P3 = [0.02, 1.385 - (n - 1) * 0.0235, 0.062 + (n - 1) * 0.006];
+  return [
+    from,
+    [lerp(from[0], to[0], 0.5), lerp(from[1], to[1], 0.4), lerp(from[2], to[2], 0.6)],
+    to,
+  ];
+}
+
+/** The cartilage of one of the upper ten ribs. */
+function costalCartilage(n: number): BufferGeometry {
+  const [from, middle, to] = costalCartilagePath(n);
   const thick: readonly [number, number] = [0.0035, 0.006];
   return tube(
     [
       { at: from, r: thick },
-      {
-        at: [lerp(from[0], to[0], 0.5), lerp(from[1], to[1], 0.4), lerp(from[2], to[2], 0.6)],
-        r: thick,
-      },
+      { at: middle, r: thick },
       { at: to, r: [0.0035, 0.0055] },
     ],
     { radial: 7, perSegment: 4, up: UP_Y },
@@ -903,7 +928,7 @@ export function placeholderShape(baseId: string): BufferGeometry | undefined {
   const costal = /^cartilage\.costal-cartilage-(\d+)$/.exec(baseId);
   if (costal) {
     const n = Number(costal[1]);
-    return n >= 1 && n <= 7 ? costalCartilage(n) : undefined;
+    return n >= 1 && n <= 10 ? costalCartilage(n) : undefined;
   }
 
   const digit = /^bone\.(proximal|middle|distal)-phalanx-of-(.+)$/.exec(baseId);

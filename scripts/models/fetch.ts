@@ -1,15 +1,15 @@
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import { BP3D, loadElementIndex, requiredElements, skeletonSources } from './bodyparts3d';
+import { BP3D, loadPartFiles, requiredFiles, skeletonSources } from './bodyparts3d';
 
 /**
  * pnpm models:fetch
  *
  * Downloads the BodyParts3D files the skeleton is built from. The archive is
- * 136 MB and the server is slow, so only the element files that are needed
- * are read out of it with HTTP range requests (about a fifth of the archive).
- * Nothing is sent to the server except the requests themselves.
+ * 548 MB, so only the files of the parts that are needed are read out of it
+ * with HTTP range requests (about 41 MB). Nothing is sent to the server except
+ * the requests themselves.
  */
 
 const PARALLEL = 6;
@@ -75,21 +75,23 @@ async function main(): Promise<void> {
     if (!response.ok) throw new Error(`HTTP ${response.status} for ${BP3D.listUrl}`);
     writeFileSync(BP3D.listFile, Buffer.from(await response.arrayBuffer()));
   }
-  const wanted = requiredElements(skeletonSources(), loadElementIndex());
+  const wanted = requiredFiles(skeletonSources(), loadPartFiles());
   const { entries, directoryOffset } = await readDirectory(BP3D.archiveUrl);
   const starts = [...entries.map((entry) => entry.offset), directoryOffset].sort((a, b) => a - b);
-  const byElement = new Map<string, Entry>();
+  // The files are named after the ID of their part: "FMA24474.obj", or "BP24.obj"
+  // for a part that the Foundational Model of Anatomy does not have.
+  const byPart = new Map<string, Entry>();
   for (const entry of entries) {
-    const match = /(FJ\d+)\.obj$/.exec(entry.name);
-    if (match?.[1]) byElement.set(match[1], entry);
+    const match = /((?:FMA|BP)\d+)\.obj$/.exec(entry.name);
+    if (match?.[1]) byPart.set(match[1], entry);
   }
-  const jobs: { element: string; entry: Entry; file: string }[] = [];
-  for (const element of wanted) {
-    const entry = byElement.get(element);
-    if (!entry) throw new Error(`The archive has no file for element ${element}`);
-    const file = join(BP3D.objDir, `${element}.obj`);
+  const jobs: { entry: Entry; file: string }[] = [];
+  for (const part of wanted) {
+    const entry = byPart.get(part);
+    if (!entry) throw new Error(`The archive has no file for part ${part}`);
+    const file = join(BP3D.objDir, `${part}.obj`);
     if (existsSync(file) && statSync(file).size === entry.size) continue;
-    jobs.push({ element, entry, file });
+    jobs.push({ entry, file });
   }
   const megabytes = jobs.reduce((sum, job) => sum + job.entry.compressedSize, 0) / 1e6;
   console.log(

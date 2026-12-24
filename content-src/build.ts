@@ -37,7 +37,7 @@ function main(): void {
     skeletal.nodes.filter((node) => node.kind === kind).length;
   console.log(
     `skeletal: ${skeletal.nodes.length} nodes - ${count('bone')} bones, ${count('tooth')} teeth, ` +
-      `${count('feature')} features, ${count('group')} groups, ` +
+      `${count('cartilage')} cartilages, ${count('feature')} features, ${count('group')} groups, ` +
       `${count('part') + count('surface') + count('landmark')} regions`,
   );
 }

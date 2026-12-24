@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { skeletonSources } from './bodyparts3d';
+import { parsePartList, requiredFiles, skeletonSources } from './bodyparts3d';
 import {
   buildFeatures,
   cutBelow,
@@ -7,6 +7,7 @@ import {
   fitSphere,
   movedCopy,
   raised,
+  splitCostalArch,
   splitHipBone,
   splitSacrum,
 } from './derive';
@@ -537,6 +538,54 @@ describe('the outline of a surface', () => {
 
     expect(triangleCount(cutBelow(flat, nothing, 1))).toBe(0);
   });
+
+  it('drops a spike and closes a pinhole', () => {
+    // The disc again, with a spike one vertex wide that sticks 6 mm out of it, and
+    // with one vertex missing 5 mm from its middle.
+    const spiked = disc(0.0153);
+    for (let v = 0; v < vertexCount(flat); v += 1) {
+      const x = (flat.positions[v * 3] ?? 0) - MIDDLE;
+      const z = (flat.positions[v * 3 + 2] ?? 0) - MIDDLE;
+      if (Math.abs(z) > 1e-6) continue;
+      if (x > 0.015 && x < 0.0215) spiked[v] = 0;
+      if (Math.abs(x + 0.005) < 1e-6) spiked[v] = 2;
+    }
+    const stepped = cutBelow(flat, spiked, 1);
+    const even = cutBelow(flat, evenOutline(flat, spiked), 1);
+    const plain = cutBelow(flat, evenOutline(flat, disc(0.0153)), 1);
+
+    // Both show in the border of the stepped piece; the evened piece is the disc again.
+    expect(unevenness(stepped)).toBeGreaterThan(0.0015);
+    expect(unevenness(even)).toBeLessThan(0.0003);
+    expect(areaOf(even) / areaOf(plain)).toBeGreaterThan(0.97);
+    expect(areaOf(even) / areaOf(plain)).toBeLessThan(1.03);
+  });
+
+  it('keeps the border near the surface on a long triangle', () => {
+    // A sheet of 10 mm in cells of 1 mm, and one point 10 mm beyond its right edge,
+    // joined to that edge by long, thin triangles.
+    const fine = sheet(10, () => 0);
+    const apex = vertexCount(fine);
+    const mesh: TriMesh = {
+      positions: Float32Array.from([...fine.positions, 0.02, 0, 0.005]),
+      indices: Uint32Array.from([
+        ...fine.indices,
+        ...Array.from({ length: 10 }, (_, z) => [z * 11 + 10, (z + 1) * 11 + 10, apex]).flat(),
+      ]),
+    };
+    // The surface is the sheet without its right edge, and three vertices of that edge.
+    const field = Float32Array.from({ length: apex + 1 }, (_, v) => {
+      const row = Math.floor(v / 11);
+      return v !== apex && (v % 11 < 10 || (row >= 4 && row <= 6)) ? 0 : 2;
+    });
+    const beyondTheEdge = (part: TriMesh): number => boundsOf(part).max[0] - 0.01;
+
+    // Deciding vertex by vertex puts the border in the middle of every edge: 5 mm out.
+    expect(beyondTheEdge(cutBelow(mesh, field, 1))).toBeCloseTo(0.005, 4);
+    // The three vertices are at most a millimetre and a half from the border beside
+    // them, and the border passes them at about that distance.
+    expect(beyondTheEdge(cutBelow(mesh, evenOutline(mesh, field), 1))).toBeLessThan(0.0025);
+  });
 });
 
 describe('round shapes', () => {
@@ -629,6 +678,40 @@ describe('articular surfaces', () => {
     expect(area).toBeLessThan(0.00045);
   });
 
+  it('gives a place within reach of two partners to the nearer one', () => {
+    const ground = sheet(40, () => 0);
+    for (let i = 0; i < ground.positions.length; i += 3) {
+      ground.positions[i] = (ground.positions[i] ?? 0) - 0.02;
+      ground.positions[i + 2] = (ground.positions[i + 2] ?? 0) - 0.02;
+    }
+    ground.normals = computeNormals(ground);
+    const y = (ground.normals[1] ?? 0) > 0 ? 0.002 : -0.002;
+    // Two plates of 12 mm side by side, 2 mm apart: each reaches well past the other's edge.
+    const beside = (shift: number): TriMesh => {
+      const mesh = plate(0.012, y);
+      for (let i = 0; i < mesh.positions.length; i += 3) {
+        mesh.positions[i] = (mesh.positions[i] ?? 0) + shift;
+      }
+      return mesh;
+    };
+    const meshes = new Map([
+      ['bone.ground', ground],
+      ['bone.one', beside(-0.007)],
+      ['bone.other', beside(0.007)],
+    ]);
+    const { features } = buildFeatures(meshes, [
+      { meshId: 'feature.ground.one', hostMeshId: 'bone.ground', towardMeshIds: ['bone.one'] },
+      { meshId: 'feature.ground.other', hostMeshId: 'bone.ground', towardMeshIds: ['bone.other'] },
+    ]);
+    const one = features.get('feature.ground.one') ?? grid(1);
+    const other = features.get('feature.ground.other') ?? grid(1);
+    // They meet in the middle between the plates, and neither is the larger for being first.
+    expect(boundsOf(one).max[0]).toBeLessThan(0.0015);
+    expect(boundsOf(other).min[0]).toBeGreaterThan(-0.0015);
+    expect(measure(one).area / measure(other).area).toBeGreaterThan(0.85);
+    expect(measure(one).area / measure(other).area).toBeLessThan(1.18);
+  });
+
   it('finds the joints of two bones that lie side by side at the ends of the bone only', () => {
     const length = 0.24;
     const meshes = new Map([
@@ -669,7 +752,97 @@ describe('articular surfaces', () => {
   });
 });
 
+/**
+ * A flat comb in the plane z = 0, in cells of 1 mm: an upright spine of 4 x 60 mm
+ * with three teeth of 26 x 4 mm to its right, at the heights 0, 20 and 40 mm.
+ * `spur` adds a short fourth tooth at 30 mm that ends in nothing.
+ */
+function comb(spur = false): TriMesh {
+  const inside = (x: number, y: number): boolean =>
+    (x < 4 && y < 60) ||
+    (x < 30 && [0, 20, 40].some((from) => y >= from && y < from + 4)) ||
+    (spur && x < 8 && y >= 30 && y < 32);
+  const known = new Map<string, number>();
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const vertex = (x: number, y: number): number => {
+    const key = `${x},${y}`;
+    let index = known.get(key);
+    if (index === undefined) {
+      index = positions.length / 3;
+      positions.push(x * 0.001, y * 0.001, 0);
+      known.set(key, index);
+    }
+    return index;
+  };
+  for (let y = 0; y < 60; y += 1) {
+    for (let x = 0; x < 30; x += 1) {
+      if (!inside(x, y)) continue;
+      const a = vertex(x, y);
+      const c = vertex(x + 1, y + 1);
+      indices.push(a, vertex(x + 1, y), c, a, c, vertex(x, y + 1));
+    }
+  }
+  return { positions: new Float32Array(positions), indices: new Uint32Array(indices) };
+}
+
+/** One small triangle that begins 1 mm to the right of the point (x, y), given in millimetres. */
+const beside = (x: number, y: number): TriMesh => ({
+  positions: new Float32Array(
+    [x + 1, y - 1, 0, x + 1, y + 1, 0, x + 2, y, 0].map((value) => value * 0.001),
+  ),
+  indices: new Uint32Array([0, 1, 2]),
+});
+
+/** One small triangle 1 mm above the upper end of the spine of the comb. */
+const aboveTheComb = (): TriMesh => ({
+  positions: new Float32Array([1, 61, 0, 3, 61, 0, 2, 62, 0].map((value) => value * 0.001)),
+  indices: new Uint32Array([0, 1, 2]),
+});
+
 describe('meshes the source does not contain', () => {
+  it('cuts the cartilage of the eighth to tenth ribs where one joins the next', () => {
+    // The teeth of the comb are the three cartilages, each ending at its rib; the spine
+    // is where they run into one another, and its upper end meets the seventh cartilage.
+    const piece = comb();
+    const before = { positions: piece.positions.slice(), indices: piece.indices.slice() };
+    const { eighth, ninth, tenth } = splitCostalArch(
+      piece,
+      [beside(30, 42), beside(30, 22), beside(30, 2)],
+      aboveTheComb(),
+    );
+    expect(triangleCount(eighth) + triangleCount(ninth) + triangleCount(tenth)).toBe(
+      triangleCount(piece),
+    );
+    // Every one has its own tooth, out to the rib.
+    for (const part of [eighth, ninth, tenth]) expect(boundsOf(part).max[0]).toBeCloseTo(0.03, 6);
+    // The tenth ends where it meets the ninth, the ninth where it meets the eighth,
+    // and the eighth runs on to the seventh cartilage.
+    expect(boundsOf(tenth).min[1]).toBe(0);
+    expect(boundsOf(tenth).max[1]).toBeLessThan(0.0225);
+    expect(boundsOf(ninth).min[1]).toBeGreaterThan(0.0175);
+    expect(boundsOf(ninth).max[1]).toBeLessThan(0.0425);
+    expect(boundsOf(eighth).min[1]).toBeGreaterThan(0.0375);
+    expect(boundsOf(eighth).max[1]).toBeCloseTo(0.06, 6);
+    expect(piece.positions).toEqual(before.positions);
+    expect(piece.indices).toEqual(before.indices);
+  });
+
+  it('gives a bump on a rib cartilage to the cartilage it sits on', () => {
+    const ribs = [beside(30, 42), beside(30, 22), beside(30, 2)] as const;
+    const plain = splitCostalArch(comb(), ribs, aboveTheComb());
+    const piece = comb(true);
+    const { eighth, ninth, tenth } = splitCostalArch(piece, ribs, aboveTheComb());
+    expect(triangleCount(eighth) + triangleCount(ninth) + triangleCount(tenth)).toBe(
+      triangleCount(piece),
+    );
+    // The spur at 30 to 32 mm ends at no rib. It lies between the two joins of the
+    // ninth cartilage, which gets its 4 x 2 cells (16 triangles); the others stay as they were.
+    expect(triangleCount(ninth)).toBe(triangleCount(plain.ninth) + 16);
+    expect(triangleCount(eighth)).toBe(triangleCount(plain.eighth));
+    expect(triangleCount(tenth)).toBe(triangleCount(plain.tenth));
+  });
+
   it('gives every triangle of a hip bone to exactly one of its three bones', () => {
     const blob = subdivide(subdivide(parseObj(TETRAHEDRON)));
     const parts = splitHipBone(blob, [0.25, 0.25, 0.25]);
@@ -861,6 +1034,55 @@ describe('where each mesh comes from', () => {
     });
   });
 
+  it('takes the cartilages of the eighth to tenth ribs out of one part per side', () => {
+    expect(originOf('cartilage.costal-cartilage-8.left')).toEqual({
+      kind: 'region',
+      of: 'left costal cartilage',
+      region: 'eighth',
+    });
+    expect(originOf('cartilage.costal-cartilage-10.right')).toEqual({
+      kind: 'region',
+      of: 'right costal cartilage',
+      region: 'tenth',
+    });
+    // The eleventh and twelfth ribs end free.
+    expect(originOf('cartilage.costal-cartilage-11.left')).toBeUndefined();
+  });
+
+  it('reads the list of parts: the name of a part gives the name of its file', () => {
+    const files = parsePartList(
+      '"id"\ten\nFMA24474\tright femur\r\nBP24\tleft costal cartilage\n\n',
+    );
+    expect([...files]).toEqual([
+      ['right femur', 'FMA24474'],
+      ['left costal cartilage', 'BP24'],
+    ]);
+  });
+
+  it('names every file a set of meshes needs once, and fails on a part the list lacks', () => {
+    const files = new Map([
+      ['right hip bone', 'FMA16586'],
+      ['manubrium', 'FMA7486'],
+      ['body of sternum', 'FMA7487'],
+      ['xiphoid process', 'FMA7488'],
+    ]);
+    const sourceOf = (
+      meshId: string,
+    ): { meshId: string; origin: NonNullable<ReturnType<typeof originOf>> } => {
+      const origin = originOf(meshId);
+      if (!origin) throw new Error(`No origin for ${meshId}`);
+      return { meshId, origin };
+    };
+    const needed = requiredFiles(
+      ['bone.ilium.right', 'bone.ischium.right', 'bone.pubis.right', 'bone.sternum'].map(sourceOf),
+      files,
+    );
+    expect([...needed].sort()).toEqual(['FMA16586', 'FMA7486', 'FMA7487', 'FMA7488']);
+    // Stand-ins need no file.
+    expect(requiredFiles([sourceOf('bone.stapes.left')], files).size).toBe(0);
+    expect(() => requiredFiles([sourceOf('bone.femur.left')], files)).toThrow(/left femur/);
+  });
+
   it('says which meshes are cut out of a larger part and which are stand-ins', () => {
     expect(originOf('bone.ilium.right')).toEqual({
       kind: 'region',
@@ -878,7 +1100,7 @@ describe('where each mesh comes from', () => {
 
   it('knows a source for every bone, tooth and cartilage of the hierarchy', () => {
     const sources = skeletonSources();
-    expect(sources.length).toBe(210 + 32 + 14);
+    expect(sources.length).toBe(210 + 32 + 20);
     const standIns = sources.filter(
       (source) => source.origin.kind === 'copy' || source.origin.kind === 'generated',
     );

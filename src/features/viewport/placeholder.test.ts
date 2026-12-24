@@ -37,12 +37,12 @@ describe('mesh descriptors', () => {
     const expected = structureNodes.flatMap((node) => node.meshIds);
     expect(descriptors.map((item) => item.meshId).sort()).toEqual([...expected].sort());
     expect(new Set(expected).size).toBe(expected.length);
-    expect(descriptors.length).toBe(709);
+    expect(descriptors.length).toBe(715);
   });
 
   it('treat a costal cartilage as a structure of its own, not as a patch on a bone', () => {
     const costal = descriptors.filter((item) => item.meshId.startsWith('cartilage.'));
-    expect(costal.length).toBe(14);
+    expect(costal.length).toBe(20);
     for (const item of costal) {
       expect(item.role, item.meshId).toBe('cartilage');
       expect(item.hostMeshId, item.meshId).toBeUndefined();
@@ -87,7 +87,7 @@ describe('placeholder skeleton', () => {
 
   it('puts left structures on +X and makes right ones their mirror image', () => {
     const lefts = descriptors.filter((item) => item.meshId.endsWith('.left'));
-    expect(lefts.length).toBe(295);
+    expect(lefts.length).toBe(298);
     for (const { meshId } of lefts) {
       const left = centerOf(meshId);
       const right = centerOf(meshId.replace(/\.left$/, '.right'));
