@@ -1,0 +1,23 @@
+{
+  "measuredOn": "2026-12-24",
+  "browser": "chromium 161.0.8219.4 (headless)",
+  "project": "hardware",
+  "viewport": "1102 x 866",
+  "what": "One keystroke (\"t\") that lists nearly every structure, and emptying the field again",
+  "rowsListed": 969,
+  "rowsDrawn": 40,
+  "listMs": [
+    258,
+    48,
+    49
+  ],
+  "listMedianMs": 49,
+  "emptyMs": [
+    31,
+    31,
+    31
+  ],
+  "emptyMedianMs": 31,
+  "longestTaskMs": 0,
+  "selectInLongListMs": 25
+}

@@ -49,6 +49,11 @@ update `docs/TRACEABILITY.md` and `docs/DECISIONS.md`, and write the phase repor
 built; each DR / F / INT ID as done, partial or deferred; known issues; what to check by
 hand). Commit after each verified step, and publish it (next section).
 
+A size read from a research screenshot is divided by 1.25 before it is compared with the
+app: the recordings were made on a screen set to 125 % (ADD-55). The reference's window of
+1102 x 866 is therefore about 882 x 693 for a page (ADD-56). Whether the pictures are to be
+taken at that size is an open question to the owner (Phase 2 report, question 9).
+
 ## Publishing
 
 The owner's standing instruction of 2026-12-24: "for future do same every new update add
@@ -103,6 +108,9 @@ site, without asking again.
   `window.__ANATOMY_TEST__` (find a structure on screen, read the camera, ask whether the
   view is still moving). Helpers are in `e2e/support.ts`. Every test fails on a console
   error. To wait for the view, use `settledPose`; never compare two readings of the pose.
+- In an end-to-end test a row of the Anatomy Tree is clicked on its name (`clickRow`),
+  never in its middle: the eye and the menu button follow the name, and the middle of a
+  row can lie on one of them. To wait for the tree to stop scrolling: `treeScrollSettled`.
 - Component tests (`*.test.tsx`) also fail on anything written to `console.error`: React
   prints its warnings only in development builds, so the end-to-end tests cannot see them.
   A test that expects an error spies on `console.error` itself.

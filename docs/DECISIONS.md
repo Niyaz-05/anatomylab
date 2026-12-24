@@ -539,8 +539,10 @@ too, but keeps the direction of view (ADD-30).
   the structure. The sides that were seen are written down
   (`src/features/viewport/framingSides.ts`). For everything else a rule decides, and the
   rule is ours (ADD-38): a structure whose middle lies more than 6 mm behind the middle of
-  the body is shown from behind. It agrees with every side that was seen; a test holds it
-  to that. Left and right are treated alike.
+  the body is shown from behind. It agrees with every side that was seen but one, and a
+  test holds it to that: the whole skeleton is shown from behind (ADD-43, found in Phase 2),
+  which no line through the body can say, so the list says it. Left and right are treated
+  alike.
 - **Where** (ADD-35, ADD-42). The structure is put at half the height of the view and
   114 pixels right of its middle: the middle of what the list of the selection panel
   leaves free. As in the reference, the place is the same when the panel is at the bottom
@@ -594,6 +596,219 @@ view and call them an improvement on the reference. The reference has them in Is
 only (F-47), and the live check found none in the main view. Under hard rule 6 the main
 view gets none; they come with Isolate in Phase 4. This is question 1 of the report.
 
+## The tree, the search, the path and the sheet (Phase 2)
+
+Phase 2 was built from the research alone; the reference was not opened again. What the
+screenshots add to the written research is ADD-43 to ADD-54.
+
+### D-44 The Anatomy Tree panel
+
+As seen: the panel opens with the cursor in "Search this model", and what was typed before
+is still there, so typing adds to it (INT-122). Under the field are Structures and Mapped
+(INT-006). Which rows are open is remembered while the panel is closed (INT-006). After a
+selection the selected row stands at the top of the list (INT-053), and rows that lie deep
+make the list scroll sideways (INT-057); a long name runs on to a second line (ADD-48).
+
+Ours:
+
+- The sideways scroll after a selection goes only as far as the name of the row needs.
+  The reference was seen to scroll sideways, not by what rule.
+- Opening and closing rows never scrolls the list; only a selection does.
+- The keyboard follows the same sideways rule: the row the arrow keys go to is brought
+  into view, all of its height and where it begins. A browser does not do that by itself,
+  because every row is as wide as the whole tree.
+- A structure that is selected in the 3D view does not open the rows above it in the tree.
+  That is what the reference does after a search is emptied (ADD-51); for a click in the
+  3D view it was not seen (question 7 of the report).
+- A long list is drawn only around the part in view (D-51).
+
+### D-45 Rows: the eye and the menu
+
+As seen: an eye and a menu button follow the name while the pointer is on the row, and on
+the selected row (INT-045, ADD-48). The eye hides the structure and shows it again; its
+tooltip turns from "Hide" to "Show" (INT-056). A hidden row is grey with a crossed eye that
+stays in sight (F-29). Rows above a structure that is shown while they are not carry a sign
+for "shown in part" (INT-105). The menu holds Hide, Hide others, Fade and Fade others; for
+the row of a whole system only Fade can be used (INT-123).
+
+Ours, because the research does not say:
+
+- **Hide and Fade are switches.** They carry a tick while the row is hidden or faded, and
+  choosing them again takes the state back. The reference was seen with the entries only,
+  not with what they show afterwards.
+- **"Hide others" and "Fade others" are listed and cannot be used yet.** They belong to
+  Phase 3 (F-28), with the question what brings the others back.
+- **The eye of a group that is shown in part** shows its hidden members and leaves faded
+  ones as they are. The sign for "shown in part" is an eye drawn with a broken line.
+- **The eye of a system row does nothing** and says so: a system is switched in the system
+  bar, and what the eye of a system does in the reference was not recorded. The same for a
+  row whose system is switched off.
+- **Keyboard.** The Menu key and Shift+F10 open the menu of the focused row, the arrow keys
+  pass over entries that cannot be used, and the focus returns to the row (DR-41). The
+  menu of the browser is kept away after those keys and still comes on a right click.
+- **The eye and the menu button are not stops of the keyboard.** A click on one of them
+  gives the keyboard to the row they belong to, so that the arrow keys go on from there.
+  The row the keyboard is on shows its controls; a row that was only clicked does not keep
+  them in sight once the pointer has left, as in the reference (INT-045).
+- **Keys that belong to the browser are left to it**: with Alt, Ctrl or the command key the
+  tree takes none (Alt+Left is "Back").
+- **Typing a name goes to its row.** A text that grows stays on the row it has reached for
+  as long as that row fits ("fem", then "ur"); one letter typed again steps on to the next
+  row that begins with it; a space is part of the text while it is being typed and selects
+  otherwise. This is the usual behaviour of a tree on the web, not something seen in the
+  reference.
+- **A click on the menu button opens the menu and selects nothing.** One early note says
+  that such a click selected the row (ADD-54); it is not clear enough to build on.
+- The eye does not yet know about layers: a row whose system shows fewer layers than the
+  structure needs is drawn as shown. Layers come in Phase 3.
+
+### D-46 Search in the tree
+
+As seen: the tree is reduced to the rows that match and the rows above them, in the order
+of the tree; the matching part of a name is bold; "No results" when nothing matches
+(INT-059, INT-122, ADD-50). Emptying the field brings back the tree as it was (ADD-12).
+
+Ours:
+
+- **Other names and the Latin name are searched too** (DR-32). A row that is found that way
+  shows the name it was found by on a second line, with the match in bold, so that the
+  result explains itself ("Thigh Bone" under Femur).
+- **Slips of the keys.** A text that matches nothing as typed lists the rows it comes close
+  to, under a line that says so. A word of four letters may be wrong by one, a word of
+  eight by two; shorter words must be right.
+- Rows can be closed by hand during a search. That holds for that search text only and
+  never touches what is remembered for the plain tree.
+- Screen readers are told how many rows were found. The line that says so is in the page
+  from the start and only its text changes: a line that appears together with its first
+  text is often not read out.
+- **Escape in the field** empties it first. That is how a search field behaves in browsers;
+  what the reference does there was not seen.
+
+Not done, on purpose: the reference lists a facet that is named after a bone before the
+bone itself, because that is the order of the tree (INT-096, INT-154). The brief calls
+this a flaw and DR-32 asks for whole bones first. A sorted list would be another screen
+than the reduced tree, so under hard rule 6 the app shows the tree. Question 1 of the
+report. For the same reason the search text is kept on reopening (question 2).
+
+### D-47 The path in the top bar
+
+As seen (ADD-45 to ADD-47): capitals, no sign between the levels, the selected level
+filled; regions shortly and without their side, a bone and its group row in full; a long
+path is cut off at the end away from the selected level; and when a level above is
+selected, the path keeps its lower levels. A selection that is not on the path starts a
+new one.
+
+Ours: a region that was never seen in the path is written after the pattern of the ones
+that were. "Bones of" is left out, as in HAND, FOOT and THORAX (so PECTORAL GIRDLE and
+ARM & FOREARM), and otherwise only the side is dropped (TARSAL BONES, although the
+reference writes CARPALS for the carpal bones). Where the reference shortens a name
+further is unknown until it is seen.
+
+### D-48 The selection sheet
+
+As seen: the Latin name in brackets under the name; a picture above the name of each tab,
+before it in the wide layout; a menu button that opens the other names (name, speaker,
+the heading "Alternative names" in bold, the names as a list with bullets), or a speaker
+alone for a structure that has one name (INT-053, INT-120, ADD-52). Hide cannot be used
+for a whole system (INT-123).
+
+**The height of the sheet at the lower edge.** The Phase 1 report left it to this phase.
+Measured in four research screenshots, the reference's sheet is about 156 high once the
+enlargement of that screen is taken out (ADD-55); ours was 126 and is now 148: more room
+above the name, larger pictures, room under their labels. The sizes are steps of our own
+scale, not the reference's numbers. The Latin name stays in italics, which is ours.
+
+Ours:
+
+- **The pictures of the tabs are our own choices** from the icon set the app uses
+  (hard rule 4).
+- **The speaker is a placeholder** until Phase 6: it is drawn as not available and says so
+  when it is used. A dead button would look like a fault.
+- In the wide layout the reference shows a second menu button _and_ a speaker (ADD-53).
+  The app shows one of the two there as well, until it is known what that button opens.
+- The line "Also called" of the Description is gone: the other names have their own place
+  now.
+
+### D-49 The Mapped tab is a placeholder
+
+The research could not tell what Mapped lists (INT-008, INT-134): it showed a part of the
+nervous system and nothing of the skeleton. The brief says to ask. The tab is there, says
+that it is not decided, and points to Structures. Question 3 of the report.
+
+### D-50 Escape
+
+As seen: one press closes the menu of a row, the tree and the selection (INT-124, F-33).
+The view stays where it is (ADD-44). A click on empty space closes a popover and clears
+the selection (INT-121).
+
+DR-26 asks for two steps, menus first and the selection second. The app does what was
+observed (hard rule 6).
+
+Ours:
+
+- The rule holds for every side panel and every popover, not only for the tree. Only the
+  tree was seen.
+- **Only while the model is the page in view.** The model stays mounted under the Hub, the
+  Library and the other pages; a key pressed there closes nothing behind the page.
+- While the search field holds text, the first Escape empties the field (D-46).
+- While a dialog is open, Escape belongs to the dialog: the dialog closes and the key goes
+  no further. No screen of the model has a dialog yet; the rule is tested on the dialog of
+  the design gallery.
+- While a text is being composed (Chinese, Japanese, Korean and other input methods),
+  Escape belongs to the input method.
+- An open list of choices (the fields of Settings) closes on Escape before the panel does.
+- The selection that Escape clears comes back with Undo, like any other.
+
+### D-51 A long list is drawn in part
+
+DR-31 asks for a "virtualised list". The tree draws every row while it lists up to 100;
+of a longer list it draws the rows in view and about 700 pixels above and below, and keeps
+the room of the others, so the scrollbar and the place of every row are as if all were
+drawn. One letter in the search field can list nearly every structure (the letter "t":
+969 rows). Drawn whole, that took about half a second on this machine with its graphics
+chip and 1.6 seconds with the software renderer of the tests; drawn in part, with 40 rows
+in the page, it takes about 0.05 and 0.17 seconds (section 8 of the report;
+`docs/measurements/tree-*.json`, the earlier numbers in `tree-drawn-whole-*.json`).
+
+How it works, and why so:
+
+- **No new package.** The arithmetic is in `src/design-system/treeWindow.ts`, about 150
+  lines with their own tests. A row has no fixed height (a long name runs on to a second
+  line), so the tree measures the rows it draws and takes the lowest measured height for
+  the ones it has not drawn yet. It measures also while a list is short and drawn whole:
+  when a row is opened and the list grows beyond 100 rows, the rows above the view keep
+  the room they had.
+- **The row with the keyboard and the selected row stay drawn** wherever the tree stands:
+  a row that is taken away would lose the focus, and the selected row is what the tree
+  goes back to.
+- **Far away, the tree goes at once**; a row that is already drawn is glided to as before.
+  End, Home and a typed name reach rows that are not drawn: the rows around the place are
+  drawn first, then the tree goes there.
+- **The same when the browser gives the focus to a far row**: the Tab key goes to the one
+  row of the tree that is in the tab order, which may be the selected row far outside the
+  part in view. The browser would glide towards the place that row has at that moment; the
+  place moves while the rows on the way are drawn and measured, and the glide ended short
+  of the row. The tree goes there itself, at once.
+- **The width of the list does not shrink while it is scrolled sideways**, although the
+  rows that made it wide are no longer drawn. The width is forgotten when the list changes
+  while the tree stands at its left edge, and when a short list was shown in between.
+- **Whether the tree glides** follows the system's wish for less motion, and the choice in
+  Settings overrules the system both ways (D-25); the row of tabs of the sheet does the
+  same.
+- **Every row still tells its level, its place among its siblings and their number**, so
+  a screen reader hears the same as before. The tree element tells how many rows it lists
+  (`data-row-count`), which the tests and the measurement read.
+
+What it costs:
+
+- The browser's own "find in page" finds only rows that are drawn. The search field of
+  the panel is the way to find a structure.
+- Rows that were never drawn are taken as one line high. When the tree is scrolled upwards
+  through such rows, the ones with two lines come out higher than assumed. Chromium and
+  Firefox hold the rows in view still while that happens (scroll anchoring); a browser
+  that does not would show a small step. Jumps (End, a selection far away, opening the
+  panel) do not depend on that. Checked in Chromium only.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
@@ -619,8 +834,24 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-40 | **On a narrow view the shift to the right is limited** to 16 % of the width                                                                       | The reference was only seen in wider windows                                                                        |
 | D-41 | **A click that just misses a structure selects it**: 3 pixels (mouse), 4 (pen), 10 (finger)                                                       | Asked for by DR-22; the reference has no tolerance (ADD-29)                                                         |
 | D-42 | **Keyboard in the 3D view**: arrow keys turn by 2 degrees, plus and minus zoom                                                                    | Needed for keyboard use (DR-41); the reference's own step is too small to see (ADD-31)                              |
+| D-44 | **Sideways, the tree scrolls only as far as the name of the selected row needs**; opening a row never scrolls                                     | The reference scrolls sideways (INT-057); by what rule was not seen                                                 |
+| D-44 | **A selection in the 3D view does not open the rows above it** in the tree                                                                        | Seen after a search was emptied (ADD-51), not for a click in the 3D view                                            |
+| D-45 | **Hide and Fade of a row are switches** with a tick; choosing them again takes the state back                                                     | The entries were seen, not what they show afterwards (INT-123)                                                      |
+| D-45 | **The eye of a group shown in part** shows its hidden members; the sign is an eye with a broken line                                              | The sign was seen (INT-105), a click on it was not                                                                  |
+| D-45 | **The eye of a system row does nothing** and says so                                                                                              | Not recorded; a system is switched in the system bar                                                                |
+| D-45 | **Menu key and Shift+F10** open the menu of a row                                                                                                 | Needed for keyboard use (DR-41)                                                                                     |
+| D-46 | **Search by other names and by the Latin name**, with the name that was found shown under the row                                                 | Asked for by DR-32; the reference was only seen to search the names of rows                                         |
+| D-46 | **Slips of the keys**: the closest names are listed when nothing matches as typed                                                                 | Asked for by DR-32 ("fuzzy")                                                                                        |
+| D-46 | **Escape empties the search field first**                                                                                                         | Not seen; how search fields behave in browsers                                                                      |
+| D-47 | **Regions that were not seen in the path** lose "Bones of" and their side                                                                         | The pattern of the ones that were seen (ADD-47)                                                                     |
+| D-48 | **Pictures of the tabs**: our own choices                                                                                                         | Nothing of the reference is copied (hard rule 4)                                                                    |
+| D-48 | **The speaker says that it is planned**                                                                                                           | Audio belongs to Phase 6                                                                                            |
+| D-45 | **Keyboard in the tree**: a click on the eye leaves the keyboard on the row; typing a name goes to its row; keys with Alt or Ctrl are left alone  | The usual behaviour of a tree on the web (DR-41); the reference was only used by mouse                              |
+| D-50 | **Escape closes every side panel and popover**, not only the tree                                                                                 | Only the tree was seen (INT-124)                                                                                    |
+| D-50 | **Escape acts only while the model is in view**, and not during text composition or on an open list of choices                                    | Not observable in a video; what a keyboard user expects                                                             |
+| D-51 | **A list of more than 100 rows is drawn only around the part in view**                                                                            | Asked for by DR-31; how the reference draws its list cannot be seen                                                 |
 
 ## Open questions
 
 Collected in the section "Questions for you" of each report: `docs/PHASE_0_REPORT.md`,
-`docs/SKELETON_MODEL_REPORT.md` and `docs/PHASE_1_REPORT.md`.
+`docs/SKELETON_MODEL_REPORT.md`, `docs/PHASE_1_REPORT.md` and `docs/PHASE_2_REPORT.md`.
