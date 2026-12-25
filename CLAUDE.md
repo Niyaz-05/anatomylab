@@ -51,8 +51,9 @@ hand). Commit after each verified step, and publish it (next section).
 
 A size read from a research screenshot is divided by 1.25 before it is compared with the
 app: the recordings were made on a screen set to 125 % (ADD-55). The reference's window of
-1102 x 866 is therefore about 882 x 693 for a page (ADD-56). Whether the pictures are to be
-taken at that size is an open question to the owner (Phase 2 report, question 9).
+1102 x 866 is therefore about 882 x 693 for a page (ADD-56). Since Phase 3 the pictures are
+taken at both sizes; which one to go on with is an open question to the owner (Phase 3
+report, question 3).
 
 ## Publishing
 
@@ -115,6 +116,11 @@ site, without asking again.
   prints its warnings only in development builds, so the end-to-end tests cannot see them.
   A test that expects an error spies on `console.error` itself.
 - The 3D view cannot render in jsdom; component tests replace it with a stand-in.
+- Every change of what is shown is a fade of a quarter of a second (D-63). `settledPose`
+  waits for it too, and `fadeCount` counts the fades. A test that needs the picture during
+  a fade holds it (`holdFades` in `e2e/visibility.spec.ts`).
+- A row of the tree is called by all the text it shows (D-65). Look a row with a second
+  line or a hint up by all of it: `Femur (Left) Thigh Bone`, `Muscular System Planned`.
 
 ## This machine
 

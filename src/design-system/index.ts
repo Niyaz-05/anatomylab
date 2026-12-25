@@ -5,6 +5,7 @@ export { Marked, type MarkedProps } from './Marked';
 export { Menu, type MenuItem, type MenuProps } from './Menu';
 export { Modal, type ModalProps } from './Modal';
 export { Panel, type PanelProps } from './Panel';
+export { PartlyIcon } from './PartlyIcon';
 export { Popover, type PopoverProps } from './Popover';
 export { SearchField, type SearchFieldProps } from './SearchField';
 export { Sheet, type SheetProps } from './Sheet';

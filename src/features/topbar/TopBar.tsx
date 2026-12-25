@@ -1,17 +1,14 @@
 import { House, Redo2, Undo2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Breadcrumb, IconButton } from '@/design-system';
-import { breadcrumbOf, table } from '@/features/anatomy/anatomy';
+import { breadcrumbOf } from '@/features/anatomy/anatomy';
+import { chooseNode } from '@/features/anatomy/choose';
 import { actions } from '@/stores/actions';
 import { useCameraStore } from '@/stores/camera';
 import { useHistoryStore } from '@/stores/history';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
 import styles from './TopBar.module.css';
 import { trailEndFor } from './trail';
-
-const selectCrumb = (id: string): void => {
-  actions.select(id, table.require(id).name, { frame: 'structure' });
-};
 
 /**
  * Home, Undo, Redo and the path of the selection. As in the research (UI
@@ -73,7 +70,7 @@ export function TopBar() {
           label="Location of the selection"
           items={crumbs}
           currentId={selectedId}
-          onSelect={selectCrumb}
+          onSelect={chooseNode}
           className={styles.crumbs}
         />
       ) : null}

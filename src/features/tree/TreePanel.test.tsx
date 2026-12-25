@@ -2,6 +2,8 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { clearToasts, ToastProvider } from '@/design-system';
+import { structureNodes } from '@/features/anatomy/anatomy';
+import { systemStructureIds } from '@/features/anatomy/visibility';
 import { actions, resetModelState } from '@/stores/actions';
 import { useSelectionStore } from '@/stores/selection';
 import { DEFAULT_TAB, useUiStore } from '@/stores/ui';
@@ -47,6 +49,14 @@ const labels = (): (string | null)[] =>
   screen.getAllByRole('treeitem').map((row) => row.querySelector('[id*="label"]')!.textContent);
 const item = (name: string): HTMLElement => screen.getByRole('treeitem', { name });
 const overrides = () => useVisibilityStore.getState().overrides;
+const systems = () => useVisibilityStore.getState().systems;
+const FEMUR_PATH = [
+  'system.skeletal',
+  'group.appendicular-skeleton',
+  'group.bones-of-lower-limb.left',
+  'group.bones-of-free-part-of-lower-limb.left',
+  'group.bones-of-thigh-and-leg.left',
+];
 
 beforeEach(reset);
 afterEach(reset);
@@ -95,11 +105,13 @@ describe('anatomy tree panel', () => {
   it('finds a structure by another name and shows that name', async () => {
     const user = renderPanel();
     await user.keyboard('kneecap');
-    // Two rows carry the name: the group, and in it the bone, which has the other name.
-    const rows = await screen.findAllByRole('treeitem', { name: 'Patella (Left)' });
+    // Two rows carry the name: the group, and in it the bone, which has the
+    // other name. That name is seen in the row, so it is part of how the row
+    // is called.
+    const rows = await screen.findAllByRole('treeitem', { name: /^Patella \(Left\)/ });
     expect(rows).toHaveLength(2);
-    expect(rows[0]).not.toHaveAttribute('aria-describedby');
-    expect(rows[1]).toHaveAccessibleDescription('Kneecap');
+    expect(rows[0]).toHaveAccessibleName('Patella (Left)');
+    expect(rows[1]).toHaveAccessibleName('Patella (Left) Kneecap');
     expect(screen.getByRole('status')).toHaveTextContent('2 results');
   });
 
@@ -146,32 +158,45 @@ describe('anatomy tree panel', () => {
     const vomer = item('Vomer');
     const eye = within(vomer).getByRole('button', { name: 'Hide Vomer' });
     expect(eye).toHaveAttribute('title', 'Hide');
+    // The controls of a row that is shown wait for the pointer.
+    expect(eye).not.toHaveAttribute('data-pinned');
     await user.click(eye);
     expect(overrides()).toEqual({ 'bone.vomer': 'hidden' });
-    // The eye is not the row: nothing is selected by it.
+    // The eye is not the row: nothing is selected by it (ADD-67).
     expect(useSelectionStore.getState().selectedIds).toEqual([]);
-    // The tooltip now says "Show" (INT-056); the row is greyed and keeps its eye in view (F-29).
+    // The tooltip now says "Show" (INT-056); the row is greyed and keeps its
+    // crossed eye and its menu button in sight (F-29, ADD-65).
     const shown = within(vomer).getByRole('button', { name: 'Show Vomer' });
     expect(shown).toHaveAttribute('title', 'Show');
     expect(shown).toHaveAttribute('data-eye', 'hidden');
-    expect(vomer).toHaveClass('muted', 'shown');
-    // The rows above it carry the sign for "shown in part" (INT-105).
+    expect(shown).toHaveAttribute('data-pinned');
+    expect(within(vomer).getByRole('button', { name: 'More options for Vomer' })).toHaveAttribute(
+      'data-pinned',
+    );
+    expect(vomer).toHaveClass('muted');
+    // The rows above it carry the sign for "shown in part" (INT-105), and only that.
     const group = item('Bones of Viscerocranium');
+    const sign = within(group).getByRole('button', { name: 'Show Bones of Viscerocranium' });
+    expect(sign).toHaveAttribute('data-eye', 'partly');
+    expect(sign).toHaveAttribute('data-pinned');
     expect(
-      within(group).getByRole('button', { name: 'Show Bones of Viscerocranium' }),
-    ).toHaveAttribute('data-eye', 'partly');
-    expect(group).toHaveClass('shown');
+      within(group).getByRole('button', { name: 'More options for Bones of Viscerocranium' }),
+    ).not.toHaveAttribute('data-pinned');
     expect(group).not.toHaveClass('muted');
+    expect(
+      within(item('Skeletal System')).getByRole('button', { name: 'Show Skeletal System' }),
+    ).toHaveAttribute('data-eye', 'partly');
 
     await user.click(shown);
     expect(overrides()).toEqual({});
     expect(vomer).not.toHaveClass('muted');
   });
 
-  it('shows the hidden members again from the eye of a group that is shown in part', async () => {
+  it('shows everything under a row from the sign of a group that is shown in part', async () => {
     open(VOMER_PATH);
     const user = renderPanel();
     await user.click(within(item('Vomer')).getByRole('button', { name: 'Hide Vomer' }));
+    await user.click(within(item('Mandible')).getByRole('button', { name: 'Hide Mandible' }));
     await user.click(
       within(item('Bones of Viscerocranium')).getByRole('button', {
         name: 'Show Bones of Viscerocranium',
@@ -180,36 +205,88 @@ describe('anatomy tree panel', () => {
     expect(overrides()).toEqual({});
   });
 
-  it('does not let the eye of a whole system act, and says where to go', async () => {
+  it('hides the joint surfaces of a bone with it (ADD-64)', async () => {
+    open([...FEMUR_PATH, 'group.femur.left']);
     const user = renderPanel();
-    const eye = within(item('Skeletal System')).getByRole('button', {
-      name: 'Hide Skeletal System',
-    });
-    expect(eye).toHaveAttribute('aria-disabled', 'true');
-    await user.click(eye);
-    expect(overrides()).toEqual({});
+    const [group, bone] = screen.getAllByRole('treeitem', { name: 'Femur (Left)' });
+    await user.click(within(bone!).getByRole('button', { name: 'Hide Femur (Left)' }));
+    // The rows of its surfaces carry the crossed eye as well ...
     expect(
-      await screen.findByText('A whole body system is switched on and off in the system bar.'),
-    ).toBeInTheDocument();
-    // A system that is still planned has no controls at all.
-    expect(within(item('Muscular System')).queryByRole('button')).toBeNull();
+      within(item('Head of Femur (Left)')).getByRole('button', {
+        name: 'Show Head of Femur (Left)',
+      }),
+    ).toHaveAttribute('data-eye', 'hidden');
+    // ... and the group above the bone and its surfaces counts as hidden altogether.
+    expect(within(group!).getByRole('button', { name: 'Show Femur (Left)' })).toHaveAttribute(
+      'data-eye',
+      'hidden',
+    );
+    // Showing the bone brings the surfaces back.
+    await user.click(within(bone!).getByRole('button', { name: 'Show Femur (Left)' }));
+    expect(overrides()).toEqual({});
   });
 
-  it('greys the rows of a system that is switched off', async () => {
+  it('shows a hidden row that is chosen, and selects it (ADD-66)', async () => {
+    open(VOMER_PATH);
+    const user = renderPanel();
+    await user.click(within(item('Vomer')).getByRole('button', { name: 'Hide Vomer' }));
+    await user.click(within(item('Mandible')).getByRole('button', { name: 'Hide Mandible' }));
+    await user.click(item('Vomer'));
+    expect(useSelectionStore.getState().selectedIds).toEqual(['bone.vomer']);
+    // Whatever else was hidden stays hidden.
+    expect(overrides()['bone.vomer']).toBeUndefined();
+    expect(overrides()['bone.mandible']).toBe('hidden');
+  });
+
+  it('switches a whole system off and on with the eye of its row (ADD-67)', async () => {
+    open(VOMER_PATH);
+    const user = renderPanel();
+    await user.click(within(item('Vomer')).getByRole('button', { name: 'Hide Vomer' }));
+    const system = item('Skeletal System');
+    // Shown in part: the sign shows everything under the row.
+    await user.click(within(system).getByRole('button', { name: 'Show Skeletal System' }));
+    expect(overrides()).toEqual({});
+    await user.click(within(system).getByRole('button', { name: 'Hide Skeletal System' }));
+    expect(systems()['system.skeletal']?.enabled).toBe(false);
+    expect(system).toHaveClass('muted');
+    const eye = within(system).getByRole('button', { name: 'Show Skeletal System' });
+    expect(eye).toHaveAttribute('data-eye', 'off');
+    await user.click(eye);
+    expect(systems()['system.skeletal']?.enabled).toBe(true);
+    expect(overrides()).toEqual({});
+    expect(useSelectionStore.getState().selectedIds).toEqual([]);
+    // A system that is still planned has no controls at all.
+    expect(within(item('Muscular System Planned')).queryByRole('button')).toBeNull();
+  });
+
+  it('brings a row out of a system that is switched off (ADD-66)', async () => {
     open(['system.skeletal']);
     act(() => {
-      actions.setSystemEnabled('system.skeletal', false, 'Skeletal System');
+      actions.setSystemStep(
+        'system.skeletal',
+        0,
+        'Hide Skeletal',
+        systemStructureIds('system.skeletal'),
+      );
     });
     const user = renderPanel();
     const axial = item('Axial Skeleton');
-    expect(axial).toHaveClass('muted', 'shown');
+    expect(axial).toHaveClass('muted');
     const eye = within(axial).getByRole('button', { name: 'Show Axial Skeleton' });
-    expect(eye).toHaveAttribute('title', 'Skeletal System is switched off');
+    expect(eye).toHaveAttribute('title', 'Show');
     await user.click(eye);
-    expect(overrides()).toEqual({});
+    // The system is on again, with everything else of it hidden.
+    expect(systems()['system.skeletal']?.enabled).toBe(true);
+    expect(useSelectionStore.getState().selectedIds).toEqual([]);
+    expect(axial).not.toHaveClass('muted');
     expect(
-      await screen.findByText('Switch the system on in the system bar to show its structures.'),
-    ).toBeInTheDocument();
+      within(item('Appendicular Skeleton')).getByRole('button', {
+        name: 'Show Appendicular Skeleton',
+      }),
+    ).toHaveAttribute('data-eye', 'hidden');
+    expect(
+      within(item('Skeletal System')).getByRole('button', { name: 'Show Skeletal System' }),
+    ).toHaveAttribute('data-eye', 'partly');
   });
 
   it('opens the menu of a row, which fades it, and returns to the row', async () => {
@@ -221,12 +298,19 @@ describe('anatomy tree panel', () => {
     await user.click(more);
     const menu = await screen.findByRole('menu', { name: 'Options for Vomer' });
     expect(more).toHaveAttribute('aria-expanded', 'true');
-    // The four entries of the reference (INT-123).
-    expect(
-      [...menu.querySelectorAll('[role^="menuitem"]')].map((entry) => entry.textContent),
-    ).toEqual(['Hide', 'Hide othersPhase 3', 'Fade', 'Fade othersPhase 3']);
+    // The four entries of the reference (INT-123); all of them can be chosen.
+    const entries = [...menu.querySelectorAll('[role^="menuitem"]')];
+    expect(entries.map((entry) => entry.textContent)).toEqual([
+      'Hide',
+      'Hide others',
+      'Fade',
+      'Fade others',
+    ]);
+    expect(entries.filter((entry) => entry.getAttribute('aria-disabled') === 'true')).toEqual([]);
     await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Fade' }));
     expect(overrides()).toEqual({ 'bone.vomer': 'faded' });
+    // Neither the menu button nor Fade selects the row (ADD-71).
+    expect(useSelectionStore.getState().selectedIds).toEqual([]);
     await waitFor(() => {
       expect(screen.queryByRole('menu')).toBeNull();
     });
@@ -234,13 +318,52 @@ describe('anatomy tree panel', () => {
       expect(vomer).toHaveFocus();
     });
 
-    // The entry is ticked now; choosing it again ends the fading.
+    // The entry is in force now; choosing it again ends the fading.
     await user.click(more);
     const again = await screen.findByRole('menu', { name: 'Options for Vomer' });
     const fade = within(again).getByRole('menuitemcheckbox', { name: 'Fade' });
     expect(fade).toBeChecked();
     await user.click(fade);
     expect(overrides()).toEqual({});
+  });
+
+  it('hides the others from the menu of a row, which becomes the selection (ADD-72)', async () => {
+    open(VOMER_PATH);
+    const user = renderPanel();
+    const more = within(item('Vomer')).getByRole('button', { name: 'More options for Vomer' });
+    await user.click(more);
+    const menu = await screen.findByRole('menu', { name: 'Options for Vomer' });
+    await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Hide others' }));
+    expect(useSelectionStore.getState().selectedIds).toEqual(['bone.vomer']);
+    expect(overrides()['bone.vomer']).toBeUndefined();
+    expect(overrides()['bone.mandible']).toBe('hidden');
+    expect(Object.keys(overrides())).toHaveLength(structureNodes.length - 1);
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    // In force for the selection: marked in its menu, and taken back when chosen again.
+    await user.click(more);
+    const again = await screen.findByRole('menu', { name: 'Options for Vomer' });
+    const others = within(again).getByRole('menuitemcheckbox', { name: 'Hide others' });
+    expect(others).toBeChecked();
+    await user.click(others);
+    expect(overrides()).toEqual({});
+    expect(useSelectionStore.getState().selectedIds).toEqual(['bone.vomer']);
+  });
+
+  it('fades the others from the menu of a row until the selection changes (ADD-69)', async () => {
+    open(VOMER_PATH);
+    const user = renderPanel();
+    await user.click(within(item('Vomer')).getByRole('button', { name: 'More options for Vomer' }));
+    const menu = await screen.findByRole('menu', { name: 'Options for Vomer' });
+    await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Fade others' }));
+    expect(useSelectionStore.getState().selectedIds).toEqual(['bone.vomer']);
+    expect(useVisibilityStore.getState().others?.kind).toBe('fade');
+    // Nothing is written down for the others, so no row carries a sign.
+    expect(overrides()).toEqual({});
+    await user.click(item('Mandible'));
+    expect(useVisibilityStore.getState().others).toBeNull();
   });
 
   it('offers only Fade for a whole system', async () => {
@@ -273,7 +396,7 @@ describe('anatomy tree panel', () => {
       expect(vomer).toHaveFocus();
     });
     // A planned system has no menu to open.
-    item('Muscular System').focus();
+    item('Muscular System Planned').focus();
     await user.keyboard('{ContextMenu}');
     expect(screen.queryByRole('menu')).toBeNull();
   });

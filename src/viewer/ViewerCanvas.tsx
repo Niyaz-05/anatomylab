@@ -10,6 +10,8 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CameraController, type ClickPoint } from './cameraController';
 import { stateOf } from './cameraMath';
+import { CrossFade } from './crossFade';
+import { sameDisplayStates } from './displayStates';
 import { frameBox, sideFor } from './framing';
 import type { Model } from './model';
 import type {
@@ -63,10 +65,33 @@ export interface ViewerCanvasProps {
   onDebugApi?: ((api: ViewerDebugApi | null) => void) | undefined;
 }
 
+/**
+ * The canvas that holds the picture as it was while a change of what is shown
+ * is faded (see crossFade.ts). It lies over the view, takes no clicks and is
+ * not seen at any other time.
+ */
+const KEPT_PICTURE_STYLE = {
+  position: 'absolute',
+  inset: 0,
+  width: '100%',
+  height: '100%',
+  opacity: 0,
+  pointerEvents: 'none',
+} as const;
+
 /** The WebGL view of the model. It renders only when something has changed. */
 export function ViewerCanvas(props: ViewerCanvasProps) {
   const { theme, pose, fieldOfView, maxPixelRatio, label } = props;
   const controllerRef = useRef<CameraController | null>(null);
+  const keptPictureRef = useRef<HTMLCanvasElement | null>(null);
+  const fadeRef = useRef<CrossFade | null>(null);
+
+  // While a change of what is shown fades, the picture as it was lies still
+  // over the view (ADD-74). Over a view that the user moves it would hang in
+  // the air, so it is let go at once.
+  const letGoOfFade = (): void => {
+    fadeRef.current?.end();
+  };
 
   // The view can be turned and zoomed from the keyboard once it has the focus.
   // Our design: the reference turns with the arrow keys as well, by a step that
@@ -79,34 +104,52 @@ export function ViewerCanvas(props: ViewerCanvasProps) {
     else if (event.key === '+' || event.key === '=') active.zoomBy(1);
     else if (event.key === '-' || event.key === '_') active.zoomBy(-1);
     else return;
+    letGoOfFade();
     // The keys are spent: the page must not scroll.
     event.preventDefault();
   };
 
   return (
-    <Canvas
-      frameloop="demand"
-      dpr={[1, maxPixelRatio]}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
-      // "manual": the controller keeps the shape of the picture itself (see `beside`).
-      camera={{
-        manual: true,
-        fov: fieldOfView,
-        near: 0.02,
-        far: 60,
-        position: [...pose.position],
-      }}
-      // The view takes keys of its own, so it is announced as an application:
-      // a screen reader then passes the arrow keys on instead of reading with them.
-      role="application"
-      aria-label={label}
-      tabIndex={0}
-      onKeyDown={handleKey}
-    >
-      <color attach="background" args={[theme.background]} />
-      <Lighting />
-      <Scene {...props} controllerRef={controllerRef} />
-    </Canvas>
+    <>
+      <Canvas
+        frameloop="demand"
+        dpr={[1, maxPixelRatio]}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        // "manual": the controller keeps the shape of the picture itself (see `beside`).
+        camera={{
+          manual: true,
+          fov: fieldOfView,
+          near: 0.02,
+          far: 60,
+          position: [...pose.position],
+        }}
+        // The view takes keys of its own, so it is announced as an application:
+        // a screen reader then passes the arrow keys on instead of reading with them.
+        role="application"
+        aria-label={label}
+        tabIndex={0}
+        onKeyDown={handleKey}
+        onPointerDown={letGoOfFade}
+        onWheel={letGoOfFade}
+      >
+        <color attach="background" args={[theme.background]} />
+        <Lighting />
+        <Scene
+          {...props}
+          controllerRef={controllerRef}
+          keptPictureRef={keptPictureRef}
+          fadeRef={fadeRef}
+        />
+      </Canvas>
+      {/* Without a size it holds no picture and takes no memory; the fade gives it one. */}
+      <canvas
+        ref={keptPictureRef}
+        width={0}
+        height={0}
+        style={KEPT_PICTURE_STYLE}
+        aria-hidden="true"
+      />
+    </>
   );
 }
 
@@ -168,14 +211,23 @@ function Scene({
   onReady,
   onDebugApi,
   controllerRef,
-}: ViewerCanvasProps & { controllerRef: RefObject<CameraController | null> }) {
+  keptPictureRef,
+  fadeRef,
+}: ViewerCanvasProps & {
+  controllerRef: RefObject<CameraController | null>;
+  keptPictureRef: RefObject<HTMLCanvasElement | null>;
+  fadeRef: RefObject<CrossFade | null>;
+}) {
   // The canvas is created with a perspective camera (see ViewerCanvas above).
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
+  const scene = useThree((state) => state.scene);
   const renderer = useThree((state) => state.gl);
   const element = renderer.domElement;
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const frames = useRef(0);
+  // What the model was last told to show.
+  const shownStatesRef = useRef(displayStates);
   // What the long-lived callbacks below must see: always the values of the last render.
   const current = {
     model,
@@ -279,9 +331,42 @@ function Scene({
   }, [camera, element, invalidate, onReady, controllerRef]);
 
   useEffect(() => {
+    // A change of what is shown is a short fade from the picture as it was to
+    // the new one (ADD-74). A change of the selection alone is not, and neither
+    // is a list of states that was made anew with nothing different in it
+    // (closing a selection that has "Hide others" in force).
+    const changed = !sameDisplayStates(shownStatesRef.current, displayStates);
+    shownStatesRef.current = displayStates;
+    const overlay = keptPictureRef.current;
+    if (changed && overlay && !latest.current.reducedMotion) {
+      fadeRef.current ??= new CrossFade(overlay);
+      // The picture as it was: drawn now, because a canvas keeps what it shows
+      // only until the browser has put it on the screen.
+      renderer.render(scene, camera);
+      fadeRef.current.begin(renderer.domElement);
+    }
     model.apply(displayStates, selectedMeshIds);
     invalidate();
-  }, [model, displayStates, selectedMeshIds, invalidate]);
+  }, [
+    model,
+    displayStates,
+    selectedMeshIds,
+    invalidate,
+    renderer,
+    scene,
+    camera,
+    keptPictureRef,
+    fadeRef,
+  ]);
+
+  // A fade that is still running goes with the view.
+  useEffect(
+    () => () => {
+      fadeRef.current?.end();
+      fadeRef.current = null;
+    },
+    [fadeRef],
+  );
 
   // The model tells the view when it has changed by itself (a detailed level arrived).
   useEffect(
@@ -304,7 +389,9 @@ function Scene({
     onDebugApi({
       pointOn: (meshId) => pointOn(model, camera, size, meshId),
       pose: () => controllerRef.current?.pose() ?? latest.current.pose,
-      moving: () => controllerRef.current?.isBusy() ?? false,
+      moving: () =>
+        (controllerRef.current?.isBusy() ?? false) || (fadeRef.current?.active ?? false),
+      fadeCount: () => fadeRef.current?.count ?? 0,
       frameCount: () => frames.current,
       renderStats: () => ({
         drawCalls: renderer.info.render.calls,
@@ -318,6 +405,7 @@ function Scene({
       },
       meshAt: (x, y) =>
         model.hit(camera, (x / size.width) * 2 - 1, 1 - (y / size.height) * 2)?.meshId ?? null,
+      displayOf: (meshId) => model.displayOf(meshId) ?? null,
       project: (point) => {
         camera.updateMatrixWorld();
         const seen = new Vector3(...point).project(camera);
@@ -333,7 +421,7 @@ function Scene({
     return () => {
       onDebugApi(null);
     };
-  }, [model, camera, size, renderer, onDebugApi, controllerRef]);
+  }, [model, camera, size, renderer, onDebugApi, controllerRef, fadeRef]);
 
   return <primitive object={model.group} />;
 }

@@ -81,6 +81,23 @@
   box-shadow: 0 0 0 2px var(--color-canvas);
 }
 
+/* A badge that is a sign of its own: larger than the dot, on the colour of the page. */
+.badge.badgeSign {
+  top: -4px;
+  right: -7px;
+  display: inline-flex;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  background: var(--color-canvas);
+  color: var(--color-accent);
+}
+
+.md .icon .badgeSign svg,
+.lg .icon .badgeSign svg {
+  width: 100%;
+  height: 100%;
+}
+
 /* The caption comes second in the markup and is drawn first. */
 .text {
   display: flex;

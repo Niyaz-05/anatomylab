@@ -1,5 +1,5 @@
-import { structureNodes, table } from '@/features/anatomy/anatomy';
-import { effectiveVisibility, type OverrideMap, type SystemMap } from '@/stores/visibility';
+import { hostOf, structureNodes, table } from '@/features/anatomy/anatomy';
+import { effectiveVisibility, type VisibilitySnapshot } from '@/stores/visibility';
 import type { MeshDescriptor, MeshDisplayState, MeshRole } from '@/viewer';
 
 /**
@@ -20,10 +20,9 @@ export function createMeshDescriptors(): MeshDescriptor[] {
     const role = ROLE_BY_KIND[node.kind] ?? 'bone';
     let hostMeshId: string | undefined;
     let towardMeshIds: string[] | undefined;
-    if (node.kind === 'feature' && node.parentId !== null) {
+    if (node.kind === 'feature') {
       // An articular surface lies on the bone it is listed next to.
-      const host = table.children(node.parentId).find((sibling) => sibling.kind === 'bone');
-      hostMeshId = host?.meshIds[0];
+      hostMeshId = hostOf(node)?.meshIds[0];
       towardMeshIds = (node.relations?.articulatesWith ?? []).flatMap(
         (id) => table.get(id)?.meshIds ?? [],
       );
@@ -35,13 +34,14 @@ export function createMeshDescriptors(): MeshDescriptor[] {
 }
 
 /** Display state of every mesh that is not plainly visible. */
-export function createDisplayStates(
-  overrides: OverrideMap,
-  systems: SystemMap,
-): Map<string, MeshDisplayState> {
+export function createDisplayStates({
+  overrides,
+  systems,
+  others,
+}: VisibilitySnapshot): Map<string, MeshDisplayState> {
   const states = new Map<string, MeshDisplayState>();
   for (const node of structureNodes) {
-    const state = effectiveVisibility(node, overrides, systems);
+    const state = effectiveVisibility(node, overrides, systems, others);
     if (state === 'visible') continue;
     for (const meshId of node.meshIds) states.set(meshId, state);
   }

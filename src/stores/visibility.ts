@@ -14,28 +14,49 @@ export interface SystemVisibility {
 export type OverrideMap = Readonly<Record<string, VisibilityOverride>>;
 export type SystemMap = Readonly<Record<string, SystemVisibility>>;
 
+/**
+ * "Hide others" or "Fade others" while it is in force for the selection (F-28).
+ *
+ * The two differ in the reference. Fade others belongs to the selection: the
+ * others are faded only for as long as it lasts, and nothing is written down
+ * for them (ADD-69). Hide others really hides them, and they stay hidden when
+ * the selection goes; what is kept here is only what is needed to put them
+ * back when the command is chosen a second time (ADD-70).
+ */
+export interface OthersMode {
+  readonly kind: 'hide' | 'fade';
+  /** The structures that are spared: the selection and what goes with it. */
+  readonly keepIds: ReadonlySet<string>;
+  /** "Hide others" only: the structures it hid. */
+  readonly hiddenIds: readonly string[];
+  /** "Hide others" only: the override each of them had before. No entry: it was shown. */
+  readonly previous: OverrideMap;
+}
+
+/** Everything that decides what is drawn. One undo step restores all of it. */
+export interface VisibilitySnapshot {
+  /** Overrides by structure node ID. Hiding a group writes one entry per member. */
+  readonly overrides: OverrideMap;
+  readonly systems: SystemMap;
+  readonly others: OthersMode | null;
+}
+
 /** The app opens with the skeletal system only: every other system is Off (F-01). */
 export const DEFAULT_SYSTEMS: SystemMap = {
   'system.skeletal': { enabled: true, depth: 0 },
 };
 
-interface VisibilityState {
-  /** Overrides by structure node ID. Hiding a group writes one entry per member. */
-  readonly overrides: OverrideMap;
-  readonly systems: SystemMap;
-  /** Low-level setters. UI code uses the undoable actions in `actions.ts`. */
-  replaceOverrides: (overrides: OverrideMap) => void;
-  replaceSystems: (systems: SystemMap) => void;
+interface VisibilityState extends VisibilitySnapshot {
+  /** Low-level setter. UI code uses the undoable actions in `actions.ts`. */
+  replace: (snapshot: VisibilitySnapshot) => void;
 }
 
 export const useVisibilityStore = create<VisibilityState>()((set) => ({
   overrides: {},
   systems: DEFAULT_SYSTEMS,
-  replaceOverrides(overrides) {
-    set({ overrides });
-  },
-  replaceSystems(systems) {
-    set({ systems });
+  others: null,
+  replace({ overrides, systems, others }) {
+    set({ overrides, systems, others });
   },
 }));
 
@@ -58,13 +79,22 @@ export function effectiveVisibility(
   node: { id: string; systemId: string; layerDepth: number },
   overrides: OverrideMap,
   systems: SystemMap,
+  others: OthersMode | null = null,
 ): EffectiveVisibility {
   const system = systems[node.systemId];
   if (!system?.enabled || node.layerDepth > system.depth) return 'hidden';
-  return overrides[node.id] ?? 'visible';
+  const own = overrides[node.id];
+  if (own === 'hidden') return 'hidden';
+  if (others?.kind === 'fade' && !others.keepIds.has(node.id)) return 'faded';
+  return own ?? 'visible';
 }
 
-/** A system shows a badge while any of its structures is hidden or faded (DR-24, INT-106). */
+/**
+ * A system shows a badge while any of its structures is hidden or faded
+ * (DR-24, INT-106; a structure that is only faded sets it as well, ADD-61).
+ * A system that is switched off has none: switching it off forgets them
+ * (`withSystemStep`), and in the reference the badge goes at "Off" (INT-108).
+ */
 export function systemHasOverrides(
   systemId: string,
   overrides: OverrideMap,
@@ -72,4 +102,189 @@ export function systemHasOverrides(
 ): boolean {
   for (const id of Object.keys(overrides)) if (systemOf(id) === systemId) return true;
   return false;
+}
+
+/** The step a system stands at: 0 is "Off", n shows its first n layers (F-31). */
+export function stepOf(systems: SystemMap, systemId: string): number {
+  const system = systems[systemId];
+  return system?.enabled ? system.depth + 1 : 0;
+}
+
+/**
+ * Sets the step of a system. Switching a system off also forgets what was
+ * hidden or faded in it: in the reference a system that is switched off and
+ * on again is shown whole, and its badge is gone (ADD-60).
+ */
+export function withSystemStep(
+  snapshot: VisibilitySnapshot,
+  systemId: string,
+  step: number,
+  structureIds: readonly string[],
+): VisibilitySnapshot {
+  if (stepOf(snapshot.systems, systemId) === step) return snapshot;
+  const previous = snapshot.systems[systemId];
+  const systems: SystemMap = {
+    ...snapshot.systems,
+    [systemId]:
+      step > 0
+        ? { enabled: true, depth: step - 1 }
+        : { enabled: false, depth: previous?.depth ?? 0 },
+  };
+  if (step > 0) return { ...snapshot, systems };
+  return {
+    systems,
+    overrides: withOverrides(snapshot.overrides, structureIds, 'visible'),
+    // With the hidden ones forgotten there is nothing left that "Hide others" could put back.
+    others: snapshot.others?.kind === 'hide' ? null : snapshot.others,
+  };
+}
+
+/** What has to change so that some structures come into view (DR-27). */
+export interface Reveal {
+  /** The structures to show. One that is faded stays faded (ADD-62). */
+  readonly showIds: readonly string[];
+  /**
+   * Systems that have to be switched on for it, with the step to set and the
+   * structures of each that stay out of view: in the reference a system that
+   * is off with one structure brought out is that system switched on with
+   * everything else hidden (ADD-66).
+   */
+  readonly systems: readonly {
+    readonly systemId: string;
+    readonly step: number;
+    readonly hideIds: readonly string[];
+  }[];
+}
+
+export function withReveal(snapshot: VisibilitySnapshot, reveal: Reveal): VisibilitySnapshot {
+  let { overrides, systems } = snapshot;
+  for (const { systemId, step, hideIds } of reveal.systems) {
+    if (systems[systemId]?.enabled) continue;
+    systems = { ...systems, [systemId]: { enabled: true, depth: step - 1 } };
+    overrides = withOverrides(overrides, hideIds, 'hidden');
+  }
+  const hidden = reveal.showIds.filter((id) => overrides[id] === 'hidden');
+  if (hidden.length > 0) overrides = withOverrides(overrides, hidden, 'visible');
+  if (overrides === snapshot.overrides && systems === snapshot.systems) return snapshot;
+  return { ...snapshot, overrides, systems };
+}
+
+/** The structures "Hide others" or "Fade others" spares, and the others it acts on. */
+export interface OthersPlan {
+  readonly keepIds: readonly string[];
+  /** Every structure of the systems that are switched on, without the ones kept. */
+  readonly otherIds: readonly string[];
+}
+
+export function withHideOthers(snapshot: VisibilitySnapshot, plan: OthersPlan): VisibilitySnapshot {
+  const overrides: Record<string, VisibilityOverride> = { ...snapshot.overrides };
+  const hiddenIds: string[] = [];
+  const previous: Record<string, VisibilityOverride> = {};
+  for (const id of plan.otherIds) {
+    const own = overrides[id];
+    if (own === 'hidden') continue;
+    if (own) previous[id] = own;
+    hiddenIds.push(id);
+    overrides[id] = 'hidden';
+  }
+  return {
+    ...snapshot,
+    overrides,
+    others: { kind: 'hide', keepIds: new Set(plan.keepIds), hiddenIds, previous },
+  };
+}
+
+export function withFadeOthers(snapshot: VisibilitySnapshot, plan: OthersPlan): VisibilitySnapshot {
+  return {
+    ...snapshot,
+    others: { kind: 'fade', keepIds: new Set(plan.keepIds), hiddenIds: [], previous: {} },
+  };
+}
+
+/**
+ * Ends "Hide others" or "Fade others". With `restore`, what Hide others hid
+ * is put back as it was: that is what choosing it a second time does, and what
+ * changing over to Fade others does (ADD-68, ADD-70). Without, the hidden ones
+ * stay hidden: that is what happens when the selection changes or closes.
+ */
+export function withoutOthers(snapshot: VisibilitySnapshot, restore: boolean): VisibilitySnapshot {
+  const { others } = snapshot;
+  if (!others) return snapshot;
+  if (others.kind === 'fade' || !restore) return { ...snapshot, others: null };
+  const overrides: Record<string, VisibilityOverride> = { ...snapshot.overrides };
+  for (const id of others.hiddenIds) {
+    // Something that was brought back by other means in the meantime is left alone.
+    if (overrides[id] !== 'hidden') continue;
+    const before = others.previous[id];
+    if (before) overrides[id] = before;
+    else delete overrides[id];
+  }
+  return { ...snapshot, overrides, others: null };
+}
+
+/**
+ * "Show Hidden": shows the given structures again, hidden and faded alike
+ * (ADD-61). After it there is nothing left that Hide others could put back.
+ */
+export function withShown(
+  snapshot: VisibilitySnapshot,
+  nodeIds: readonly string[],
+): VisibilitySnapshot {
+  const affected = nodeIds.filter((id) => snapshot.overrides[id] !== undefined);
+  if (affected.length === 0) return snapshot;
+  return {
+    ...snapshot,
+    overrides: withOverrides(snapshot.overrides, affected, 'visible'),
+    others: snapshot.others?.kind === 'hide' ? null : snapshot.others,
+  };
+}
+
+/**
+ * Keeps "Hide others" true to what is in view, whatever changed it.
+ *
+ * Our design (not observed): the command is in force only while one of the
+ * others is still hidden. Shown again by any means (the eye of a row, a row
+ * that is chosen, Show Hidden), they leave nothing that the lit menu button
+ * could stand for. And what came back by other means is no longer the
+ * command's to put back, also when it is hidden by hand afterwards.
+ *
+ * A command that found the others hidden already stays in force: that was
+ * seen in the reference, where ending it then puts nothing back (ADD-70).
+ */
+export function withOthersSettled(snapshot: VisibilitySnapshot): VisibilitySnapshot {
+  const { others, overrides } = snapshot;
+  if (others?.kind !== 'hide') return snapshot;
+  // A system that is off has no entries (`withSystemStep`), so every entry
+  // outside the spared ones belongs to one of the others.
+  const anyHidden = Object.keys(overrides).some(
+    (id) => overrides[id] === 'hidden' && !others.keepIds.has(id),
+  );
+  if (!anyHidden) return { ...snapshot, others: null };
+  const hiddenIds = others.hiddenIds.filter((id) => overrides[id] === 'hidden');
+  if (hiddenIds.length === others.hiddenIds.length) return snapshot;
+  return { ...snapshot, others: { ...others, hiddenIds } };
+}
+
+const sameOverrides = (a: OverrideMap, b: OverrideMap): boolean => {
+  if (a === b) return true;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
+};
+
+const sameSystems = (a: SystemMap, b: SystemMap): boolean => {
+  if (a === b) return true;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => a[key]?.enabled === b[key]?.enabled && a[key]?.depth === b[key]?.depth)
+  );
+};
+
+/** True when two snapshots draw the same picture and stand for the same state. */
+export function sameVisibility(a: VisibilitySnapshot, b: VisibilitySnapshot): boolean {
+  return (
+    a.others === b.others &&
+    sameOverrides(a.overrides, b.overrides) &&
+    sameSystems(a.systems, b.systems)
+  );
 }

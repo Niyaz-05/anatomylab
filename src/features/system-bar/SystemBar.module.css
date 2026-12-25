@@ -1,10 +1,21 @@
+/* What the bar measures itself against. */
+.dock {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/*
+ * Thirteen buttons side by side. In the window the reference was recorded in
+ * (about 882 CSS pixels wide, ADD-56) they all fit, with small labels, so the
+ * labels shrink with the room: from the usual size down to nine pixels.
+ */
 .bar {
+  --text-xs: clamp(0.5625rem, 1.12cqi, 0.6875rem);
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-1);
   min-height: var(--size-system-bar);
-  padding: var(--space-1) var(--space-3) var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-2);
   overflow-x: auto;
   scrollbar-width: none;
   pointer-events: auto;
@@ -12,8 +23,10 @@
 }
 
 .bar > * {
-  flex: 1 0 auto;
+  flex: 1 1 0;
+  min-width: 3.5rem;
   max-width: 6rem;
+  padding-inline: 0;
 }
 
 /* A system that is switched on stands out from the ones that are off. */
@@ -25,9 +38,56 @@
   font-weight: var(--weight-semibold);
 }
 
-.popover {
+/*
+ * The layer control: a narrow column as wide as its button, which it rises
+ * from (ADD-57). Written with the element so that it overrules the popover's
+ * own padding whatever order the style sheets arrive in.
+ */
+div.layers {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   gap: var(--space-3);
+  width: var(--radix-popover-trigger-width);
+  min-width: 3.5rem;
+  padding: var(--space-3) 0;
+  border-radius: var(--radius-lg);
+}
+
+/* "Show hidden": a filled round button with its two words under it (ADD-61). */
+.showHidden {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  text-align: center;
+}
+
+.showHiddenSign {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.showHidden:hover .showHiddenSign {
+  background: var(--color-accent-strong);
+}
+
+.showHiddenSign svg {
+  width: 1.125rem;
+  height: 1.125rem;
 }

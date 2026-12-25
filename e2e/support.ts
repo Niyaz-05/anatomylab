@@ -113,6 +113,12 @@ export async function openModel(page: Page, path = '/'): Promise<void> {
   await page.waitForFunction(() => (window.__ANATOMY_TEST__?.frameCount() ?? 0) > 0);
 }
 
+/**
+ * The canvas of the 3D view. A second canvas lies over it, which holds the
+ * picture as it was while a change of what is shown is faded (ADD-74).
+ */
+export const viewCanvas = (page: Page): Locator => page.locator('canvas').first();
+
 /** A point of the page where the structure is the front-most thing in the 3D view, if it is in view. */
 export async function findOnScreen(
   page: Page,
@@ -208,7 +214,7 @@ export async function usesDetail(page: Page, meshId: string): Promise<boolean> {
  * behind it; a limit of 3.83 x 0.7^(n - 0.5) therefore means n steps.
  */
 export async function zoomInOn(page: Page, meshId: string, distance: number): Promise<void> {
-  const box = await page.locator('canvas').boundingBox();
+  const box = await viewCanvas(page).boundingBox();
   if (!box) throw new Error('No canvas');
   const middle = whole({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
   const from = whole(await pointOn(page, meshId));
@@ -330,6 +336,40 @@ export async function meshAt(page: Page, at: Point): Promise<string | null> {
   }, at);
 }
 
+/** How a structure is drawn: plain, see-through or not at all. */
+export type Display = 'visible' | 'faded' | 'hidden';
+
+/**
+ * How a structure is drawn at the moment, read from the 3D view itself. The
+ * view follows the interface a moment later, so a test that has just changed
+ * something polls this.
+ */
+export async function displayOf(page: Page, meshId: string): Promise<Display | null> {
+  return page.evaluate((id) => window.__ANATOMY_TEST__?.displayOf(id) ?? null, meshId);
+}
+
+/** How many changes of what is shown the 3D view has faded so far (ADD-74). */
+export async function fadeCount(page: Page): Promise<number> {
+  return page.evaluate(() => window.__ANATOMY_TEST__?.fadeCount() ?? 0);
+}
+
+/** How many meshes of the model are drawn plain, see-through and not at all. */
+export async function displayCounts(page: Page): Promise<Record<Display, number>> {
+  return page.evaluate(
+    (ids) => {
+      const api = window.__ANATOMY_TEST__;
+      if (!api) throw new Error('The 3D view is not ready');
+      const counts = { visible: 0, faded: 0, hidden: 0 };
+      for (const id of ids) {
+        const display = api.displayOf(id);
+        if (display) counts[display] += 1;
+      }
+      return counts;
+    },
+    [...ALL_MESH_IDS],
+  );
+}
+
 export interface Box {
   readonly min: Vec3Tuple;
   readonly max: Vec3Tuple;
@@ -420,7 +460,7 @@ export const reachOf = (pose: ViewPose, point: Vec3Tuple): number =>
 
 /** A point of the 3D view with no structure and no interface element on it. */
 export async function emptySpot(page: Page): Promise<{ x: number; y: number }> {
-  const box = await page.locator('canvas').boundingBox();
+  const box = await viewCanvas(page).boundingBox();
   if (!box) throw new Error('No canvas');
   return { x: box.x + 60, y: box.y + box.height * 0.42 };
 }
@@ -460,4 +500,53 @@ export async function picture(page: Page): Promise<Picture> {
     const total = data.length / 4;
     return { bone: bone / total, selection: selection / total };
   }, png.toString('base64'));
+}
+
+/** A part of a picture, in shares of its width and of its height. */
+export interface PicturePart {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/**
+ * How much two pictures of the same size differ in a part of them: the mean
+ * difference of a colour value, of 255. The same picture twice gives 0; a
+ * skeleton against an empty view gives far more than 10.
+ */
+export async function pictureDifference(
+  page: Page,
+  first: Buffer,
+  second: Buffer,
+  part: PicturePart,
+): Promise<number> {
+  return page.evaluate(
+    async ({ pictures, part: { left, top, right, bottom } }) => {
+      const read = async (base64: string): Promise<ImageData> => {
+        const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const x = Math.round(bitmap.width * left);
+        const y = Math.round(bitmap.height * top);
+        const width = Math.round(bitmap.width * (right - left));
+        const height = Math.round(bitmap.height * (bottom - top));
+        const context = new OffscreenCanvas(width, height).getContext('2d');
+        if (!context) throw new Error('No 2D context');
+        context.drawImage(bitmap, -x, -y);
+        return context.getImageData(0, 0, width, height);
+      };
+      const [a, b] = await Promise.all(pictures.map(read));
+      if (a?.data.length !== b?.data.length || !a || !b) {
+        throw new Error('The two pictures are not of the same size');
+      }
+      let sum = 0;
+      for (let i = 0; i < a.data.length; i += 4) {
+        for (let channel = 0; channel < 3; channel += 1) {
+          sum += Math.abs((a.data[i + channel] ?? 0) - (b.data[i + channel] ?? 0));
+        }
+      }
+      return sum / ((a.data.length / 4) * 3);
+    },
+    { pictures: [first.toString('base64'), second.toString('base64')], part },
+  );
 }

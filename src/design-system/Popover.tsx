@@ -11,6 +11,8 @@ export interface PopoverProps {
   children: ReactNode;
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
+  /** Distance from the trigger in pixels. */
+  sideOffset?: number;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   className?: string;
@@ -23,6 +25,7 @@ export function Popover({
   children,
   side = 'top',
   align = 'center',
+  sideOffset = 8,
   open,
   onOpenChange,
   className,
@@ -37,7 +40,7 @@ export function Popover({
         <RadixPopover.Content
           side={side}
           align={align}
-          sideOffset={8}
+          sideOffset={sideOffset}
           collisionPadding={8}
           aria-label={label}
           className={clsx(styles.popover, className)}

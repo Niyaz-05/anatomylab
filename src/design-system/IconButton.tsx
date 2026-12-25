@@ -18,6 +18,8 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
   pressed?: boolean;
   /** Text for a small dot badge, e.g. "some structures are hidden". */
   badge?: string;
+  /** A sign to draw as the badge, in place of the dot. */
+  badgeIcon?: ReactNode;
   size?: 'md' | 'lg';
   /**
    * Render the single child element (for example a router link) with the
@@ -33,6 +35,7 @@ export function IconButton({
   caption,
   pressed,
   badge,
+  badgeIcon,
   size = 'md',
   asChild = false,
   className,
@@ -52,7 +55,14 @@ export function IconButton({
     <>
       <span className={styles.icon} aria-hidden="true">
         {icon}
-        {badge ? <span className={styles.badge} data-testid="badge" /> : null}
+        {badge ? (
+          <span
+            className={clsx(styles.badge, badgeIcon ? styles.badgeSign : undefined)}
+            data-testid="badge"
+          >
+            {badgeIcon}
+          </span>
+        ) : null}
       </span>
       {showLabel ? (
         <span className={styles.text} aria-hidden="true">

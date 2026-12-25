@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { actions } from '@/stores/actions';
+import { keepFocusAfter } from './keepFocus';
 
 const isTextField = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
@@ -19,9 +20,15 @@ export function useGlobalShortcuts(enabled: boolean): void {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || isTextField(event.target)) return;
       const key = event.key.toLowerCase();
-      if (key === 'z' && !event.shiftKey) actions.undo();
-      else if (key === 'y' || (key === 'z' && event.shiftKey)) actions.redo();
-      else return;
+      const undo = key === 'z' && !event.shiftKey;
+      const redo = key === 'y' || (key === 'z' && event.shiftKey);
+      if (!undo && !redo) return;
+      // The step may take away the button that has the focus: "Show hidden",
+      // say, or anything in the sheet of a selection that goes.
+      keepFocusAfter(() => {
+        if (undo) actions.undo();
+        else actions.redo();
+      });
       event.preventDefault();
     };
     window.addEventListener('keydown', onKeyDown);

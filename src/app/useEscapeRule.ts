@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { actions } from '@/stores/actions';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
 import { useUiStore } from '@/stores/ui';
+import { type FocusPlace, focusPlace, keepFocusAfter } from './keepFocus';
 
 /**
  * Escape on the model screen: one step back to the plain model.
@@ -24,17 +25,32 @@ import { useUiStore } from '@/stores/ui';
 export function useEscapeRule(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return;
+    // Where the keyboard focus is as the key goes down, noted before anyone
+    // has acted on the key: a menu closes itself on Escape, and the entry
+    // that had the focus may be gone by the time the key arrives below.
+    let place: FocusPlace | null = null;
+    const note = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') place = focusPlace();
+    };
     const onKeyDown = (event: KeyboardEvent): void => {
+      const from = place;
+      place = null;
       if (event.key !== 'Escape' || isComposing(event) || hasOpenList(event.target)) return;
       // A dialog that stays open (the key went to a message above it, say)
       // still keeps everything behind it as it is.
       if (document.querySelector('[data-modal]')) return;
-      const ui = useUiStore.getState();
-      if (ui.openPanel !== null) ui.closePanel();
-      if (selectPrimaryId(useSelectionStore.getState()) !== undefined) actions.clearSelection();
+      // The focus may have been in what closes now: in the sheet of the
+      // selection, or in a menu that hung from one of its buttons.
+      keepFocusAfter(() => {
+        const ui = useUiStore.getState();
+        if (ui.openPanel !== null) ui.closePanel();
+        if (selectPrimaryId(useSelectionStore.getState()) !== undefined) actions.clearSelection();
+      }, from);
     };
+    window.addEventListener('keydown', note, true);
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      window.removeEventListener('keydown', note, true);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [enabled]);

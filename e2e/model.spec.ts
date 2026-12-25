@@ -26,6 +26,7 @@ import {
   TURN_RATE,
   turnBetween,
   usesDetail,
+  viewCanvas,
   viewPose,
   whole,
   ZOOM_IN,
@@ -58,7 +59,7 @@ test.describe('model view', () => {
 
     expectPoseClose(await viewPose(page), DEFAULT_POSE);
     // Head and feet are both in view; the body's left is on the viewer's right.
-    const canvas = (await page.locator('canvas').boundingBox())!;
+    const canvas = (await viewCanvas(page).boundingBox())!;
     const head = await pointOn(page, 'bone.frontal-bone');
     const heel = await pointOn(page, 'bone.calcaneus.left');
     expect(head.y).toBeGreaterThan(canvas.y + 20);
@@ -327,7 +328,7 @@ test.describe('model view', () => {
       'aria-pressed',
       'true',
     );
-    expect(await findOnScreen(page, 'bone.femur.left')).toBeNull();
+    await expect.poll(() => findOnScreen(page, 'bone.femur.left')).toBeNull();
     // The sheet stays on the hidden structure, as in the reference.
     await expect(page.getByRole('region', { name: 'Femur (Left)' })).toBeVisible();
 
@@ -349,13 +350,13 @@ test.describe('model view', () => {
     await skeletal.click();
     await page.getByRole('button', { name: 'Show hidden' }).click();
     await expect(skeletal).toHaveAccessibleName('Skeletal, Bone');
-    expect(await findOnScreen(page, 'bone.femur.left')).not.toBeNull();
+    await expect.poll(() => findOnScreen(page, 'bone.femur.left')).not.toBeNull();
 
     // Hiding can be undone like everything else.
     await page.keyboard.press('Control+z');
-    expect(await findOnScreen(page, 'bone.femur.left')).toBeNull();
+    await expect.poll(() => findOnScreen(page, 'bone.femur.left')).toBeNull();
     await page.keyboard.press('Control+y');
-    expect(await findOnScreen(page, 'bone.femur.left')).not.toBeNull();
+    await expect.poll(() => findOnScreen(page, 'bone.femur.left')).not.toBeNull();
   });
 
   test('switches the skeletal system off and on', async ({ page }) => {

@@ -1,75 +1,102 @@
 import { Box } from 'lucide-react';
 import { useState } from 'react';
-import { Button, IconButton, Popover, showToast, Stepper, SystemIcon } from '@/design-system';
+import { IconButton, PartlyIcon, Popover, showToast, Stepper, SystemIcon } from '@/design-system';
 import type { SystemBarEntry } from '@/domain/hierarchy/schema';
-import { structuresOf, systemBar, table } from '@/features/anatomy/anatomy';
+import { systemBar, table } from '@/features/anatomy/anatomy';
+import { systemStructureIds } from '@/features/anatomy/visibility';
 import { actions } from '@/stores/actions';
-import { systemHasOverrides, useVisibilityStore } from '@/stores/visibility';
+import { stepOf, systemHasOverrides, useVisibilityStore } from '@/stores/visibility';
 import styles from './SystemBar.module.css';
 
 const systemOf = (nodeId: string): string | undefined => table.get(nodeId)?.systemId;
 
 /**
  * One button per body system, with its state written on it ("Bone", "Off").
- * A system that has structures opens a small layer control; the others say
- * that they are not available yet.
+ * A system that has structures opens its layer control; the others say that
+ * they are not available yet.
  */
 export function SystemBar() {
   return (
-    <div className={styles.bar} role="group" aria-label="Body systems">
-      <IconButton
-        label="Models"
-        showLabel
-        size="lg"
-        icon={<Box />}
-        aria-disabled="true"
-        onClick={() => {
-          showToast({ title: 'Models', description: 'The model picker is planned for Phase 6.' });
-        }}
-      />
-      {systemBar.map((entry) =>
-        table.require(entry.systemId).status === 'available' ? (
-          <AvailableSystem key={entry.id} entry={entry} />
-        ) : (
-          <IconButton
-            key={entry.id}
-            label={entry.label}
-            caption="Off"
-            showLabel
-            size="lg"
-            icon={<SystemIcon name={entry.icon} />}
-            aria-disabled="true"
-            onClick={() => {
-              showToast({
-                title: `${entry.label}: not available yet`,
-                description: 'This body system comes in a later phase.',
-              });
-            }}
-          />
-        ),
-      )}
+    // The outer element is what the bar measures itself against: where there
+    // is little room its labels are set smaller, so that all buttons fit.
+    <div className={styles.dock}>
+      <div className={styles.bar} role="group" aria-label="Body systems">
+        <IconButton
+          label="Models"
+          showLabel
+          size="lg"
+          icon={<Box />}
+          aria-disabled="true"
+          onClick={() => {
+            showToast({ title: 'Models', description: 'The model picker is planned for Phase 6.' });
+          }}
+        />
+        {systemBar.map((entry) =>
+          table.require(entry.systemId).status === 'available' ? (
+            <AvailableSystem key={entry.id} entry={entry} />
+          ) : (
+            <IconButton
+              key={entry.id}
+              label={entry.label}
+              caption="Off"
+              showLabel
+              size="lg"
+              icon={<SystemIcon name={entry.icon} />}
+              aria-disabled="true"
+              onClick={() => {
+                showToast({
+                  title: `${entry.label}: not available yet`,
+                  description: 'This body system comes in a later phase.',
+                });
+              }}
+            />
+          ),
+        )}
+      </div>
     </div>
   );
 }
 
+/**
+ * A system with structures, and its layer control (F-30, F-31).
+ *
+ * As observed in the reference: the control is a narrow column that rises
+ * from the button, with a round plus above a round minus; it stays open while
+ * they are pressed, and a second click on the system button closes it
+ * (ADD-57). Minus steps down to "Off" and plus up again, one step and one
+ * Undo step for each press; the button that cannot go further is dimmed
+ * (ADD-58, ADD-73). While something of the system is hidden or faded the
+ * button carries a badge and the column a third button on top, which shows
+ * all of it again and leaves the column open (ADD-61).
+ */
 function AvailableSystem({ entry }: { entry: SystemBarEntry }) {
   const [open, setOpen] = useState(false);
-  const state = useVisibilityStore((store) => store.systems[entry.systemId]);
+  // Step 0 is "Off"; step n shows the layers up to the n-th.
+  const step = useVisibilityStore((store) =>
+    Math.min(entry.layers.length, stepOf(store.systems, entry.systemId)),
+  );
   const hasOverrides = useVisibilityStore((store) =>
     systemHasOverrides(entry.systemId, store.overrides, systemOf),
   );
-  const enabled = state?.enabled ?? false;
-  // Step 0 is "Off"; step n shows the layers up to the n-th.
-  const step = enabled ? Math.min(entry.layers.length, (state?.depth ?? 0) + 1) : 0;
   const stepLabel = (value: number): string =>
     value === 0 ? 'Off' : (entry.layers[value - 1]?.label ?? 'On');
+  /** What a step is called in the history. */
+  const actionLabel = (next: number): string =>
+    next === 0
+      ? `Hide ${entry.label}`
+      : step === 0
+        ? `Show ${entry.label}`
+        : `Set ${entry.label} to ${stepLabel(next)}`;
+  const structureIds = systemStructureIds(entry.systemId);
 
   return (
     <Popover
       label={`${entry.label} layers`}
       side="top"
+      sideOffset={2}
       open={open}
       onOpenChange={setOpen}
+      className={styles.layers}
       trigger={
         <IconButton
           label={entry.label}
@@ -78,36 +105,46 @@ function AvailableSystem({ entry }: { entry: SystemBarEntry }) {
           size="lg"
           icon={<SystemIcon name={entry.icon} />}
           badge={hasOverrides ? 'some structures are hidden or faded' : undefined}
-          className={enabled ? styles.on : undefined}
+          badgeIcon={<PartlyIcon />}
+          className={step > 0 ? styles.on : undefined}
         />
       }
     >
-      <div className={styles.popover}>
-        <Stepper
-          label={`${entry.label} layers`}
-          value={step}
-          min={0}
-          max={entry.layers.length}
-          format={stepLabel}
-          decreaseLabel="Show fewer layers"
-          increaseLabel="Show more layers"
-          onChange={(next) => {
-            // Each system has one layer for now; deeper layers arrive with their systems.
-            actions.setSystemEnabled(entry.systemId, next > 0, entry.label);
+      {hasOverrides ? (
+        <button
+          type="button"
+          className={styles.showHidden}
+          onClick={(event) => {
+            // The button goes away with what it brought back. The keyboard
+            // goes on from the buttons under it, not from the start of the page.
+            const next = event.currentTarget.parentElement?.querySelector<HTMLElement>(
+              '[role="group"] button:not([aria-disabled="true"])',
+            );
+            actions.showHidden(structureIds);
+            next?.focus();
           }}
-        />
-        {hasOverrides ? (
-          <Button
-            size="sm"
-            onClick={() => {
-              actions.clearOverrides(structuresOf(entry.systemId).map((node) => node.id));
-              setOpen(false);
-            }}
-          >
-            Show hidden
-          </Button>
-        ) : null}
-      </div>
+        >
+          <span className={styles.showHiddenSign} aria-hidden="true">
+            <PartlyIcon />
+          </span>
+          Show hidden
+        </button>
+      ) : null}
+      <Stepper
+        label={`${entry.label} layers`}
+        value={step}
+        min={0}
+        max={entry.layers.length}
+        format={stepLabel}
+        orientation="vertical"
+        appearance="round"
+        valueHidden
+        decreaseLabel="Show fewer layers"
+        increaseLabel="Show more layers"
+        onChange={(next) => {
+          actions.setSystemStep(entry.systemId, next, actionLabel(next), structureIds);
+        }}
+      />
     </Popover>
   );
 }

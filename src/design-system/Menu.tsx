@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react';
 // The menu behind Radix's dropdown menu. Used directly because it can hang from
 // any element: one menu then serves every row of a long list.
 import { Menu as RadixMenu } from 'radix-ui/internal';
@@ -8,7 +7,7 @@ import styles from './Menu.module.css';
 export interface MenuItem {
   id: string;
   label: string;
-  /** Makes the item a switch and says whether it is on. */
+  /** Makes the item a switch and says whether it is on. One that is on is printed in bold. */
   checked?: boolean | undefined;
   disabled?: boolean | undefined;
   /** Small text after the label, e.g. why the item cannot be used yet. */
@@ -50,7 +49,6 @@ export function Menu({
   side = 'bottom',
   align = 'start',
 }: MenuProps) {
-  const hasSwitches = items.some((item) => item.checked !== undefined);
   const wentElsewhere = useRef(false);
   return (
     <RadixMenu.Root open={open} onOpenChange={onOpenChange} modal={false}>
@@ -85,11 +83,6 @@ export function Menu({
           {items.map((item) => {
             const content = (
               <>
-                {hasSwitches ? (
-                  <span className={styles.tick} aria-hidden="true">
-                    {item.checked ? <Check /> : null}
-                  </span>
-                ) : null}
                 <span className={styles.label}>{item.label}</span>
                 {item.hint ? <span className={styles.hint}>{item.hint}</span> : null}
               </>

@@ -58,8 +58,13 @@ export interface TreeRow {
 
 /** What a caller can ask of the tree from outside. */
 export interface TreeHandle {
-  /** Moves the keyboard focus to a row, if it is listed. */
-  focusRow: (id: string) => void;
+  /**
+   * Moves the keyboard focus to a row, if it is listed. The tree scrolls as
+   * far as the row needs to be read, unless `scroll` is false: for a row that
+   * the tree is taking to its top just then (`scrollToId`), where a second
+   * scroll would stop the first while it glides.
+   */
+  focusRow: (id: string, options?: { scroll?: boolean }) => void;
   /** The element of a row, e.g. to attach a menu to one of its controls. */
   rowElement: (id: string) => HTMLElement | null;
 }
@@ -93,8 +98,11 @@ const TYPEAHEAD_RESET_MS = 600;
 /** How long after the menu key a menu of the browser is taken to come from that key. */
 const MENU_KEY_WINDOW_MS = 1000;
 
-/** Why the tree goes to a row: to give it the keyboard focus, or to put it at the top. */
-type Purpose = 'focus' | 'top';
+/**
+ * Why the tree goes to a row: to give it the keyboard focus and show it, to
+ * put it at the top, or to give it the focus where it is ("hold").
+ */
+type Purpose = 'focus' | 'top' | 'hold';
 
 interface RowViewProps {
   row: TreeRow;
@@ -129,16 +137,20 @@ const RowView = memo(function RowView({
 }: RowViewProps) {
   const labelId = `${idBase}-label-${row.id}`;
   const noteId = `${idBase}-note-${row.id}`;
-  const hasNote = Boolean(row.note ?? row.hint);
+  const hintId = `${idBase}-hint-${row.id}`;
+  // Named by the text it shows: its label, its second line and its hint. Who
+  // speaks to the computer says what stands there, so all of it belongs to
+  // the name (WCAG 2.5.3). The controls of the row do not.
+  const nameIds = [labelId, row.note ? noteId : undefined, row.hint ? hintId : undefined]
+    .filter((id) => id !== undefined)
+    .join(' ');
   return (
     <div
       ref={(element) => {
         register(row.id, element);
       }}
       role="treeitem"
-      // Named by its label alone: the controls and the note are not part of the name.
-      aria-labelledby={labelId}
-      aria-describedby={hasNote ? noteId : undefined}
+      aria-labelledby={nameIds}
       aria-level={row.depth + 1}
       aria-expanded={row.hasChildren ? row.expanded : undefined}
       aria-selected={selected}
@@ -178,16 +190,24 @@ const RowView = memo(function RowView({
         <span id={labelId} className={styles.label}>
           <Marked text={row.label} ranges={row.marks} />
         </span>
+        {/* The spaces keep the parts of the text apart for whoever reads the
+            row as one text; between the items of a flex box they take no room. */}
         {row.note ? (
-          <span id={noteId} className={styles.note}>
-            <Marked text={row.note} ranges={row.noteMarks} />
-          </span>
+          <>
+            {' '}
+            <span id={noteId} className={styles.note}>
+              <Marked text={row.note} ranges={row.noteMarks} />
+            </span>
+          </>
         ) : null}
       </span>
       {row.hint ? (
-        <span id={row.note ? undefined : noteId} className={styles.hint}>
-          {row.hint}
-        </span>
+        <>
+          {' '}
+          <span id={hintId} className={styles.hint}>
+            {row.hint}
+          </span>
+        </>
       ) : null}
       {renderActions ? (
         <span className={styles.actions} data-tree-actions="">
@@ -225,7 +245,7 @@ function arrive(box: HTMLElement, row: HTMLElement, purpose: Purpose, instantly:
   }
   // The tree scrolls by its own rule, which also looks sideways.
   row.focus({ preventScroll: true });
-  showRow(box, row, instantly);
+  if (purpose === 'focus') showRow(box, row, instantly);
 }
 
 /**
@@ -323,7 +343,8 @@ export function Tree({
       if (!box || index === undefined) return;
       const row = elements.current.get(id);
       const inPlace = !now.range || (index >= now.range.start && index < now.range.end);
-      if (row && inPlace) {
+      // A row that is to keep its place needs no neighbours drawn around it.
+      if (row && (inPlace || purpose === 'hold')) {
         arrive(box, row, purpose, false);
         return;
       }
@@ -342,8 +363,8 @@ export function Tree({
   useImperativeHandle(
     ref,
     () => ({
-      focusRow: (id) => {
-        goTo(id, 'focus');
+      focusRow: (id, options) => {
+        goTo(id, options?.scroll === false ? 'hold' : 'focus');
       },
       rowElement: (id) => elements.current.get(id) ?? null,
     }),

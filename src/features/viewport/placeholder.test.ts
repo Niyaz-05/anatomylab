@@ -215,10 +215,11 @@ describe('model', () => {
     expect(model.triangleCount).toBeGreaterThan(100);
 
     const femur = table.require('bone.femur.left');
-    const states = createDisplayStates(
-      { 'bone.patella.left': 'hidden', 'bone.patella.right': 'faded' },
-      { 'system.skeletal': { enabled: true, depth: 0 } },
-    );
+    const states = createDisplayStates({
+      overrides: { 'bone.patella.left': 'hidden', 'bone.patella.right': 'faded' },
+      systems: { 'system.skeletal': { enabled: true, depth: 0 } },
+      others: null,
+    });
     model.apply(states, selectedMeshIdsOf(['group.femur.left']));
 
     const patella = model.mesh('bone.patella.left');
@@ -237,10 +238,31 @@ describe('model', () => {
 
     // A system that is switched off hides everything in it.
     model.apply(
-      createDisplayStates({}, { 'system.skeletal': { enabled: false, depth: 0 } }),
+      createDisplayStates({
+        overrides: {},
+        systems: { 'system.skeletal': { enabled: false, depth: 0 } },
+        others: null,
+      }),
       new Set(),
     );
     expect(model.mesh('bone.femur.left')?.visible).toBe(false);
+
+    // "Fade others": everything is faded but the structures that are kept (ADD-69).
+    const faded = createDisplayStates({
+      overrides: { 'bone.patella.left': 'hidden' },
+      systems: { 'system.skeletal': { enabled: true, depth: 0 } },
+      others: {
+        kind: 'fade',
+        keepIds: new Set(['bone.femur.left', 'feature.femur.head.left']),
+        hiddenIds: [],
+        previous: {},
+      },
+    });
+    expect(faded.get('bone.femur.left')).toBeUndefined();
+    expect(faded.get('feature.femur.head.left')).toBeUndefined();
+    expect(faded.get('bone.femur.right')).toBe('faded');
+    // What is hidden stays hidden.
+    expect(faded.get('bone.patella.left')).toBe('hidden');
     model.dispose();
     expect(model.meshCount).toBe(0);
   });

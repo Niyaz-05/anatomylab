@@ -18,6 +18,7 @@ import {
   withStandIns,
 } from '@/viewer';
 import { ViewerCanvas } from '@/viewer/ViewerCanvas';
+import { AllOffNote } from './AllOffNote';
 import { createDisplayStates, createMeshDescriptors, selectedMeshIdsOf } from './descriptors';
 import { frameNodes } from './framing';
 import { MODEL_SYSTEM_ID, planModel, wantsLightModel } from './modelFiles';
@@ -180,6 +181,7 @@ export default function ModelViewport() {
   const selectedIds = useSelectionStore((store) => store.selectedIds);
   const overrides = useVisibilityStore((store) => store.overrides);
   const systems = useVisibilityStore((store) => store.systems);
+  const others = useVisibilityStore((store) => store.others);
   const pose = useCameraStore((store) => store.pose);
   const moveRequest = useCameraStore((store) => store.moveRequest);
   const pivot = useCameraStore((store) => store.pivot);
@@ -188,8 +190,8 @@ export default function ModelViewport() {
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const beside = useBeside(frame);
   const displayStates = useMemo(
-    () => createDisplayStates(overrides, systems),
-    [overrides, systems],
+    () => createDisplayStates({ overrides, systems, others }),
+    [overrides, systems, others],
   );
   const selectedMeshIds = useMemo(() => selectedMeshIdsOf(selectedIds), [selectedIds]);
 
@@ -256,6 +258,7 @@ export default function ModelViewport() {
           onDebugApi={exposeDebugApi}
         />
       </ViewportErrorBoundary>
+      <AllOffNote />
     </div>
   );
 }

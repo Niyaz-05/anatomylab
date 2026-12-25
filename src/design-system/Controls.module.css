@@ -102,12 +102,40 @@
   color: var(--color-text);
 }
 
-.stepButton:hover:not(:disabled) {
+.stepButton:hover:not([aria-disabled='true']) {
   background: var(--color-surface-3);
 }
 
-.stepButton:disabled {
+/* Dimmed, yet still reachable: see Stepper.tsx. */
+.stepButton[aria-disabled='true'] {
   opacity: 0.35;
+  cursor: default;
+}
+
+/* Two round buttons one above the other or side by side, with no box around them. */
+.stepperRound {
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.stepperRound .stepButton {
+  width: var(--size-control);
+  height: var(--size-control);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-3);
+}
+
+.stepperRound .stepButton:hover:not([aria-disabled='true']) {
+  border-color: var(--color-text-muted);
+  background: var(--color-border);
+}
+
+.stepperRound .stepButton svg {
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .stepButton svg {

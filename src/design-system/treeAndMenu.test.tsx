@@ -48,7 +48,7 @@ describe('Marked', () => {
 });
 
 describe('Tree rows', () => {
-  it('names a row by its label alone and describes it by what stands with it', () => {
+  it('names a row by the text it shows, and not by its controls', () => {
     render(
       <Tree
         label="Anatomy"
@@ -58,30 +58,31 @@ describe('Tree rows', () => {
         renderActions={(row) => <button type="button">Hide {row.label}</button>}
       />,
     );
-    // The controls of the row and its second line are not part of its name.
-    const femur = screen.getByRole('treeitem', { name: 'Femur (Left)' });
-    expect(femur).toHaveAccessibleDescription('Thigh Bone');
-    expect(screen.getByRole('treeitem', { name: 'Muscular System' })).toHaveAccessibleDescription(
-      'Planned',
-    );
-    expect(screen.getByRole('treeitem', { name: 'Skeletal System' })).not.toHaveAttribute(
-      'aria-describedby',
-    );
+    // The second line and the hint of a row are text that is seen, so they
+    // belong to its name (WCAG 2.5.3). "Hide …", the name of its control, does not.
+    expect(screen.getByRole('treeitem', { name: 'Femur (Left) Thigh Bone' })).toBeInTheDocument();
+    expect(screen.getByRole('treeitem', { name: 'Muscular System Planned' })).toBeInTheDocument();
+    expect(screen.getByRole('treeitem', { name: 'Head of Femur (Left)' })).toBeInTheDocument();
+    for (const row of screen.getAllByRole('treeitem')) {
+      expect(row).not.toHaveAttribute('aria-describedby');
+    }
   });
 
   it('prints what a search found in bold, in the label and in the second line', () => {
     render(<Tree label="Anatomy" rows={ROWS} onSelect={vi.fn()} onToggle={vi.fn()} />);
     const head = screen.getByRole('treeitem', { name: 'Head of Femur (Left)' });
     expect([...head.querySelectorAll('b')].map((piece) => piece.textContent)).toEqual(['Femur']);
-    const femur = screen.getByRole('treeitem', { name: 'Femur (Left)' });
+    const femur = screen.getByRole('treeitem', { name: 'Femur (Left) Thigh Bone' });
     expect([...femur.querySelectorAll('b')].map((piece) => piece.textContent)).toEqual(['Thigh']);
   });
 
   it('marks the rows whose controls stay in view', () => {
     render(<Tree label="Anatomy" rows={ROWS} onSelect={vi.fn()} onToggle={vi.fn()} />);
     expect(screen.getByRole('treeitem', { name: 'Head of Femur (Left)' })).toHaveClass('shown');
-    expect(screen.getByRole('treeitem', { name: 'Femur (Left)' })).not.toHaveClass('shown');
-    expect(screen.getByRole('treeitem', { name: 'Muscular System' })).toHaveClass('muted');
+    expect(screen.getByRole('treeitem', { name: 'Femur (Left) Thigh Bone' })).not.toHaveClass(
+      'shown',
+    );
+    expect(screen.getByRole('treeitem', { name: 'Muscular System Planned' })).toHaveClass('muted');
   });
 
   it('asks for the menu of a row with the Menu key and with Shift+F10', async () => {
@@ -95,7 +96,7 @@ describe('Tree rows', () => {
         onRowMenu={onRowMenu}
       />,
     );
-    screen.getByRole('treeitem', { name: 'Femur (Left)' }).focus();
+    screen.getByRole('treeitem', { name: 'Femur (Left) Thigh Bone' }).focus();
     await userEvent.keyboard('{ContextMenu}');
     expect(onRowMenu).toHaveBeenLastCalledWith('femur');
     await userEvent.keyboard('{ArrowDown}{Shift>}{F10}{/Shift}');
@@ -115,7 +116,7 @@ describe('Tree rows', () => {
         onRowMenu={vi.fn()}
       />,
     );
-    const row = screen.getByRole('treeitem', { name: 'Femur (Left)' });
+    const row = screen.getByRole('treeitem', { name: 'Femur (Left) Thigh Bone' });
     // `fireEvent` answers false when the default action was prevented.
     expect(fireEvent.contextMenu(row)).toBe(true);
     row.focus();
@@ -156,7 +157,61 @@ describe('Tree rows', () => {
     act(() => {
       screen.getByRole('button', { name: 'Find the femur' }).click();
     });
-    expect(screen.getByRole('treeitem', { name: 'Femur (Left)' })).toHaveAttribute('data-found');
+    expect(screen.getByRole('treeitem', { name: 'Femur (Left) Thigh Bone' })).toHaveAttribute(
+      'data-found',
+    );
+  });
+
+  it('can give a row the focus without scrolling for it', () => {
+    // For a row that the tree is taking to its top just then: a second scroll
+    // would stop the first while it glides.
+    const box = (top: number): DOMRect =>
+      ({ top, left: 0, right: 300, bottom: top + 36, width: 300, height: 36 }) as DOMRect;
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      // The head row lies below what is in view.
+      return box(this.getAttribute('aria-level') === '2' ? 172 : 100);
+    });
+    function Harness() {
+      const tree = useRef<TreeHandle>(null);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              tree.current?.focusRow('head', { scroll: false });
+            }}
+          >
+            Focus only
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              tree.current?.focusRow('head');
+            }}
+          >
+            Focus and show
+          </button>
+          <Tree ref={tree} label="Anatomy" rows={ROWS} onSelect={vi.fn()} onToggle={vi.fn()} />
+        </>
+      );
+    }
+    render(<Harness />);
+    const scroller = screen.getByRole('tree').parentElement!;
+    const head = screen.getByRole('treeitem', { name: 'Head of Femur (Left)' });
+    act(() => {
+      screen.getByRole('button', { name: 'Focus only' }).click();
+    });
+    expect(head).toHaveFocus();
+    expect(scroller.scrollTop).toBe(0);
+    // Asked the usual way, the tree scrolls as far as the row needs.
+    act(() => {
+      screen.getByRole('button', { name: 'Focus and show' }).click();
+    });
+    expect(head).toHaveFocus();
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+    rects.mockRestore();
   });
 
   it('brings a row to the top when asked, and not when the rows change around it', () => {

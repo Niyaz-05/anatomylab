@@ -1,8 +1,7 @@
 import { EllipsisVertical, Eye, EyeOff } from 'lucide-react';
 import { useRef } from 'react';
-import { showToast } from '@/design-system';
+import { PartlyIcon } from '@/design-system';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
-import { table } from '@/features/anatomy/anatomy';
 import { useVisibilityStore } from '@/stores/visibility';
 import { toggleEye } from './rowMenu';
 import { rowVisibilityOf } from './rowVisibility';
@@ -18,12 +17,9 @@ export interface RowActionsProps {
 /**
  * The eye and the menu button that follow the label of a tree row (F-08,
  * F-29). The eye hides or shows the structures of the row and its tooltip
- * says which (INT-056).
- *
- * Our design (not observed): the eye of a whole body system, and of a row
- * whose system is switched off, does not act and says where to go instead.
- * In the reference HIDE cannot be used for a system either (INT-123); what
- * its eye does there was not recorded.
+ * says which (INT-056); what it does for each state of a row is in
+ * `toggleEye`. A row that is shown in part carries a sign in place of the eye
+ * (INT-105, ADD-65). Neither button selects the row (ADD-67, ADD-71).
  */
 export function RowActions({ node, menuOpen, onMenu }: RowActionsProps) {
   // Read here, not handed down: a change of visibility then redraws these
@@ -35,16 +31,7 @@ export function RowActions({ node, menuOpen, onMenu }: RowActionsProps) {
 
   const visibility = rowVisibilityOf(node, overrides, systems);
   const { eye } = visibility;
-  const system = node.kind === 'system';
-  const systemName = table.require(node.systemId).name;
   const verb = eye === 'shown' ? 'Hide' : 'Show';
-  const inert = eye === 'off' || system;
-  const tooltip =
-    eye === 'off'
-      ? `${systemName} is switched off`
-      : system
-        ? 'Switched on and off in the system bar'
-        : verb;
 
   return (
     <>
@@ -53,28 +40,18 @@ export function RowActions({ node, menuOpen, onMenu }: RowActionsProps) {
         tabIndex={-1}
         className={styles.action}
         aria-label={`${verb} ${node.name}`}
-        aria-disabled={inert || undefined}
-        title={tooltip}
+        title={verb}
         data-eye={eye}
+        // What is not in view, or only in part, keeps its sign in sight (ADD-65).
+        data-pinned={eye === 'shown' ? undefined : ''}
         onClick={() => {
-          if (!inert) {
-            toggleEye(node, visibility);
-            return;
-          }
-          showToast({
-            title: eye === 'off' ? `${systemName} is switched off` : node.name,
-            description:
-              eye === 'off'
-                ? 'Switch the system on in the system bar to show its structures.'
-                : 'A whole body system is switched on and off in the system bar.',
-          });
+          toggleEye(node, visibility);
         }}
       >
         {eye === 'shown' ? (
           <Eye aria-hidden="true" />
         ) : eye === 'partly' ? (
-          // Our own sign for "shown in part": the eye, drawn with a broken line.
-          <Eye aria-hidden="true" strokeDasharray="2.5 2.5" />
+          <PartlyIcon className={styles.partly} />
         ) : (
           <EyeOff aria-hidden="true" />
         )}
@@ -88,6 +65,8 @@ export function RowActions({ node, menuOpen, onMenu }: RowActionsProps) {
         aria-expanded={menuOpen}
         title="More options"
         data-row-menu=""
+        // A hidden row keeps its menu button in sight as well (ADD-65).
+        data-pinned={eye === 'hidden' || eye === 'off' ? '' : undefined}
         onPointerDown={() => {
           pressedWhileOpen.current = menuOpen;
         }}

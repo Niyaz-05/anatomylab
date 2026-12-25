@@ -42,6 +42,23 @@
   text-transform: uppercase;
 }
 
+/* The menu button beside HIDE and FADE: as high as they are, and only as wide as its sign. */
+.actions .more {
+  padding: 0 var(--space-1);
+}
+
+.more svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* Lit while "Hide others" or "Fade others" is in force (ADD-68). */
+.actions .inForce {
+  border-color: var(--color-selection-border);
+  background: var(--color-selection-soft);
+  color: var(--color-text);
+}
+
 .floating {
   align-self: flex-start;
   margin: 0 0 var(--space-2) var(--space-3);

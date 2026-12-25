@@ -71,3 +71,15 @@
   width: 1rem;
   height: 1rem;
 }
+
+/*
+ * A control that stays in sight while the others of its row wait for the
+ * pointer: the crossed eye of a hidden row, the sign of a row shown in part.
+ */
+.action[data-pinned] {
+  visibility: visible;
+}
+
+.partly {
+  color: var(--color-accent);
+}

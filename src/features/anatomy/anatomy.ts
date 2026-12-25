@@ -50,6 +50,15 @@ export function structuresOf(nodeId: string): readonly AnatomyNode[] {
   return [node, ...table.descendants(nodeId)].filter((item) => item.meshIds.length > 0);
 }
 
+/**
+ * The bone a joint surface lies on: the bone it is listed beside. The surface
+ * is drawn on that bone, and it is hidden and shown with it (ADD-64).
+ */
+export function hostOf(node: AnatomyNode): AnatomyNode | undefined {
+  if (node.kind !== 'feature' || node.parentId === null) return undefined;
+  return table.children(node.parentId).find((sibling) => sibling.kind === 'bone');
+}
+
 /** Rows shown under a node in the anatomy tree. */
 export function treeChildrenOf(nodeId: string): readonly AnatomyNode[] {
   return table.children(nodeId).filter((node) => TREE_KINDS.has(node.kind));

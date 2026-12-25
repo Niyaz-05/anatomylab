@@ -1,8 +1,15 @@
 import clsx from 'clsx';
-import { useMemo } from 'react';
-import { Button } from '@/design-system';
+import { EllipsisVertical } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Button, Menu, type MenuItem } from '@/design-system';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { structuresOf } from '@/features/anatomy/anatomy';
+import {
+  othersPlanOf,
+  revealAllOf,
+  revealOf,
+  visibilityIdsOf,
+} from '@/features/anatomy/visibility';
 import { actions } from '@/stores/actions';
 import { useVisibilityStore } from '@/stores/visibility';
 import styles from './Selection.module.css';
@@ -15,17 +22,51 @@ export interface SelectionActionsProps {
 }
 
 /**
- * HIDE and FADE for the selection (UI Inventory §1, "floating selection
- * toolbar"). A second press undoes the first. A whole body system cannot be
- * hidden here, only faded (INT-123). "Hide others" and "Fade others" belong
- * to Phase 3.
+ * HIDE and FADE for the selection, and the menu beside them with "Hide
+ * others" and "Fade others" (UI Inventory §1, "floating selection toolbar";
+ * F-27, F-28).
+ *
+ * As observed in the reference: a structure is shown, faded or hidden, one of
+ * the three, and a second press takes the first back (ADD-63); the joint
+ * surfaces of a bone go with it (ADD-64); a whole body system cannot be
+ * hidden, only faded (INT-123); the menu opens to the right of its button,
+ * the entry that is in force is marked, and the button is lit while one is
+ * (ADD-68).
+ *
+ * Our design (not observed): while the system of the selection is switched
+ * off, none of this can be used. Nothing of the selection is in view then, and
+ * a system that is off keeps no hidden or faded structures: it comes back
+ * whole (ADD-60). "Fade others" that is in force can still be ended.
  */
 export function SelectionActions({ node, floating = false }: SelectionActionsProps) {
   const overrides = useVisibilityStore((store) => store.overrides);
+  const others = useVisibilityStore((store) => store.others);
+  const off = useVisibilityStore((store) => store.systems[node.systemId]?.enabled !== true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  // A press on the button of the open menu closes it; the click that follows must not open it again.
+  const pressedWhileOpen = useRef(false);
+
   const structures = useMemo(() => structuresOf(node.id), [node.id]);
-  const ids = useMemo(() => structures.map((item) => item.id), [structures]);
   const { allHidden, allFaded } = groupVisibility(structures, overrides);
   const none = structures.length === 0;
+  const whole = node.kind === 'system';
+  const inForce = others?.kind ?? null;
+
+  const items: MenuItem[] = [
+    {
+      id: 'hide',
+      label: 'Hide others',
+      checked: inForce === 'hide',
+      disabled: none || whole || off,
+    },
+    {
+      id: 'fade',
+      label: 'Fade others',
+      checked: inForce === 'fade',
+      disabled: none || whole || (off && inForce !== 'fade'),
+    },
+  ];
 
   return (
     <div
@@ -37,9 +78,10 @@ export function SelectionActions({ node, floating = false }: SelectionActionsPro
         size="sm"
         variant="ghost"
         pressed={allHidden}
-        disabled={none || node.kind === 'system'}
+        disabled={none || whole || off}
         onClick={() => {
-          actions.setVisibility(ids, allHidden ? 'visible' : 'hidden', node.name);
+          if (allHidden) actions.show(revealAllOf(node), node.name);
+          else actions.setVisibility(visibilityIdsOf(node.id), 'hidden', node.name);
         }}
       >
         Hide
@@ -48,13 +90,62 @@ export function SelectionActions({ node, floating = false }: SelectionActionsPro
         size="sm"
         variant="ghost"
         pressed={allFaded}
-        disabled={none}
+        disabled={none || off}
         onClick={() => {
-          actions.setVisibility(ids, allFaded ? 'visible' : 'faded', node.name);
+          actions.setVisibility(
+            visibilityIdsOf(node.id),
+            allFaded ? 'visible' : 'faded',
+            node.name,
+          );
         }}
       >
         Fade
       </Button>
+      <Button
+        ref={menuButtonRef}
+        size="sm"
+        variant="ghost"
+        className={clsx(styles.more, inForce !== null && styles.inForce)}
+        aria-label={
+          inForce === null
+            ? 'More visibility options'
+            : `More visibility options, ${inForce === 'hide' ? 'the others are hidden' : 'the others are faded'}`
+        }
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        title="More options"
+        onPointerDown={() => {
+          pressedWhileOpen.current = menuOpen;
+        }}
+        onClick={() => {
+          const wasOpen = pressedWhileOpen.current;
+          pressedWhileOpen.current = false;
+          if (!wasOpen) setMenuOpen(true);
+        }}
+      >
+        <EllipsisVertical aria-hidden="true" />
+      </Button>
+      <Menu
+        label="The other structures"
+        items={items}
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        anchorRef={menuButtonRef}
+        side="right"
+        align="start"
+        onSelect={(id) => {
+          const now = useVisibilityStore.getState();
+          actions.others(
+            id === 'hide' ? 'hide' : 'fade',
+            node.id,
+            node.name,
+            othersPlanOf(node.id, now.systems),
+            // Our design (not observed): a selection that is hidden comes into
+            // view for it, as a hidden row does for the same entries of its menu.
+            revealOf(node, now.overrides, now.systems),
+          );
+        }}
+      />
     </div>
   );
 }

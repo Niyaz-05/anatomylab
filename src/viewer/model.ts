@@ -359,6 +359,15 @@ export class Model {
     return this.meshes.get(meshId);
   }
 
+  /** How a mesh is drawn at the moment, read from the mesh itself and not from what was asked for. */
+  displayOf(meshId: string): MeshDisplayState | undefined {
+    const mesh = this.meshes.get(meshId);
+    if (!mesh) return undefined;
+    if (!mesh.visible) return 'hidden';
+    const { material } = mesh;
+    return !Array.isArray(material) && material.transparent ? 'faded' : 'visible';
+  }
+
   /** The mesh ID of something a ray hit, if it belongs to this model. */
   meshIdOf(object: Object3D): string | undefined {
     const meshId: unknown = object.userData.meshId;

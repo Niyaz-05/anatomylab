@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { structuresOf, table } from '@/features/anatomy/anatomy';
+import { structureIdsOf } from '@/features/anatomy/visibility';
 import { actions, resetModelState } from '@/stores/actions';
+import { useHistoryStore } from '@/stores/history';
+import { useSelectionStore } from '@/stores/selection';
 import { DEFAULT_SYSTEMS, type OverrideMap, useVisibilityStore } from '@/stores/visibility';
-import { rowMenuItems, toggleEye, toggleFaded, toggleHidden } from './rowMenu';
+import { chooseOthers, rowMenuItems, toggleEye, toggleFaded, toggleHidden } from './rowMenu';
 import { rowVisibilityOf } from './rowVisibility';
 
 const VOMER = table.require('bone.vomer');
+const MANDIBLE = table.require('bone.mandible');
+const FEMUR = table.require('bone.femur.left');
 const VISCEROCRANIUM = table.require('group.bones-of-viscerocranium');
 const SKELETAL = table.require('system.skeletal');
 const MUSCULAR = table.require('system.muscular');
@@ -61,11 +66,18 @@ describe('what the eye of a tree row shows', () => {
 });
 
 describe('menu and eye of a tree row', () => {
-  it('offers the four entries of the reference; the others come in Phase 3', () => {
+  const overrides = () => useVisibilityStore.getState().overrides;
+  const systems = () => useVisibilityStore.getState().systems;
+  const selected = () => useSelectionStore.getState().selectedIds;
+  const switchOff = (): void => {
+    actions.setSystemStep('system.skeletal', 0, 'Hide Skeletal', structureIdsOf('system.skeletal'));
+  };
+
+  it('offers the four entries of the reference (INT-123)', () => {
     const items = rowMenuItems(VOMER, now('bone.vomer'));
     expect(items.map((item) => item.label)).toEqual(['Hide', 'Hide others', 'Fade', 'Fade others']);
-    expect(items.map((item) => item.disabled === true)).toEqual([false, true, false, true]);
-    expect(items.map((item) => item.checked)).toEqual([false, undefined, false, undefined]);
+    expect(items.map((item) => item.disabled === true)).toEqual([false, false, false, false]);
+    expect(items.map((item) => item.checked)).toEqual([false, false, false, false]);
   });
 
   it('lets a whole system be faded but not hidden (INT-123)', () => {
@@ -76,41 +88,94 @@ describe('menu and eye of a tree row', () => {
   });
 
   it('offers nothing for a system that is switched off', () => {
-    actions.setSystemEnabled('system.skeletal', false, 'Skeletal System');
+    switchOff();
     const items = rowMenuItems(VOMER, now('bone.vomer'));
     expect(items.every((item) => item.disabled === true)).toBe(true);
   });
 
   it('hides with the eye, and shows again', () => {
     toggleEye(VOMER, now('bone.vomer'));
-    expect(useVisibilityStore.getState().overrides).toEqual({ 'bone.vomer': 'hidden' });
+    expect(overrides()).toEqual({ 'bone.vomer': 'hidden' });
     expect(now('bone.vomer').eye).toBe('hidden');
     toggleEye(VOMER, now('bone.vomer'));
-    expect(useVisibilityStore.getState().overrides).toEqual({});
+    expect(overrides()).toEqual({});
+    // The eye never selects the row (ADD-67).
+    expect(selected()).toEqual([]);
   });
 
-  it('shows the hidden members of a group that is shown in part, and leaves faded ones', () => {
+  it('takes the joint surfaces of a bone along (ADD-64)', () => {
+    toggleEye(FEMUR, now('bone.femur.left'));
+    expect(now('feature.femur.head.left').eye).toBe('hidden');
+    // The group of the bone and its surfaces counts as hidden altogether.
+    expect(now('group.femur.left').eye).toBe('hidden');
+    expect(now('group.bones-of-thigh-and-leg.left').eye).toBe('partly');
+    toggleEye(FEMUR, now('bone.femur.left'));
+    expect(overrides()).toEqual({});
+
+    // Our design (not observed): the surfaces are faded with their bone as well.
+    toggleFaded(FEMUR, now('bone.femur.left'));
+    expect(overrides()['feature.femur.head.left']).toBe('faded');
+    expect(now('group.femur.left').allFaded).toBe(true);
+    toggleFaded(FEMUR, now('bone.femur.left'));
+    expect(overrides()).toEqual({});
+  });
+
+  it('shows everything under a row that is shown in part, and leaves faded ones (ADD-67)', () => {
     actions.setVisibility(['bone.vomer'], 'hidden', 'Vomer');
     actions.setVisibility(['bone.mandible'], 'faded', 'Mandible');
     toggleEye(VISCEROCRANIUM, now(VISCEROCRANIUM.id));
-    expect(useVisibilityStore.getState().overrides).toEqual({ 'bone.mandible': 'faded' });
+    expect(overrides()).toEqual({ 'bone.mandible': 'faded' });
     // With nothing hidden, the eye of the group hides all of it.
     toggleEye(VISCEROCRANIUM, now(VISCEROCRANIUM.id));
     expect(now(VISCEROCRANIUM.id).eye).toBe('hidden');
     const members = structuresOf(VISCEROCRANIUM.id).map((node) => node.id);
-    expect(Object.keys(useVisibilityStore.getState().overrides).sort()).toEqual(
-      [...members].sort(),
-    );
+    expect(Object.keys(overrides()).sort()).toEqual([...members].sort());
   });
 
-  it('ticks Hide and Fade while they are in force and takes them back', () => {
+  it('switches the whole system with the eye of its row (ADD-67)', () => {
+    actions.setVisibility(['bone.vomer'], 'hidden', 'Vomer');
+    // Shown in part: the sign shows everything under the row.
+    toggleEye(SKELETAL, now('system.skeletal'));
+    expect(overrides()).toEqual({});
+    expect(systems()['system.skeletal']?.enabled).toBe(true);
+    // Shown: the eye switches the system off ...
+    toggleEye(SKELETAL, now('system.skeletal'));
+    expect(systems()['system.skeletal']?.enabled).toBe(false);
+    expect(now('system.skeletal').eye).toBe('off');
+    // ... and on again, whole.
+    toggleEye(SKELETAL, now('system.skeletal'));
+    expect(systems()['system.skeletal']).toEqual({ enabled: true, depth: 0 });
+    expect(overrides()).toEqual({});
+    expect(useHistoryStore.getState().past.map((command) => command.label)).toEqual([
+      'Hide Vomer',
+      'Show Skeletal System',
+      'Hide Skeletal System',
+      'Show Skeletal System',
+    ]);
+  });
+
+  it('brings a row out of a system that is switched off (ADD-66)', () => {
+    switchOff();
+    toggleEye(VOMER, now('bone.vomer'));
+    expect(systems()['system.skeletal']?.enabled).toBe(true);
+    expect(now('bone.vomer').eye).toBe('shown');
+    expect(now('bone.mandible').eye).toBe('hidden');
+    expect(now('system.skeletal').eye).toBe('partly');
+    expect(selected()).toEqual([]);
+    // One step back: the system is off again.
+    actions.undo();
+    expect(systems()['system.skeletal']?.enabled).toBe(false);
+    expect(overrides()).toEqual({});
+  });
+
+  it('marks Hide and Fade while they are in force and takes them back', () => {
     toggleHidden(VOMER, now('bone.vomer'));
     expect(rowMenuItems(VOMER, now('bone.vomer'))[0]).toMatchObject({
       label: 'Hide',
       checked: true,
     });
     toggleHidden(VOMER, now('bone.vomer'));
-    expect(useVisibilityStore.getState().overrides).toEqual({});
+    expect(overrides()).toEqual({});
 
     toggleFaded(VOMER, now('bone.vomer'));
     expect(rowMenuItems(VOMER, now('bone.vomer'))[2]).toMatchObject({
@@ -118,14 +183,48 @@ describe('menu and eye of a tree row', () => {
       checked: true,
     });
     toggleFaded(VOMER, now('bone.vomer'));
-    expect(useVisibilityStore.getState().overrides).toEqual({});
+    expect(overrides()).toEqual({});
+    // Neither selects the row (ADD-71).
+    expect(selected()).toEqual([]);
+  });
+
+  it('hides the others of a row and makes it the selection (ADD-72)', () => {
+    chooseOthers('hide', VOMER);
+    expect(selected()).toEqual(['bone.vomer']);
+    expect(now('bone.vomer').eye).toBe('shown');
+    expect(now('bone.mandible').eye).toBe('hidden');
+    expect(rowMenuItems(VOMER, now('bone.vomer'), 'hide')[1]).toMatchObject({
+      label: 'Hide others',
+      checked: true,
+    });
+    // Chosen again, it puts the others back.
+    chooseOthers('hide', VOMER);
+    expect(overrides()).toEqual({});
+    expect(selected()).toEqual(['bone.vomer']);
+  });
+
+  it('shows a hidden row for "Hide others", and fades the others of a row', () => {
+    actions.setVisibility(['bone.vomer'], 'hidden', 'Vomer');
+    chooseOthers('hide', VOMER);
+    expect(now('bone.vomer').eye).toBe('shown');
+    actions.undo();
+    expect(overrides()).toEqual({ 'bone.vomer': 'hidden' });
+    expect(selected()).toEqual([]);
+
+    chooseOthers('fade', MANDIBLE);
+    expect(selected()).toEqual(['bone.mandible']);
+    expect(useVisibilityStore.getState().others?.kind).toBe('fade');
+    expect(rowMenuItems(MANDIBLE, now('bone.mandible'), 'fade')[3]).toMatchObject({
+      label: 'Fade others',
+      checked: true,
+    });
   });
 
   it('can be undone like every other change of visibility', () => {
     toggleEye(VOMER, now('bone.vomer'));
     actions.undo();
-    expect(useVisibilityStore.getState().overrides).toEqual({});
+    expect(overrides()).toEqual({});
     actions.redo();
-    expect(useVisibilityStore.getState().overrides).toEqual({ 'bone.vomer': 'hidden' });
+    expect(overrides()).toEqual({ 'bone.vomer': 'hidden' });
   });
 });

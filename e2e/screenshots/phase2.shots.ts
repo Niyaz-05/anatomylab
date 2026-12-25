@@ -81,7 +81,7 @@ test.describe('phase 2 pictures, narrow window (1102 x 866)', () => {
 
     // Ours (DR-32): found by another name, which is shown under the row.
     await fieldOf(page).fill('thigh bone');
-    await expect(rowOf(page, 'Femur (Left)').nth(1)).toContainText('Thigh Bone');
+    await expect(rowOf(page, 'Femur (Left) Thigh Bone')).toBeVisible();
     await save(page, '06-search-by-another-name');
 
     // Ours (DR-32): a slip of the keys still finds the bone.
@@ -166,7 +166,7 @@ test.describe('phase 2 pictures, narrow window (1102 x 866)', () => {
       });
     await save(page, '14-hidden-rows');
 
-    // The menu of a bone: Hide is ticked while it is hidden.
+    // The menu of a bone: Hide is marked while it is hidden.
     await mandible.getByRole('button', { name: 'More options for Mandible' }).click();
     await expect(page.getByRole('menu', { name: 'Options for Mandible' })).toBeVisible();
     await save(page, '15-row-menu-of-a-hidden-bone');

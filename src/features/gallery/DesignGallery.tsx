@@ -5,6 +5,7 @@ import {
   Button,
   IconButton,
   Modal,
+  PartlyIcon,
   Popover,
   SearchField,
   Sheet,
@@ -190,7 +191,9 @@ export function DesignGallery() {
               size="lg"
               showLabel
               pressed={index === 0}
+              // A dot, and a sign of the caller's choice in its place.
               {...(index === 0 ? { badge: 'some structures are hidden' } : {})}
+              {...(index === 1 ? { badge: 'shown in part', badgeIcon: <PartlyIcon /> } : {})}
             />
           ))}
         </div>
@@ -273,6 +276,20 @@ export function DesignGallery() {
             decreaseLabel="Show fewer layers"
             increaseLabel="Show more layers"
             format={(value) => `Layer ${value}`}
+          />
+          {/* Round, upright, the value written elsewhere: the layer control of a system. */}
+          <Stepper
+            label="Layer depth, round"
+            value={depth}
+            min={0}
+            max={4}
+            onChange={setDepth}
+            decreaseLabel="One layer fewer"
+            increaseLabel="One layer more"
+            format={(value) => `Layer ${value}`}
+            orientation="vertical"
+            appearance="round"
+            valueHidden
           />
         </div>
       </Section>

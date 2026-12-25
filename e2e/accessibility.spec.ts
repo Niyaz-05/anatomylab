@@ -22,6 +22,56 @@ test.describe('accessibility checks', () => {
     await page.getByRole('button', { name: 'Skeletal, Bone' }).click();
     await expect(page.getByRole('button', { name: 'Show fewer layers' })).toBeVisible();
     await expectNoViolations(page, 'system popup');
+    // Every system off: the empty view, and the dimmed button of the control.
+    await page.getByRole('button', { name: 'Show fewer layers' }).click();
+    await expect(page.getByText('Nothing is switched on')).toBeVisible();
+    await expectNoViolations(page, 'every system off');
+  });
+
+  test('hidden and faded structures: the menus, the badge and the tree', async ({ page }) => {
+    await openModel(page);
+    await clickStructure(page, 'bone.femur.left');
+    const toolbar = page.getByRole('group', { name: 'Visibility of the selection' });
+    await toolbar.getByRole('button', { name: 'More visibility options' }).click();
+    const menu = page.getByRole('menu', { name: 'The other structures' });
+    await menu.getByRole('menuitemcheckbox', { name: 'Hide others' }).click();
+    await toolbar.getByRole('button', { name: /^More visibility options/ }).click();
+    await expect(menu).toBeVisible();
+    await expectNoViolations(page, 'menu beside HIDE and FADE, one entry in force');
+
+    // Escape closes the menu and the selection with it (INT-124). The others
+    // stay hidden: the badge of the system, and "Show hidden" in its control.
+    await page.keyboard.press('Escape');
+    await expect(toolbar).toHaveCount(0);
+    await page
+      .getByRole('button', { name: 'Skeletal, Bone, some structures are hidden or faded' })
+      .click();
+    await expect(page.getByRole('button', { name: 'Show hidden' })).toBeVisible();
+    await expectNoViolations(page, 'system popup with Show hidden');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Show hidden' })).toHaveCount(0);
+
+    // The tree: rows that are hidden, rows shown in part, and the menu of a row.
+    await page.getByRole('button', { name: 'Anatomy Tree' }).click();
+    const tree = page.getByRole('tree', { name: 'Structures' });
+    for (const name of ['Skeletal System', 'Appendicular Skeleton']) {
+      await tree.getByRole('treeitem', { name, exact: true }).locator('[data-tree-toggle]').click();
+    }
+    const hidden = tree.getByRole('treeitem', { name: 'Bones of Upper Limb (Left)', exact: true });
+    await expect(hidden.getByRole('button', { name: /^Show / })).toBeVisible();
+    await expectNoViolations(page, 'tree with hidden rows');
+    await hidden.getByRole('button', { name: /^More options/ }).click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await expectNoViolations(page, 'menu of a hidden row');
+  });
+
+  test('the small window the reference was recorded in', async ({ page }) => {
+    // ADD-56. The labels of the system bar are at their smallest there.
+    await page.setViewportSize({ width: 882, height: 693 });
+    await openModel(page);
+    await expectNoViolations(page, 'model view, 882 x 693');
+    await clickStructure(page, 'bone.femur.left');
+    await expectNoViolations(page, 'selection, 882 x 693');
   });
 
   test('model view with a selection, the sheet and the tree', async ({ page }) => {

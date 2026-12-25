@@ -1,0 +1,124 @@
+import type { AnatomyNode } from '@/domain/hierarchy/schema';
+import type { OthersPlan, OverrideMap, Reveal, SystemMap } from '@/stores/visibility';
+import { hostOf, structureNodes, structuresOf, systemBar, table } from './anatomy';
+
+/**
+ * What hiding, fading and showing act on. The stores know structures by their
+ * IDs only; which structures a row, a selection or a system stands for is
+ * worked out here, from the hierarchy.
+ */
+
+// The hierarchy does not change while the app runs, so every answer is kept.
+const structureIdsByNode = new Map<string, readonly string[]>();
+const visibilityIdsByNode = new Map<string, readonly string[]>();
+
+const surfaceIdsByBone = new Map<string, string[]>();
+for (const node of structureNodes) {
+  const host = hostOf(node);
+  if (!host) continue;
+  const surfaces = surfaceIdsByBone.get(host.id);
+  if (surfaces) surfaces.push(node.id);
+  else surfaceIdsByBone.set(host.id, [node.id]);
+}
+
+/** The structures a node stands for: itself and everything below it that has a mesh. */
+export function structureIdsOf(nodeId: string): readonly string[] {
+  let ids = structureIdsByNode.get(nodeId);
+  if (!ids) {
+    ids = structuresOf(nodeId).map((node) => node.id);
+    structureIdsByNode.set(nodeId, ids);
+  }
+  return ids;
+}
+
+/**
+ * The structures that go out of view and come back with a node: its own, and
+ * the joint surfaces of its bones. In the reference the surfaces of a bone are
+ * hidden and shown with it (ADD-64). Our design (not observed): they are faded
+ * with it as well.
+ */
+export function visibilityIdsOf(nodeId: string): readonly string[] {
+  let ids = visibilityIdsByNode.get(nodeId);
+  if (!ids) {
+    const all = new Set(structureIdsOf(nodeId));
+    for (const id of structureIdsOf(nodeId)) {
+      for (const surfaceId of surfaceIdsByBone.get(id) ?? []) all.add(surfaceId);
+    }
+    ids = [...all];
+    visibilityIdsByNode.set(nodeId, ids);
+  }
+  return ids;
+}
+
+/** The step of the layer control that shows all of a system; 0 is "Off". */
+export function topStepOf(systemId: string): number {
+  let top = 1;
+  for (const entry of systemBar) {
+    if (entry.systemId === systemId) top = Math.max(top, entry.layers.length);
+  }
+  return top;
+}
+
+/**
+ * What has to change for a node to come into view when it is chosen (DR-27),
+ * or undefined when something of it is in view already.
+ *
+ * As observed in the reference (ADD-66): a hidden structure that is chosen is
+ * shown, and what else is hidden stays hidden. One whose system is switched
+ * off is shown alone: the system goes on, at its top step (INT-106, INT-108),
+ * with everything else of it hidden.
+ *
+ * Our design (not observed): a group of which a part is in view is taken as it
+ * is; its hidden members stay hidden.
+ */
+export function revealOf(
+  node: AnatomyNode,
+  overrides: OverrideMap,
+  systems: SystemMap,
+): Reveal | undefined {
+  const ownIds = structureIdsOf(node.id);
+  if (ownIds.length === 0) return undefined;
+  const showIds = visibilityIdsOf(node.id);
+  if (systems[node.systemId]?.enabled !== true) {
+    const shown = new Set(showIds);
+    return {
+      showIds,
+      systems: [
+        {
+          systemId: node.systemId,
+          step: topStepOf(node.systemId),
+          hideIds: structureIdsOf(node.systemId).filter((id) => !shown.has(id)),
+        },
+      ],
+    };
+  }
+  if (ownIds.some((id) => overrides[id] !== 'hidden')) return undefined;
+  return { showIds, systems: [] };
+}
+
+/** Shows everything of a node, whatever is in view of it now: the "shown in part" sign (ADD-67). */
+export function revealAllOf(node: AnatomyNode): Reveal {
+  return { showIds: visibilityIdsOf(node.id), systems: [] };
+}
+
+/**
+ * What "Hide others" and "Fade others" spare and what they act on (F-28): the
+ * node keeps its structures and the joint surfaces of its bones; the others
+ * are all the other structures of the systems that are switched on.
+ *
+ * Not checked in the reference: whether the others of a second system that is
+ * switched on are taken along. Here they are.
+ */
+export function othersPlanOf(nodeId: string, systems: SystemMap): OthersPlan {
+  const keepIds = visibilityIdsOf(nodeId);
+  const kept = new Set(keepIds);
+  const otherIds = structureNodes
+    .filter((node) => systems[node.systemId]?.enabled === true && !kept.has(node.id))
+    .map((node) => node.id);
+  return { keepIds, otherIds };
+}
+
+/** Every structure of a system: what its layer control and the eye of its row act on. */
+export function systemStructureIds(systemId: string): readonly string[] {
+  return table.has(systemId) ? structureIdsOf(systemId) : [];
+}

@@ -1,11 +1,11 @@
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
-import { structuresOf } from '@/features/anatomy/anatomy';
+import { structureIdsOf } from '@/features/anatomy/visibility';
 import type { OverrideMap, SystemMap } from '@/stores/visibility';
 
 /**
  * What the eye of a tree row shows (F-29). A row stands for every structure
- * at or below it, so a group can be shown in part: the reference has an icon
- * of its own for that (INT-105).
+ * at or below it, so a group can be shown in part: the reference has a sign
+ * of its own for that (INT-105, ADD-65).
  */
 export type RowEye =
   /** Every structure of the row is shown. */
@@ -25,20 +25,8 @@ export interface RowVisibility {
   readonly allFaded: boolean;
   /** The structures the row stands for. */
   readonly structureIds: readonly string[];
-  /** Those of them that are hidden now: what "Show" brings back. */
+  /** Those of them that are hidden now. */
   readonly hiddenIds: readonly string[];
-}
-
-// The hierarchy does not change while the app runs.
-const structureIdsByNode = new Map<string, readonly string[]>();
-
-function structureIdsOf(nodeId: string): readonly string[] {
-  let ids = structureIdsByNode.get(nodeId);
-  if (!ids) {
-    ids = structuresOf(nodeId).map((node) => node.id);
-    structureIdsByNode.set(nodeId, ids);
-  }
-  return ids;
 }
 
 export function rowVisibilityOf(

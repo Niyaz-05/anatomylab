@@ -1,58 +1,135 @@
 import type { MenuItem } from '@/design-system';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
+import {
+  othersPlanOf,
+  revealAllOf,
+  revealOf,
+  structureIdsOf,
+  topStepOf,
+  visibilityIdsOf,
+} from '@/features/anatomy/visibility';
 import { actions } from '@/stores/actions';
+import { useVisibilityStore } from '@/stores/visibility';
 import type { RowVisibility } from './rowVisibility';
+
+/** "Hide others" or "Fade others", when it is in force for the row: the row is the selection. */
+export type OthersInForce = 'hide' | 'fade' | null;
 
 /**
  * The menu of a tree row. The four entries are those of the reference; for a
- * whole body system only Fade can be used there (INT-123).
+ * whole body system only Fade can be used there (INT-123, ADD-71). An entry
+ * that is in force is a switch that is on, and choosing it again ends it
+ * (ADD-68, ADD-71).
  *
- * Our design (not observed): an entry that is already in force carries a tick
- * and takes it back when chosen again, as the HIDE and FADE buttons of the
- * selection do. "Hide others" and "Fade others" belong to Phase 3 (F-28).
+ * Our design (not observed): the menu of a row whose system is switched off
+ * offers nothing; the eye of such a row brings it into view.
  */
-export function rowMenuItems(node: AnatomyNode, visibility: RowVisibility): MenuItem[] {
+export function rowMenuItems(
+  node: AnatomyNode,
+  visibility: RowVisibility,
+  inForce: OthersInForce = null,
+): MenuItem[] {
   const usable = visibility.eye !== 'off' && visibility.eye !== 'none';
+  const whole = node.kind === 'system';
   return [
     {
       id: 'hide',
       label: 'Hide',
       checked: visibility.eye === 'hidden',
-      disabled: !usable || node.kind === 'system',
+      disabled: !usable || whole,
     },
-    { id: 'hide-others', label: 'Hide others', disabled: true, hint: 'Phase 3' },
+    {
+      id: 'hide-others',
+      label: 'Hide others',
+      checked: inForce === 'hide',
+      disabled: !usable || whole,
+    },
     { id: 'fade', label: 'Fade', checked: visibility.allFaded, disabled: !usable },
-    { id: 'fade-others', label: 'Fade others', disabled: true, hint: 'Phase 3' },
+    {
+      id: 'fade-others',
+      label: 'Fade others',
+      checked: inForce === 'fade',
+      disabled: !usable || whole,
+    },
   ];
 }
 
-/** "Hide" of the row menu: hides everything of the row, or shows it again when all of it is hidden. */
+/**
+ * "Hide" of the row menu: hides everything of the row, or shows it again when
+ * all of it is hidden. The joint surfaces of a bone go with it (ADD-64).
+ */
 export function toggleHidden(node: AnatomyNode, visibility: RowVisibility): void {
-  if (visibility.eye === 'hidden') {
-    actions.setVisibility(visibility.hiddenIds, 'visible', node.name);
-  } else {
-    actions.setVisibility(visibility.structureIds, 'hidden', node.name);
-  }
+  if (visibility.eye === 'hidden') actions.show(revealAllOf(node), node.name);
+  else actions.setVisibility(visibilityIdsOf(node.id), 'hidden', node.name);
 }
 
-/** "Fade" of the row menu: fades everything of the row, or ends the fading when all of it is faded. */
+/**
+ * "Fade" of the row menu: fades everything of the row, or ends the fading when
+ * all of it is faded. It does not select the row (ADD-71).
+ */
 export function toggleFaded(node: AnatomyNode, visibility: RowVisibility): void {
   actions.setVisibility(
-    visibility.structureIds,
+    visibilityIdsOf(node.id),
     visibility.allFaded ? 'visible' : 'faded',
     node.name,
   );
 }
 
 /**
- * The eye of a row (INT-056): hides what is shown and shows what is hidden.
- * Our design (not observed): on a group that is hidden in part it shows the
- * hidden members, and leaves faded ones as they are.
+ * "Hide others" and "Fade others" of the row menu. The row becomes the
+ * selection, as observed for Hide others (ADD-72); a row that is hidden comes
+ * into view for it. Our design (not observed): Fade others does the same.
+ */
+export function chooseOthers(kind: 'hide' | 'fade', node: AnatomyNode): void {
+  const { overrides, systems } = useVisibilityStore.getState();
+  actions.others(
+    kind,
+    node.id,
+    node.name,
+    othersPlanOf(node.id, systems),
+    revealOf(node, overrides, systems),
+  );
+}
+
+/**
+ * The eye of a row. It never selects the row (ADD-67).
+ *
+ * As observed in the reference: an open eye hides the row and a crossed eye
+ * shows it (INT-056); the sign of a row that is shown in part shows everything
+ * under it; the eye of a system row switches the whole system off and on
+ * again, and it comes back whole (ADD-67).
+ *
+ * Our design (not observed): the crossed eye of a row whose system is switched
+ * off brings that row into view the way choosing it does (ADD-66): the system
+ * goes on with everything else of it hidden. A system comes back at the step
+ * that shows all of its layers.
  */
 export function toggleEye(node: AnatomyNode, visibility: RowVisibility): void {
-  if (visibility.eye === 'shown') {
-    actions.setVisibility(visibility.structureIds, 'hidden', node.name);
-  } else if (visibility.eye === 'hidden' || visibility.eye === 'partly') {
-    actions.setVisibility(visibility.hiddenIds, 'visible', node.name);
+  const whole = node.kind === 'system';
+  switch (visibility.eye) {
+    case 'shown':
+      if (whole) actions.setSystemStep(node.id, 0, `Hide ${node.name}`, structureIdsOf(node.id));
+      else actions.setVisibility(visibilityIdsOf(node.id), 'hidden', node.name);
+      return;
+    case 'partly':
+    case 'hidden':
+      actions.show(revealAllOf(node), node.name);
+      return;
+    case 'off': {
+      if (whole) {
+        actions.setSystemStep(
+          node.id,
+          topStepOf(node.id),
+          `Show ${node.name}`,
+          structureIdsOf(node.id),
+        );
+        return;
+      }
+      const { overrides, systems } = useVisibilityStore.getState();
+      const reveal = revealOf(node, overrides, systems);
+      if (reveal) actions.show(reveal, node.name);
+      return;
+    }
+    case 'none':
   }
 }

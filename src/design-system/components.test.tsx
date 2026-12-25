@@ -740,18 +740,48 @@ function StepperHarness() {
 }
 
 describe('Stepper', () => {
-  it('steps within its limits and disables the button at each end', async () => {
+  it('steps within its limits and dims the button at each end', async () => {
     render(<StepperHarness />);
     expect(screen.getByRole('group', { name: 'Layer depth' })).toBeInTheDocument();
     const more = screen.getByRole('button', { name: 'Show more layers' });
     const fewer = screen.getByRole('button', { name: 'Show fewer layers' });
+    expect(more).not.toHaveAttribute('aria-disabled');
     await userEvent.click(more);
     expect(screen.getByText('Layer 2')).toBeInTheDocument();
-    expect(more).toBeDisabled();
+    expect(more).toHaveAttribute('aria-disabled', 'true');
+    // The button is dimmed but not removed: it keeps the keyboard focus, and a press does nothing.
+    expect(more).toHaveFocus();
+    await userEvent.click(more);
+    expect(screen.getByText('Layer 2')).toBeInTheDocument();
     await userEvent.click(fewer);
     await userEvent.click(fewer);
     expect(screen.getByText('Layer 0')).toBeInTheDocument();
-    expect(fewer).toBeDisabled();
+    expect(fewer).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(fewer);
+    expect(screen.getByText('Layer 0')).toBeInTheDocument();
+  });
+
+  it('can keep its value for assistive technology only', () => {
+    render(
+      <Stepper
+        label="Layer depth"
+        value={1}
+        min={0}
+        max={1}
+        onChange={() => undefined}
+        format={(v) => (v === 0 ? 'Off' : 'Bone')}
+        appearance="round"
+        orientation="vertical"
+        valueHidden
+      />,
+    );
+    const value = screen.getByText('Bone');
+    expect(value.tagName).toBe('OUTPUT');
+    expect(value).toHaveClass('visuallyHidden');
+    expect(screen.getByRole('group', { name: 'Layer depth' })).toHaveClass(
+      'stepperRound',
+      'stepperVertical',
+    );
   });
 });
 

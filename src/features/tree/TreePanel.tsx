@@ -11,13 +11,13 @@ import {
   type TreeRow,
 } from '@/design-system';
 import { isPlanned, table } from '@/features/anatomy/anatomy';
+import { chooseNode } from '@/features/anatomy/choose';
 import { PlannedNote } from '@/features/shared/PlannedNote';
-import { actions } from '@/stores/actions';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
 import { useUiStore } from '@/stores/ui';
 import { useVisibilityStore } from '@/stores/visibility';
 import { RowActions } from './RowActions';
-import { rowMenuItems, toggleFaded, toggleHidden } from './rowMenu';
+import { chooseOthers, rowMenuItems, toggleFaded, toggleHidden } from './rowMenu';
 import { rowVisibilityOf } from './rowVisibility';
 import { buildTreeRows } from './treeRows';
 import { isBlankQuery, searchTree } from './treeSearch';
@@ -29,10 +29,6 @@ const TREE_TABS = [
 ];
 
 const NOTHING_COLLAPSED: ReadonlySet<string> = new Set();
-
-const select = (id: string): void => {
-  actions.select(id, table.require(id).name, { frame: 'structure' });
-};
 
 /**
  * The hierarchy as a tree, with a search over it (F-08, F-09).
@@ -53,6 +49,7 @@ export function TreePanel() {
   const selectedId = useSelectionStore(selectPrimaryId);
   const overrides = useVisibilityStore((state) => state.overrides);
   const systems = useVisibilityStore((state) => state.systems);
+  const others = useVisibilityStore((state) => state.others);
 
   const [tab, setTab] = useState('structures');
   const [menu, setMenu] = useState<{ id: string; open: boolean } | null>(null);
@@ -63,6 +60,8 @@ export function TreePanel() {
   const searchRef = useRef<HTMLInputElement>(null);
   const treeRef = useRef<TreeHandle>(null);
   const menuAnchorRef = useRef<HTMLElement | null>(null);
+  // Whether the entry just chosen in the row menu was one of the "others".
+  const choseOthers = useRef(false);
 
   // Typing stays fluid on a slow machine: the list follows the text a moment later.
   const shownQuery = useDeferredValue(query);
@@ -79,15 +78,13 @@ export function TreePanel() {
   );
   const listedRows = search ? search.rows : plainRows;
 
-  // A hidden row is greyed and keeps its crossed eye in view (F-29), and so
-  // does the sign of a group that is shown in part (INT-105).
+  // A row of which nothing is in view is greyed (F-29, ADD-65). Which of its
+  // controls stay in sight is decided where they are drawn (RowActions).
   const rows = useMemo(
     () =>
       listedRows.map((row): TreeRow => {
         const { eye } = rowVisibilityOf(table.require(row.id), overrides, systems);
-        const greyed = eye === 'hidden' || eye === 'off';
-        const pinned = greyed || eye === 'partly';
-        return pinned ? { ...row, muted: row.muted === true || greyed, actionsShown: true } : row;
+        return eye === 'hidden' || eye === 'off' ? { ...row, muted: true } : row;
       }),
     [listedRows, overrides, systems],
   );
@@ -141,6 +138,8 @@ export function TreePanel() {
 
   const menuNode = menu ? table.require(menu.id) : undefined;
   const menuVisibility = menuNode ? rowVisibilityOf(menuNode, overrides, systems) : undefined;
+  // "Hide others" and "Fade others" are in force for the selection only.
+  const menuOthers = menuNode && menuNode.id === selectedId ? (others?.kind ?? null) : null;
 
   return (
     <Panel title="Anatomy Tree" onClose={close} initialFocusRef={searchRef} closeOnEscape={false}>
@@ -183,7 +182,7 @@ export function TreePanel() {
             rows={rows}
             selectedId={selectedId}
             scrollToId={selectedId}
-            onSelect={select}
+            onSelect={chooseNode}
             onToggle={toggle}
             onRowMenu={openMenuOfRow}
             renderActions={renderActions}
@@ -199,19 +198,30 @@ export function TreePanel() {
       </TabsRoot>
       <Menu
         label={menuNode ? `Options for ${menuNode.name}` : 'Options'}
-        items={menuNode && menuVisibility ? rowMenuItems(menuNode, menuVisibility) : []}
+        items={menuNode && menuVisibility ? rowMenuItems(menuNode, menuVisibility, menuOthers) : []}
         open={menu?.open === true}
         anchorRef={menuAnchorRef}
+        // Beside its button, on the side that has room (ADD-71).
+        side="right"
+        align="start"
         onOpenChange={(open) => {
           setMenu((current) => (current ? { ...current, open } : current));
         }}
         onSelect={(itemId) => {
           if (!menuNode || !menuVisibility) return;
+          choseOthers.current = itemId === 'hide-others' || itemId === 'fade-others';
           if (itemId === 'hide') toggleHidden(menuNode, menuVisibility);
           else if (itemId === 'fade') toggleFaded(menuNode, menuVisibility);
+          else if (itemId === 'hide-others') chooseOthers('hide', menuNode);
+          else if (itemId === 'fade-others') chooseOthers('fade', menuNode);
         }}
         onCloseFocus={() => {
-          if (menu) treeRef.current?.focusRow(menu.id);
+          // "Hide others" and "Fade others" make the row the selection, and
+          // the tree is then taking it to its top (INT-053). The focus goes to
+          // the row without a scroll of its own, which would stop that one.
+          const scroll = !choseOthers.current;
+          choseOthers.current = false;
+          if (menu) treeRef.current?.focusRow(menu.id, { scroll });
         }}
       />
     </Panel>

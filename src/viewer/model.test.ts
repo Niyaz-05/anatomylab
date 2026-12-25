@@ -153,6 +153,26 @@ describe('the model in the 3D view', () => {
     model.dispose();
   });
 
+  it('says how a mesh is drawn: plain, see-through or not at all', () => {
+    const model = new Model(DESCRIPTORS, level(2), THEME);
+    expect(model.displayOf('bone.a')).toBe('visible');
+    model.apply(
+      new Map([
+        ['bone.a', 'faded'],
+        ['feature.a.facet', 'hidden'],
+      ]),
+      // A faded mesh stays see-through while it is selected (ADD-62).
+      new Set(['bone.a']),
+    );
+    expect(model.displayOf('bone.a')).toBe('faded');
+    expect(model.displayOf('feature.a.facet')).toBe('hidden');
+    model.apply(new Map(), new Set(['bone.a']));
+    expect(model.displayOf('bone.a')).toBe('visible');
+    expect(model.displayOf('feature.a.facet')).toBe('visible');
+    expect(model.displayOf('bone.unknown')).toBeUndefined();
+    model.dispose();
+  });
+
   it('says where a ray meets the model, and how far away that is', () => {
     const model = new Model(DESCRIPTORS, level(2), THEME);
     const hit = model.hit(cameraAt(0.5), 0, 0);

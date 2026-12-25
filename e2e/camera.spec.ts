@@ -24,6 +24,7 @@ import {
   test,
   TURN_RATE,
   turnBetween,
+  viewCanvas,
   whole,
   ZOOM_IN,
   ZOOM_OUT,
@@ -317,7 +318,7 @@ test.describe('camera', () => {
     // Plus and minus zoom by a step of the wheel, towards what the camera looks
     // at: the bone in the middle of the window, or the point looked at if there is none.
     const rested = await settledPose(page);
-    const canvas = (await page.locator('canvas').boundingBox())!;
+    const canvas = (await viewCanvas(page).boundingBox())!;
     const looked =
       (await surfaceAt(page, {
         x: page.viewportSize()!.width / 2,
@@ -397,7 +398,7 @@ test.describe('camera', () => {
     expect(framed.tilt).toBeCloseTo(before.tilt, 3);
     const femur = await boxOf(page, meshIdsOf('bone.femur.left'));
     expect(framed.distance).toBeCloseTo(framedDistance(femur.diagonal), 3);
-    const canvas = (await page.locator('canvas').boundingBox())!;
+    const canvas = (await viewCanvas(page).boundingBox())!;
     const middle = await drawnAt(page, femur.middle);
     expect(Math.abs(middle.x - (canvas.x + canvas.width / 2 + FRAME_SHIFT))).toBeLessThan(1);
     expect(Math.abs(middle.y - (canvas.y + canvas.height / 2))).toBeLessThan(1);
@@ -429,7 +430,7 @@ test.describe('camera', () => {
     const framedPose = await settledPose(page);
     const framed = directionOf(framedPose);
     const femur = await boxOf(page, meshIdsOf('bone.femur.left'));
-    const canvas = (await page.locator('canvas').boundingBox())!;
+    const canvas = (await viewCanvas(page).boundingBox())!;
 
     // A level view from behind: the side the reference shows this bone from (ADD-37).
     expect(turnBetween(framed.turn, 180)).toBeLessThan(0.01);
@@ -486,7 +487,7 @@ test.describe('camera', () => {
     await expect(page.getByRole('region', { name: 'Sternum' })).toBeVisible();
     const framed = directionOf(await settledPose(page));
     const sternum = await boxOf(page, meshIdsOf('bone.sternum'));
-    const canvas = (await page.locator('canvas').boundingBox())!;
+    const canvas = (await viewCanvas(page).boundingBox())!;
     expect(turnBetween(framed.turn, 0)).toBeLessThan(0.01);
     expect(framed.tilt).toBeCloseTo(90, 3);
     // A small structure is not shown closer than this (ADD-36).
@@ -529,7 +530,7 @@ test.describe('camera', () => {
     await expect(panel).toBeVisible();
     await settledPose(page);
     const humerus = await boxOf(page, meshIdsOf('bone.humerus.right'));
-    const canvas = (await page.locator('canvas').boundingBox())!;
+    const canvas = (await viewCanvas(page).boundingBox())!;
     const list = (await panel.boundingBox())!;
     const middle = await drawnAt(page, humerus.middle);
     // Half way between the list of the panel and the far edge of the view (ADD-35).

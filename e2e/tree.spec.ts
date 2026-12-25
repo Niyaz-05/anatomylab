@@ -117,10 +117,12 @@ test.describe('search in the anatomy tree', () => {
     const field = panel.getByRole('searchbox', { name: 'Search this model' });
 
     await field.fill('kneecap');
-    // The bone, inside the group of its name, with the name it was found by.
-    await expect(row(tree, 'Patella (Left)').nth(1)).toContainText('Kneecap');
+    // The group of the name, and in it the bone with the name it was found
+    // by. That name stands in the row, so the row is called by it as well.
+    await expect(row(tree, 'Patella (Left)')).toHaveCount(1);
+    await expect(row(tree, 'Patella (Left) Kneecap')).toBeVisible();
     await field.fill('caput femoris');
-    await expect(row(tree, 'Head of Femur (Left)')).toContainText('Caput femoris');
+    await expect(row(tree, 'Head of Femur (Left) Caput femoris')).toBeVisible();
     await expect(panel.getByText('Nothing matches as typed')).toHaveCount(0);
 
     await field.fill('humerous');
@@ -224,10 +226,11 @@ test.describe('rows of the anatomy tree', () => {
       'Undo: Hide Mandible (Ctrl+Z)',
     );
 
-    // A hidden row keeps its crossed eye in sight (F-29), and the rows above
-    // it show that they are shown in part (INT-105).
+    // A hidden row keeps its crossed eye and its menu button in sight (F-29,
+    // ADD-65), and the rows above it show that they are shown in part (INT-105).
     await page.mouse.move(away.x, away.y);
     await expect(show).toBeVisible();
+    await expect(mandible.getByRole('button', { name: 'More options for Mandible' })).toBeVisible();
     const group = row(tree, 'Bones of Viscerocranium');
     const groupEye = group.getByRole('button', { name: 'Show Bones of Viscerocranium' });
     await expect(groupEye).toBeVisible();
@@ -485,18 +488,14 @@ test.describe('rows of the anatomy tree', () => {
     await sternum.hover();
     await sternum.getByRole('button', { name: 'More options for Sternum' }).click();
     const menu = page.getByRole('menu', { name: 'Options for Sternum' });
-    // The four entries of the reference (INT-123). The two "others" come in Phase 3.
+    // The four entries of the reference (INT-123).
     await expect(menu.locator('[role^="menuitem"]')).toHaveText([
       'Hide',
-      /^Hide others/,
+      'Hide others',
       'Fade',
-      /^Fade others/,
+      'Fade others',
     ]);
-    await expect(menu.getByRole('menuitem', { name: /^Hide others/ })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
-    await menu.getByRole('menuitemcheckbox', { name: 'Fade' }).click();
+    await menu.getByRole('menuitemcheckbox', { name: 'Fade', exact: true }).click();
     await expect(menu).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Undo' })).toHaveAttribute(
       'title',
@@ -505,15 +504,17 @@ test.describe('rows of the anatomy tree', () => {
     // The keyboard goes on from the row.
     await expect(sternum).toBeFocused();
 
-    // From the keyboard: the first entry that can be used has the focus, and
-    // the arrow keys pass over the ones that cannot.
+    // From the keyboard: the first entry has the focus, and the arrow keys go
+    // from one to the next.
     await page.keyboard.press('Shift+F10');
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole('menuitemcheckbox', { name: 'Hide' })).toBeFocused();
+    await expect(menu.getByRole('menuitemcheckbox', { name: 'Hide', exact: true })).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    const fade = menu.getByRole('menuitemcheckbox', { name: 'Fade' });
+    await expect(menu.getByRole('menuitemcheckbox', { name: 'Hide others' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    const fade = menu.getByRole('menuitemcheckbox', { name: 'Fade', exact: true });
     await expect(fade).toBeFocused();
-    // The entry is ticked while the fading lasts; choosing it again ends it.
+    // The entry is marked while the fading lasts; choosing it again ends it.
     await expect(fade).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Enter');
     await expect(menu).toHaveCount(0);

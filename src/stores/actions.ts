@@ -8,10 +8,22 @@ import {
 import { type Command, composeCommands, useHistoryStore } from './history';
 import { useSelectionStore } from './selection';
 import {
+  DEFAULT_SYSTEMS,
   type EffectiveVisibility,
+  type OthersPlan,
+  type Reveal,
+  sameVisibility,
   useVisibilityStore,
   type VisibilityOverride,
+  type VisibilitySnapshot,
+  withFadeOthers,
+  withHideOthers,
+  withOthersSettled,
+  withoutOthers,
   withOverrides,
+  withReveal,
+  withShown,
+  withSystemStep,
 } from './visibility';
 
 /**
@@ -102,52 +114,90 @@ function framingCommand(label: string, framing: CameraFraming): Command {
   };
 }
 
-function overridesCommand(
-  label: string,
-  nodeIds: readonly string[],
-  state: EffectiveVisibility,
-): Command {
-  const before = useVisibilityStore.getState().overrides;
-  const after = withOverrides(before, nodeIds, state);
+const visibilityNow = (): VisibilitySnapshot => {
+  const { overrides, systems, others } = useVisibilityStore.getState();
+  return { overrides, systems, others };
+};
+
+/**
+ * A change of what is drawn: overrides, systems and the "others" command
+ * together, so that one Undo puts all of it back. Null when nothing changes.
+ * Every change passes here, so this is where "Hide others" is ended once
+ * nothing of the others is hidden any more (`withOthersSettled`).
+ */
+function visibilityCommand(label: string, change: VisibilitySnapshot): Command | null {
+  const before = visibilityNow();
+  const after = withOthersSettled(change);
+  if (sameVisibility(before, after)) return null;
   return {
     label,
     apply: () => {
-      useVisibilityStore.getState().replaceOverrides(after);
+      useVisibilityStore.getState().replace(after);
     },
     revert: () => {
-      useVisibilityStore.getState().replaceOverrides(before);
+      useVisibilityStore.getState().replace(before);
     },
   };
+}
+
+/** Runs the steps as one action. The first step names it unless a label is given. */
+function executeAll(steps: readonly Command[], label?: string): void {
+  const [first] = steps;
+  if (!first) return;
+  execute(
+    steps.length === 1 && label === undefined
+      ? first
+      : composeCommands(label ?? first.label, steps),
+  );
+}
+
+/**
+ * The step that ends "Fade others" when the selection it was chosen for goes
+ * (ADD-69). What "Hide others" hid stays hidden (ADD-70).
+ */
+function othersEndCommand(label: string): Command | null {
+  return visibilityCommand(label, withoutOthers(visibilityNow(), false));
+}
+
+export interface SelectOptions {
+  frame?: FrameStyle;
+  /** What has to come into view with the selection (DR-27). */
+  reveal?: Reveal;
 }
 
 export const actions = {
   /**
    * Selects one node. With `frame`, the view goes to it as well: the tree, the
    * breadcrumb and a double-click do that (ADD-30, ADD-34, INT-020); a single
-   * click on the model does not (ADD-28). Selection and camera move are one
-   * step for Undo: our design, how the reference undoes them was not recorded.
-   * Selecting what is already selected records nothing, unless the view moves.
+   * click on the model does not (ADD-28). With `reveal`, a structure that is
+   * hidden, or whose system is switched off, is shown (ADD-66). Selection,
+   * showing and camera move are one step for Undo: our design, how the
+   * reference undoes them together was not recorded.
+   * Selecting what is already selected records nothing, unless something moves.
    */
-  select(nodeId: string, name: string, options: { frame?: FrameStyle } = {}): void {
+  select(nodeId: string, name: string, options: SelectOptions = {}): void {
     flushCameraGesture();
     const current = useSelectionStore.getState().selectedIds;
+    const changes = current.length !== 1 || current[0] !== nodeId;
     const steps: Command[] = [];
-    if (current.length !== 1 || current[0] !== nodeId) {
-      steps.push(selectionCommand(`Select ${name}`, [nodeId]));
-    }
+    let visibility = visibilityNow();
+    if (changes) visibility = withoutOthers(visibility, false);
+    if (options.reveal) visibility = withReveal(visibility, options.reveal);
+    const shown = visibilityCommand(`Show ${name}`, visibility);
+    if (shown) steps.push(shown);
+    if (changes) steps.push(selectionCommand(`Select ${name}`, [nodeId]));
     const framing = options.frame ? frameCamera([nodeId], options.frame) : null;
     if (framing && !posesEqual(framing.pose, useCameraStore.getState().pose)) {
       steps.push(framingCommand(`Go to ${name}`, framing));
     }
-    const [first] = steps;
-    if (!first) return;
-    execute(steps.length === 1 ? first : composeCommands(first.label, steps));
+    executeAll(steps, changes ? `Select ${name}` : undefined);
   },
 
   clearSelection(): void {
     flushCameraGesture();
     if (useSelectionStore.getState().selectedIds.length === 0) return;
-    execute(selectionCommand('Deselect', []));
+    const ended = othersEndCommand('Deselect');
+    executeAll([...(ended ? [ended] : []), selectionCommand('Deselect', [])], 'Deselect');
   },
 
   /** Records a camera move once the gesture that made it has ended: one gesture, one undo step. */
@@ -168,43 +218,99 @@ export const actions = {
       steps.push(cameraCommand('Reset view', DEFAULT_CAMERA_POSE, false));
     }
     if (useSelectionStore.getState().selectedIds.length > 0) {
+      const ended = othersEndCommand('Deselect');
+      if (ended) steps.push(ended);
       steps.push(selectionCommand('Deselect', []));
     }
     if (steps.length > 0) execute(composeCommands('Home', steps));
   },
 
-  /** Hides, fades or shows the given structures. */
+  /**
+   * Hides, fades or shows the given structures. A structure is in one of the
+   * three states: hiding a faded one hides it, and showing it again shows it
+   * plain (ADD-63).
+   */
   setVisibility(nodeIds: readonly string[], state: EffectiveVisibility, name: string): void {
     flushCameraGesture();
     if (nodeIds.length === 0) return;
     const verb = state === 'hidden' ? 'Hide' : state === 'faded' ? 'Fade' : 'Show';
-    execute(overridesCommand(`${verb} ${name}`, nodeIds, state));
-  },
-
-  /** "Show Hidden": removes every override of the given structures. */
-  clearOverrides(nodeIds: readonly string[]): void {
-    flushCameraGesture();
-    const overrides = useVisibilityStore.getState().overrides;
-    const affected = nodeIds.filter((id): boolean => overrides[id] !== undefined);
-    if (affected.length === 0) return;
-    execute(overridesCommand('Show hidden', affected, 'visible'));
-  },
-
-  setSystemEnabled(systemId: string, enabled: boolean, name: string): void {
-    flushCameraGesture();
-    const before = useVisibilityStore.getState().systems;
-    const current = before[systemId] ?? { enabled: false, depth: 0 };
-    if (current.enabled === enabled) return;
-    const after = { ...before, [systemId]: { ...current, enabled } };
-    execute({
-      label: `${enabled ? 'Show' : 'Hide'} ${name}`,
-      apply: () => {
-        useVisibilityStore.getState().replaceSystems(after);
-      },
-      revert: () => {
-        useVisibilityStore.getState().replaceSystems(before);
-      },
+    const now = visibilityNow();
+    const command = visibilityCommand(`${verb} ${name}`, {
+      ...now,
+      overrides: withOverrides(now.overrides, nodeIds, state),
     });
+    if (command) execute(command);
+  },
+
+  /** Brings structures into view without selecting them: the crossed eye of a tree row (ADD-67). */
+  show(reveal: Reveal, name: string): void {
+    flushCameraGesture();
+    const command = visibilityCommand(`Show ${name}`, withReveal(visibilityNow(), reveal));
+    if (command) execute(command);
+  },
+
+  /** "Show Hidden": shows the given structures again, hidden and faded alike (F-30, ADD-61). */
+  showHidden(nodeIds: readonly string[]): void {
+    flushCameraGesture();
+    const command = visibilityCommand('Show hidden', withShown(visibilityNow(), nodeIds));
+    if (command) execute(command);
+  },
+
+  /**
+   * Sets the step of a system: 0 is "Off", n shows its first n layers (F-31).
+   * `structureIds` are the structures of the system; see `withSystemStep`.
+   */
+  setSystemStep(
+    systemId: string,
+    step: number,
+    label: string,
+    structureIds: readonly string[],
+  ): void {
+    flushCameraGesture();
+    const command = visibilityCommand(
+      label,
+      withSystemStep(visibilityNow(), systemId, step, structureIds),
+    );
+    if (command) execute(command);
+  },
+
+  /**
+   * "Hide others" or "Fade others" for a node (F-28). Choosing the one that is
+   * in force ends it; choosing the other one replaces it (ADD-68). A node that
+   * is not the selection becomes it: the command of a tree row does that in
+   * the reference (ADD-72), and with `reveal` it comes into view first. All of
+   * it is one step for Undo.
+   */
+  others(
+    kind: 'hide' | 'fade',
+    nodeId: string,
+    name: string,
+    plan: OthersPlan,
+    reveal?: Reveal,
+  ): void {
+    flushCameraGesture();
+    const current = useSelectionStore.getState().selectedIds;
+    const selected = current.length === 1 && current[0] === nodeId;
+    const now = visibilityNow();
+    const inForce = selected && now.others?.kind === kind;
+    // What is in force for this selection is taken back; for another one it only ends.
+    let next = withoutOthers(now, selected);
+    if (!inForce) {
+      if (reveal) next = withReveal(next, reveal);
+      next = kind === 'hide' ? withHideOthers(next, plan) : withFadeOthers(next, plan);
+    }
+    const label = inForce
+      ? kind === 'hide'
+        ? 'Show others'
+        : 'Unfade others'
+      : kind === 'hide'
+        ? 'Hide others'
+        : 'Fade others';
+    const steps: Command[] = [];
+    const change = visibilityCommand(label, next);
+    if (change) steps.push(change);
+    if (!selected) steps.push(selectionCommand(`Select ${name}`, [nodeId]));
+    executeAll(steps, label);
   },
 
   undo(): void {
@@ -229,9 +335,6 @@ export function resetModelState(): void {
     isDefault: true,
     pivot: null,
   });
-  useVisibilityStore.setState({
-    overrides: {},
-    systems: { 'system.skeletal': { enabled: true, depth: 0 } },
-  });
+  useVisibilityStore.setState({ overrides: {}, systems: DEFAULT_SYSTEMS, others: null });
   useHistoryStore.getState().clear();
 }

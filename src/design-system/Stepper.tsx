@@ -15,10 +15,19 @@ export interface StepperProps {
   decreaseLabel?: string;
   increaseLabel?: string;
   orientation?: 'horizontal' | 'vertical';
+  /** "round": two round buttons without a box around them. */
+  appearance?: 'boxed' | 'round';
+  /** Keeps the value for assistive technology only, where it is written somewhere else. */
+  valueHidden?: boolean;
   className?: string;
 }
 
-/** A value with a minus and a plus button, e.g. the layer depth of a body system. */
+/**
+ * A value with a minus and a plus button, e.g. the layer depth of a body
+ * system. A button that cannot go further is dimmed and says so, but keeps the
+ * keyboard focus: a button that became unusable under the finger of a keyboard
+ * user would otherwise drop the focus to the start of the page.
+ */
 export function Stepper({
   label,
   value,
@@ -30,10 +39,14 @@ export function Stepper({
   decreaseLabel = 'Decrease',
   increaseLabel = 'Increase',
   orientation = 'horizontal',
+  appearance = 'boxed',
+  valueHidden = false,
   className,
 }: StepperProps) {
   const id = useId();
   const clamp = (next: number): number => Math.min(max, Math.max(min, next));
+  const atMin = value <= min;
+  const atMax = value >= max;
   return (
     <div
       role="group"
@@ -41,6 +54,7 @@ export function Stepper({
       className={clsx(
         styles.stepper,
         orientation === 'vertical' && styles.stepperVertical,
+        appearance === 'round' && styles.stepperRound,
         className,
       )}
     >
@@ -51,23 +65,23 @@ export function Stepper({
         type="button"
         className={styles.stepButton}
         aria-label={decreaseLabel}
-        disabled={value <= min}
+        aria-disabled={atMin || undefined}
         onClick={() => {
-          onChange(clamp(value - step));
+          if (!atMin) onChange(clamp(value - step));
         }}
       >
         <Minus aria-hidden="true" />
       </button>
-      <output className={styles.stepValue} aria-live="polite">
+      <output className={valueHidden ? styles.visuallyHidden : styles.stepValue} aria-live="polite">
         {format(value)}
       </output>
       <button
         type="button"
         className={styles.stepButton}
         aria-label={increaseLabel}
-        disabled={value >= max}
+        aria-disabled={atMax || undefined}
         onClick={() => {
-          onChange(clamp(value + step));
+          if (!atMax) onChange(clamp(value + step));
         }}
       >
         <Plus aria-hidden="true" />

@@ -9,10 +9,11 @@ the open **BodyParts3D** data set (© The Database Center for Life Science, CC B
 `docs/MODEL_PIPELINE.md` for what was done to it and what is computed. The anatomy text is
 **sample text** marked as such and is not authoritative.
 
-**Status:** Phase 0 (foundation), Phase 1 (viewer and camera) and Phase 2 (Anatomy Tree,
-search, path and selection sheet) are built, and the placeholder skeleton has been
-replaced by a real model. See `docs/PHASE_0_REPORT.md`, `docs/SKELETON_MODEL_REPORT.md`,
-`docs/PHASE_1_REPORT.md` and `docs/PHASE_2_REPORT.md`.
+**Status:** Phase 0 (foundation), Phase 1 (viewer and camera), Phase 2 (Anatomy Tree,
+search, path and selection sheet) and Phase 3 (hide, fade, the others, system layers and
+Undo for all of it) are built, and the placeholder skeleton has been replaced by a real
+model. See `docs/PHASE_0_REPORT.md`, `docs/SKELETON_MODEL_REPORT.md`,
+`docs/PHASE_1_REPORT.md`, `docs/PHASE_2_REPORT.md` and `docs/PHASE_3_REPORT.md`.
 
 ## Run it
 
@@ -80,6 +81,7 @@ Imports may only go "downwards" (`app → features → stores → domain`); ESLi
 | `docs/SKELETON_MODEL_REPORT.md` | The real skeleton model: what changed, how close it is, what is open     |
 | `docs/PHASE_1_REPORT.md`        | Viewer and camera: what was measured in the reference and what was built |
 | `docs/PHASE_2_REPORT.md`        | Tree, search, path, sheet and Escape: what was built and what is open    |
+| `docs/PHASE_3_REPORT.md`        | Hide, fade, the others, system layers, Undo: what was built and is open  |
 | `docs/MODEL_PIPELINE.md`        | Where the skeleton model comes from and how it is built                  |
 | `docs/DECISIONS.md`             | Architecture and design decisions, each with its reason                  |
 | `docs/TRACEABILITY.md`          | Each research ID (DR / F / INT) and the files and tests that cover it    |

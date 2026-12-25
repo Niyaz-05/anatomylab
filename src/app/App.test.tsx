@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearToasts } from '@/design-system';
+import { structureNodes } from '@/features/anatomy/anatomy';
+import { othersPlanOf, structureIdsOf, visibilityIdsOf } from '@/features/anatomy/visibility';
 import { actions, resetModelState, setCameraFramer } from '@/stores/actions';
 import { useCameraStore } from '@/stores/camera';
 import { DEFAULT_PREFERENCES, usePreferencesStore } from '@/stores/preferences';
@@ -10,9 +12,12 @@ import { DEFAULT_TAB, useUiStore } from '@/stores/ui';
 import { useVisibilityStore } from '@/stores/visibility';
 import { App } from './App';
 
-// The 3D view needs WebGL, which jsdom does not have. The shell is tested around a stand-in.
+// The 3D view needs WebGL, which jsdom does not have. The shell is tested
+// around a stand-in that can be given the keyboard focus, as the view can.
 vi.mock('@/features/viewport/ModelViewport', () => ({
-  default: () => <div data-testid="viewport-stub" />,
+  default: () => (
+    <div data-testid="viewport-stub" role="application" aria-label="3D view" tabIndex={-1} />
+  ),
 }));
 
 const FEMUR_PATH = [
@@ -343,12 +348,26 @@ describe('app shell', () => {
     const toolbar = screen.getByRole('group', { name: 'Visibility of the selection' });
     const hide = within(toolbar).getByRole('button', { name: 'Hide' });
     const fade = within(toolbar).getByRole('button', { name: 'Fade' });
+    const overrides = () => useVisibilityStore.getState().overrides;
+    // The joint surfaces of the bone go with it (ADD-64).
+    const all = (state: 'faded' | 'hidden') =>
+      Object.fromEntries(visibilityIdsOf('bone.femur.left').map((id) => [id, state]));
 
     await user.click(fade);
     expect(fade).toHaveAttribute('aria-pressed', 'true');
-    expect(useVisibilityStore.getState().overrides).toEqual({ 'bone.femur.left': 'faded' });
+    expect(overrides()).toEqual(all('faded'));
     await user.click(fade);
-    expect(useVisibilityStore.getState().overrides).toEqual({});
+    expect(overrides()).toEqual({});
+
+    // Shown, faded or hidden, one of the three: HIDE on a faded bone hides
+    // it, and HIDE once more shows it plain (ADD-63).
+    await user.click(fade);
+    await user.click(hide);
+    expect(hide).toHaveAttribute('aria-pressed', 'true');
+    expect(fade).toHaveAttribute('aria-pressed', 'false');
+    expect(overrides()).toEqual(all('hidden'));
+    await user.click(hide);
+    expect(overrides()).toEqual({});
 
     await user.click(hide);
     expect(hide).toHaveAttribute('aria-pressed', 'true');
@@ -367,18 +386,295 @@ describe('app shell', () => {
     });
     await user.click(skeletal);
     await user.click(await screen.findByRole('button', { name: 'Show hidden' }));
-    expect(useVisibilityStore.getState().overrides).toEqual({});
+    expect(overrides()).toEqual({});
     expect(screen.getByRole('button', { name: 'Skeletal, Bone' })).toBeInTheDocument();
+    // The layer control stays open, now with plus and minus only (ADD-61),
+    // and the keyboard goes on from there.
+    expect(screen.queryByRole('button', { name: 'Show hidden' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Show fewer layers' })).toHaveFocus();
   });
 
   it('switches the skeletal system off and on from its layer control', async () => {
     const user = await renderApp();
+    const enabled = () => useVisibilityStore.getState().systems['system.skeletal']?.enabled;
     await user.click(screen.getByRole('button', { name: 'Skeletal, Bone' }));
-    await user.click(await screen.findByRole('button', { name: 'Show fewer layers' }));
-    expect(useVisibilityStore.getState().systems['system.skeletal']?.enabled).toBe(false);
+    const fewer = await screen.findByRole('button', { name: 'Show fewer layers' });
+    const more = screen.getByRole('button', { name: 'Show more layers' });
+    // At its top step the system cannot show more: the button is dimmed (ADD-58).
+    expect(more).toHaveAttribute('aria-disabled', 'true');
+    expect(fewer).not.toHaveAttribute('aria-disabled');
+    await user.click(more);
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+
+    await user.click(fewer);
+    expect(enabled()).toBe(false);
     expect(screen.getByRole('button', { name: 'Skeletal, Off' })).toBeInTheDocument();
+    // The control stays open while its buttons are pressed (ADD-57), and the
+    // button that was pressed keeps the keyboard focus although it is dimmed now.
+    expect(fewer).toHaveAttribute('aria-disabled', 'true');
+    expect(fewer).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveAttribute(
+      'title',
+      'Undo: Hide Skeletal (Ctrl+Z)',
+    );
+    await user.click(more);
+    expect(enabled()).toBe(true);
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveAttribute(
+      'title',
+      'Undo: Show Skeletal (Ctrl+Z)',
+    );
+    // A second click on the system button closes the control.
+    await user.click(screen.getByRole('button', { name: 'Skeletal, Bone' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Show fewer layers' })).toBeNull();
+    });
+  });
+
+  it('shows a system whole after it was off, and no badge (ADD-60)', async () => {
+    const user = await renderApp();
+    act(() => {
+      actions.setVisibility(['bone.tibia.left'], 'hidden', 'Tibia (Left)');
+    });
+    await user.click(
+      screen.getByRole('button', { name: 'Skeletal, Bone, some structures are hidden or faded' }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Show fewer layers' }));
+    // At "Off" the badge and Show hidden are gone (INT-108).
+    expect(screen.getByRole('button', { name: 'Skeletal, Off' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show hidden' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Show more layers' }));
-    expect(useVisibilityStore.getState().systems['system.skeletal']?.enabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Skeletal, Bone' })).toBeInTheDocument();
+    expect(useVisibilityStore.getState().overrides).toEqual({});
+    // Undo goes back one step at a time: to "Off", then to the bone hidden as before.
+    await user.keyboard('{Control>}z{/Control}');
+    expect(screen.getByRole('button', { name: 'Skeletal, Off' })).toBeInTheDocument();
+    await user.keyboard('{Control>}z{/Control}');
+    expect(useVisibilityStore.getState().overrides).toEqual({ 'bone.tibia.left': 'hidden' });
+  });
+
+  it('offers Hide others and Fade others beside HIDE and FADE (ADD-68)', async () => {
+    const user = await renderApp();
+    selectFemur();
+    const toolbar = screen.getByRole('group', { name: 'Visibility of the selection' });
+    const visibility = () => useVisibilityStore.getState();
+    const more = within(toolbar).getByRole('button', { name: 'More visibility options' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await user.click(more);
+    const menu = await screen.findByRole('menu', { name: 'The other structures' });
+    expect(
+      [...menu.querySelectorAll('[role^="menuitem"]')].map((entry) => entry.textContent),
+    ).toEqual(['Hide others', 'Fade others']);
+    await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Fade others' }));
+    expect(visibility().others?.kind).toBe('fade');
+    expect(visibility().overrides).toEqual({});
+    // The button says that one of the two is in force.
+    const lit = within(toolbar).getByRole('button', {
+      name: 'More visibility options, the others are faded',
+    });
+
+    // The one in force is marked; choosing the other one replaces it.
+    await user.click(lit);
+    const again = await screen.findByRole('menu', { name: 'The other structures' });
+    expect(within(again).getByRole('menuitemcheckbox', { name: 'Fade others' })).toBeChecked();
+    expect(within(again).getByRole('menuitemcheckbox', { name: 'Hide others' })).not.toBeChecked();
+    await user.click(within(again).getByRole('menuitemcheckbox', { name: 'Hide others' }));
+    expect(visibility().others?.kind).toBe('hide');
+    const kept = visibilityIdsOf('bone.femur.left').length;
+    expect(Object.keys(visibility().overrides)).toHaveLength(structureNodes.length - kept);
+    expect(
+      within(toolbar).getByRole('button', {
+        name: 'More visibility options, the others are hidden',
+      }),
+    ).toBeInTheDocument();
+
+    // Hide others stays when the selection is closed (ADD-70); the badge says so.
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Femur (Left)' })).toBeNull();
+    expect(visibility().others).toBeNull();
+    expect(Object.keys(visibility().overrides)).toHaveLength(structureNodes.length - kept);
+    expect(
+      screen.getByRole('button', { name: 'Skeletal, Bone, some structures are hidden or faded' }),
+    ).toBeInTheDocument();
+    // Undo brings the selection back, with Hide others in force again (ADD-73).
+    await user.keyboard('{Control>}z{/Control}');
+    expect(visibility().others?.kind).toBe('hide');
+    expect(screen.getByRole('region', { name: 'Femur (Left)' })).toBeInTheDocument();
+  });
+
+  it('brings a hidden selection into view for "Hide others"', async () => {
+    // Our design (not observed): as a hidden row does for the same entry of its menu.
+    const user = await renderApp();
+    selectFemur();
+    const toolbar = screen.getByRole('group', { name: 'Visibility of the selection' });
+    await user.click(within(toolbar).getByRole('button', { name: 'Hide' }));
+    await user.click(within(toolbar).getByRole('button', { name: 'More visibility options' }));
+    const menu = await screen.findByRole('menu', { name: 'The other structures' });
+    await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Hide others' }));
+    const { overrides } = useVisibilityStore.getState();
+    const kept = visibilityIdsOf('bone.femur.left');
+    for (const id of kept) expect(overrides[id]).toBeUndefined();
+    expect(Object.keys(overrides)).toHaveLength(structureNodes.length - kept.length);
+    expect(within(toolbar).getByRole('button', { name: 'Hide' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('ends Fade others when the selection is closed, and leaves no badge (ADD-69)', async () => {
+    const user = await renderApp();
+    selectFemur();
+    const toolbar = screen.getByRole('group', { name: 'Visibility of the selection' });
+    await user.click(within(toolbar).getByRole('button', { name: 'More visibility options' }));
+    const menu = await screen.findByRole('menu', { name: 'The other structures' });
+    await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Fade others' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+    await user.click(
+      within(screen.getByRole('region', { name: 'Femur (Left)' })).getByRole('button', {
+        name: 'Close',
+      }),
+    );
+    expect(useVisibilityStore.getState().others).toBeNull();
+    expect(screen.getByRole('button', { name: 'Skeletal, Bone' })).toBeInTheDocument();
+  });
+
+  it('offers no hiding or fading while the system of the selection is switched off', async () => {
+    // Our design (not observed): nothing of the selection is in view then, and
+    // a system that is off keeps no hidden or faded structures (ADD-60).
+    const user = await renderApp();
+    selectFemur();
+    act(() => {
+      actions.setSystemStep(
+        'system.skeletal',
+        0,
+        'Hide Skeletal',
+        structureIdsOf('system.skeletal'),
+      );
+    });
+    const toolbar = screen.getByRole('group', { name: 'Visibility of the selection' });
+    expect(within(toolbar).getByRole('button', { name: 'Hide' })).toBeDisabled();
+    expect(within(toolbar).getByRole('button', { name: 'Fade' })).toBeDisabled();
+    await user.click(within(toolbar).getByRole('button', { name: 'More visibility options' }));
+    const menu = await screen.findByRole('menu', { name: 'The other structures' });
+    for (const name of ['Hide others', 'Fade others']) {
+      expect(within(menu).getByRole('menuitemcheckbox', { name })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    }
+    // Nothing was written down: the system will come back whole, without a badge.
+    expect(useVisibilityStore.getState().overrides).toEqual({});
+    expect(useVisibilityStore.getState().others).toBeNull();
+  });
+
+  it('lets "Fade others" be ended while the system of the selection is off', async () => {
+    const user = await renderApp();
+    selectFemur();
+    act(() => {
+      actions.others(
+        'fade',
+        'bone.femur.left',
+        'Femur (Left)',
+        othersPlanOf('bone.femur.left', useVisibilityStore.getState().systems),
+      );
+      actions.setSystemStep(
+        'system.skeletal',
+        0,
+        'Hide Skeletal',
+        structureIdsOf('system.skeletal'),
+      );
+    });
+    const toolbar = screen.getByRole('group', { name: 'Visibility of the selection' });
+    await user.click(
+      within(toolbar).getByRole('button', {
+        name: 'More visibility options, the others are faded',
+      }),
+    );
+    const menu = await screen.findByRole('menu', { name: 'The other structures' });
+    const fade = within(menu).getByRole('menuitemcheckbox', { name: 'Fade others' });
+    expect(fade).toBeChecked();
+    expect(fade).not.toHaveAttribute('aria-disabled');
+    await user.click(fade);
+    expect(useVisibilityStore.getState().others).toBeNull();
+  });
+
+  it('hands the keyboard to the 3D view when Escape closes what it was in', async () => {
+    // Our design: the focus is not left on nothing.
+    const user = await renderApp();
+    const view = screen.getByRole('application');
+    selectFemur();
+    const toolbar = screen.getByRole('group', { name: 'Visibility of the selection' });
+    within(toolbar).getByRole('button', { name: 'Hide' }).focus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Femur (Left)' })).toBeNull();
+    await waitFor(() => {
+      expect(view).toHaveFocus();
+    });
+
+    // The same from the menu beside HIDE and FADE: Escape closes the menu and
+    // the selection (INT-124), and the button the menu hung from is gone.
+    selectFemur();
+    await user.click(
+      within(screen.getByRole('group', { name: 'Visibility of the selection' })).getByRole(
+        'button',
+        { name: 'More visibility options' },
+      ),
+    );
+    const menu = await screen.findByRole('menu', { name: 'The other structures' });
+    await waitFor(() => {
+      expect(menu.contains(document.activeElement)).toBe(true);
+    });
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+    expect(screen.queryByRole('region', { name: 'Femur (Left)' })).toBeNull();
+    await waitFor(() => {
+      expect(view).toHaveFocus();
+    });
+  });
+
+  it('hands the keyboard to the 3D view also when what had it is gone before the key arrives', async () => {
+    // A menu closes itself on Escape before the rule of the model hears of
+    // the key, and its entries may be gone by then. A stand-in for that.
+    const user = await renderApp();
+    const view = screen.getByRole('application');
+    const entry = document.createElement('button');
+    document.body.append(entry);
+    const closeFirst = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') entry.remove();
+    };
+    document.addEventListener('keydown', closeFirst, true);
+    try {
+      entry.focus();
+      await user.keyboard('{Escape}');
+      expect(entry.isConnected).toBe(false);
+      await waitFor(() => {
+        expect(view).toHaveFocus();
+      });
+    } finally {
+      document.removeEventListener('keydown', closeFirst, true);
+      entry.remove();
+    }
+  });
+
+  it('keeps the keyboard in the layer control when Undo takes "Show hidden" away', async () => {
+    const user = await renderApp();
+    act(() => {
+      actions.setVisibility(['bone.tibia.left'], 'hidden', 'Tibia (Left)');
+    });
+    await user.click(
+      screen.getByRole('button', { name: 'Skeletal, Bone, some structures are hidden or faded' }),
+    );
+    const showHidden = await screen.findByRole('button', { name: 'Show hidden' });
+    showHidden.focus();
+    await user.keyboard('{Control>}z{/Control}');
+    expect(screen.queryByRole('button', { name: 'Show hidden' })).toBeNull();
+    // On the button under it, as after a press on "Show hidden" itself.
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Show fewer layers' })).toHaveFocus();
+    });
   });
 
   it('shows Home, Undo and Redo only while they can act, and undoes from the keyboard', async () => {

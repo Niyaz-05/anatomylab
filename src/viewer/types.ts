@@ -105,10 +105,13 @@ export interface ViewerDebugApi {
   pose(): ViewPose;
   /**
    * True while the view is moving or about to move (a press is held, a requested
-   * move is running, a gesture has not been reported yet). A test waits for
-   * false before it reads the pose of a view that should be at rest.
+   * move is running, a gesture has not been reported yet), and while a change of
+   * what is shown is still fading. A test waits for false before it reads the
+   * pose or the picture of a view that should be at rest.
    */
   moving(): boolean;
+  /** How many changes of what is shown were faded so far (see crossFade.ts). */
+  fadeCount(): number;
   frameCount(): number;
   /** What the last drawn frame cost; used to measure against the performance budget. */
   renderStats(): { drawCalls: number; triangles: number };
@@ -120,6 +123,8 @@ export interface ViewerDebugApi {
   surfaceAt(x: number, y: number): Vec3Tuple | null;
   /** The mesh drawn at that place, exactly: without the tolerance a click has. */
   meshAt(x: number, y: number): string | null;
+  /** How the mesh is drawn at the moment: plain, see-through or not at all. Null for an unknown mesh. */
+  displayOf(meshId: string): MeshDisplayState | null;
   /** Where a point of the model is drawn (CSS pixels from the top-left corner of the canvas); null behind the eye. */
   project(point: Vec3Tuple): { x: number; y: number } | null;
   /** The box round the given meshes. */
