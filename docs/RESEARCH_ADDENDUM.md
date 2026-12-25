@@ -35,7 +35,8 @@ or model was copied.
 Not checked, and therefore still unknown: whether a faded structure can be picked; whether
 switching a system off and on again keeps its hidden structures; how the tree arranges the
 teeth and the auditory ossicles; where costal cartilages live; whether hiding a bone also
-hides its articular surfaces.
+hides its articular surfaces. (The first, the second and the last were answered on
+25 December: ADD-62, ADD-60 and ADD-64.)
 
 ## A2. How the skeleton looks in the research screenshots
 
@@ -55,7 +56,7 @@ like the joint surfaces"; the colours in the app are our own values.
 | ADD-19 | At the size of `03_04` the skull reads as one smooth piece, without gaps between its bones. In `03_06` a pale piece seems to lie between the two pubic bones; it is a few pixels and not certain. (Read on 2026-12-24)                                                           | Skeleton model report, section 5 |
 
 Not observed: where the tree files the costal cartilages; whether hiding a bone also hides
-its joint surfaces; how the model looks at the closest zoom.
+its joint surfaces (it does, ADD-64); how the model looks at the closest zoom.
 
 ## A3. Live check of the reference for Phase 1, 2026-12-24
 
@@ -134,9 +135,96 @@ describe behaviour and layout in words; nothing was copied.
 | ADD-56 | **Our app at the size the reference's window has for the page** (882 x 693, see ADD-55), looked at on 25 December in the development preview. The path is cut off at its left end, as in `12_32`. The ten tabs of the femur's sheet just fit; the tree panel is the same as in the larger window. **The system bar does not fit**: its thirteen entries need 921 where 810 are free, so the last entry is out of sight until the bar is scrolled. The reference shows all thirteen in about 775 (`00_33`), some 55 to 60 for each, with smaller labels. The pictures of the reports are still taken at 1102 x 866, as the brief says; at that size a page has a quarter more room each way than the reference's window had                                                                                                                                                                                                                                | Phase 3 (system bar); question 9 of the Phase 2 report |
 
 Not determined for this phase: what the Mapped tab is for (INT-008, INT-134); what the eye
-of a system row does; whether the tree opens the rows above a structure that is selected in
-the 3D view; what Escape does while the search field holds text; how "Hide others" and
-"Fade others" of a row behave (Phase 3).
+of a system row does (seen on 25 December: ADD-67); whether the tree opens the rows above a
+structure that is selected in the 3D view; what Escape does while the search field holds
+text; how "Hide others" and "Fade others" of a row behave (seen on 25 December: ADD-71,
+ADD-72).
+
+## A5. Live check of the reference for Phase 3, 2026-12-25
+
+A third look, allowed for Phase 3 (visibility and system layers): "It is open now". Same
+conditions as sections A and A3: the normal interface only, by mouse and keyboard, in the
+small window; Store, Settings and the account were not opened; nothing was saved; no
+picture was kept. Only the Skeletal system was switched on. At the end everything was shown
+again, nothing was left selected, the view was reset and the app was put back on its start
+screen, which showed two days of the trial remaining.
+
+### The system button and its popup
+
+| ID     | Observation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Used for |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| ADD-57 | **The popup.** A click on the Skeletal button opens a narrow column that rises from the button, as wide as the button, with a round + above a round −. It stays open while its buttons are pressed. A second click on the system button closes it                                                                                                                                                                                                                                                                                                       | D-53     |
+| ADD-58 | **The Skeletal system has two steps: "Bone" and "Off".** + at "Bone" changes nothing. − at "Bone" switches the system off; + at "Off" brings it back as "Bone". The button that cannot do anything is dimmed (− at "Off"; `15_01` shows + dimmed at the top step). Seen three times with one press of −. Once, on the first try, the first press of − changed nothing that could be seen, yet Undo appeared, and the second press switched the system off; that was not seen again and is not explained (it may be the click that INT-114 says is lost) | D-53     |
+| ADD-59 | **Every system off.** The 3D view is empty and shows, in its middle, a line drawing of a figure, a large line that says that all systems are off, and a smaller line that says to click a system below to switch it on. Every button of the bar reads "Off" and none is highlighted                                                                                                                                                                                                                                                                     | D-54     |
+| ADD-60 | **Off and on again shows everything.** With bones hidden (badge on the button), − to "Off" and + back showed the whole skeleton, and the badge was gone. Undo went back one step at a time: first to "Off", then to "Bone" with the same bones hidden and the badge                                                                                                                                                                                                                                                                                     | D-53     |
+| ADD-61 | **Badge and Show Hidden.** A bone that is only faded sets the badge as well. While the badge is shown the popup has a third button on top, Show Hidden: a filled round button with the sign of the badge and its two words under it. It returned the faded bone to normal, and in another try showed everything that was hidden. The badge then goes, and the popup stays open with + and − only                                                                                                                                                        | D-55     |
+
+### Hide and fade
+
+| ID     | Observation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Used for   |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| ADD-62 | **FADE.** The selected bone turns into a darker, see-through shade of the selection colour and FADE is highlighted. After the selection is closed the bone stays faded, grey and see-through. A faded bone **can be clicked** in the 3D view: it is selected again and is still faded                                                                                                                                                                                                                                     | D-56, D-59 |
+| ADD-63 | **HIDE.** The bone disappears; the sheet, the path and the selection stay, and HIDE is highlighted. HIDE on a faded bone hides it and FADE is no longer highlighted (`16_16` shows the same). HIDE once more shows the bone plain, not faded. So a structure is shown, faded or hidden, one of the three                                                                                                                                                                                                                  | D-56       |
+| ADD-64 | **Joint surfaces go with their bone.** After HIDE on the bone row "Femur (Left)", the rows of its two joint surfaces carried the crossed eye as well, and the group row above the three counted as hidden altogether. Showing the bone brought the surfaces back. The surfaces of a bone that is shown in an otherwise hidden skeleton are shown with it (ADD-66), in their own colour, not in the colour of the selection                                                                                                | D-57       |
+| ADD-65 | **The tree.** A hidden row is grey and keeps a crossed eye and its menu button in sight. Every row above it, up to the system row, carries a small blue sign behind its name for "shown in part"; the badge of the system button is the same sign. A row that is only faded carries no sign. A row that is shown has its eye and menu button only while the pointer is on it or it is selected                                                                                                                            | D-58       |
+| ADD-66 | **Choosing a hidden row shows it.** A click on the hidden row of the thigh bone showed the bone, selected it and framed it; whatever else was hidden stayed hidden. The same with its whole system off: the bone appeared alone, with its joint surfaces; the button read "Bone" and carried the badge; the rows above carried the shown-in-part sign. Show Hidden then showed the whole skeleton. So a system that is off with one structure brought out is the same state as that system on with everything else hidden | D-55       |
+| ADD-67 | **Eye of a row.** The eye does not select the row. A crossed eye shows the row (tooltip "Show"), an open eye hides it (tooltip "Hide", INT-056). A click on the shown-in-part sign shows everything under that row. The eye of the **system row** switches the whole system: off (the button reads "Off") and on again ("Bone", everything shown)                                                                                                                                                                         | D-58       |
+
+### The "others" commands and the row menu
+
+| ID     | Observation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Used for |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| ADD-68 | **The menu beside HIDE and FADE** opens to the right of its button and lists Hide others and Fade others. The one in force is bold, and the menu button is highlighted while one is in force. Choosing the one in force again ends it. Choosing the other one replaces it: the hidden others become faded others, and the other way round                                                                                                                                                              | D-60     |
+| ADD-69 | **Fade others belongs to the selection.** Everything else is grey and see-through until the selection changes or closes; then it is normal again and no badge is left. A faded other can be clicked: it becomes the selection and the fading ends. The camera does not move                                                                                                                                                                                                                            | D-60     |
+| ADD-70 | **Hide others stays.** After the selection is closed the others are still hidden, the system button carries the badge and the tree shows the crossed eyes (INT-112, INT-113 saw the same). When the structure that is left is selected again, Hide others is not shown as in force. Ending it by choosing it again puts back what that choice had hidden: from a state with everything shown, everything came back; where the others had been hidden before, nothing came back                         | D-60     |
+| ADD-71 | **Row menu.** The menu button of a row that is not selected opens the menu and does not select the row (this settles ADD-54). The menu opens beside the button, on the side that has room. It lists Hide, Hide others, Fade, Fade others; for the system row only Fade can be chosen (INT-123), although the eye of that row switches the system off (ADD-67). Fade of a row is a switch that is bold while in force; it does not select the row, and it set the badge when the whole system was faded | D-61     |
+| ADD-72 | **Hide others of a row that is not selected selects that row**: the sheet and the path open, the group is tinted and everything else is hidden. In the menu beside HIDE and FADE, Hide others is then bold, and choosing it there brought the others back                                                                                                                                                                                                                                              | D-61     |
+| ADD-73 | **Undo.** One step for each press: + or −, HIDE, FADE, a choice in either menu, closing the selection. Undo after closing a selection that had Fade others in force brought back the selection together with the faded others; one more Undo ended the fading                                                                                                                                                                                                                                          | D-62     |
+
+Not checked: what the first press of − did in the first try (ADD-58); whether the joint
+surfaces of a bone fade with it; Fade others chosen in the menu of a row that is not
+selected; Hide chosen there; Escape and a click on the canvas while the popup of a system is
+open; Show Hidden while Fade others is in force; whether Hide others also hides structures
+of another system that is on; whether a structure brought out of a system with several
+layers stays when its layers are stepped down. No other system was switched on, so the
+layer steps of the other systems are known from the research only (INT-022 to INT-024,
+INT-108, INT-156, INT-184). How the picture changes when something is hidden, faded or
+shown was not noted during this look; it was measured afterwards in the recordings
+(section A6).
+
+## A6. How a change of what is shown looks: measured in the recordings, 2026-12-25
+
+INT-024 notes that muscle layers are removed "with a fade animation", and says no more. To
+build that without a guess, two of the research recordings were measured frame by frame
+(30 frames a second). They were only read: nothing in the research folder was changed and
+no frame was kept. For every change one number was taken from each frame, the redness of
+the trunk where muscles come and go and the brightness of the whole view for the rest, and
+the frames between the old value and the new one were counted.
+
+| ID     | Observation                                                                                                                                                                                                                                                                                                                                                                                                             | Used for |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| ADD-74 | **Every change of what is shown is a short, even fade.** A layer that comes, a layer that goes, FADE on and off, Fade others, Hide others, Show Hidden, and Undo and Redo of them: each takes six to nine frames, about a quarter of a second, and the number changes by nearly equal steps from frame to frame. In close-up frames the muscles that leave turn see-through while everything that stays looks unchanged | D-63     |
+
+| Recording                 | Change                    | Seconds        | Frames |
+| ------------------------- | ------------------------- | -------------- | ------ |
+| `01_Application_Overview` | first muscle layer comes  | 11.57 to 11.80 | 8      |
+| `01_Application_Overview` | second muscle layer comes | 16.23 to 16.47 | 8      |
+| `01_Application_Overview` | second muscle layer goes  | 26.17 to 26.37 | 7      |
+| `01_Application_Overview` | first muscle layer goes   | 29.33 to 29.60 | 9      |
+| `12_Interactions`         | FADE of the selected bone | 18.37 to 18.53 | 6      |
+| `12_Interactions`         | FADE taken back           | 25.90 to 26.10 | 7      |
+| `12_Interactions`         | Fade others               | 35.73 to 35.93 | 7      |
+| `12_Interactions`         | Undo of it                | 39.90 to 40.10 | 7      |
+| `12_Interactions`         | Redo of it                | 49.13 to 49.30 | 6      |
+| `12_Interactions`         | Undo once more            | 52.57 to 52.77 | 7      |
+| `12_Interactions`         | Hide others               | 57.23 to 57.43 | 7      |
+| `12_Interactions`         | Show Hidden               | 77.13 to 77.37 | 8      |
+
+How far this goes: a recording of 30 frames a second cannot show anything shorter than a
+thirtieth of a second, and the recorder may have dropped or doubled a frame, so each count
+may be one frame off. An ease at the start or the end of so short a fade could not be told
+from an even one. Not seen in any recording: the skeleton itself being switched off or on,
+and whether the tint of a selection fades or changes at once.
 
 ## B. Corrections to how the research is read
 
@@ -196,8 +284,8 @@ the 3D view; what Escape does while the search field holds text; how "Hide other
 ## C. Things worth recording while the reference is still available
 
 The research notes say the trial ends around 25 December 2026; on 24 December its start
-screen showed three days remaining. If you can record more before then, these would remove
-the most guesswork later:
+screen showed three days remaining, on 25 December two. If you can record more before
+then, these would remove the most guesswork later:
 
 1. Moving the view sideways (which mouse button or keys; two-finger behaviour). The
    automation used for the live checks cannot drag with the right or the middle button, so
@@ -208,15 +296,15 @@ the most guesswork later:
 5. The Mapped tab of the tree.
 6. One other body system from start to finish (nervous or cardiovascular), including its
    layer steps.
-7. Whether a faded structure can still be clicked, and whether Off → On restores hidden
-   structures of a system.
+7. (Answered on 25 December: a faded structure can be clicked, ADD-62; Off and On again
+   shows everything, ADD-60.)
 8. The skeleton at the closest zoom: skull, shoulder, knee and hand. The screenshots so
    far show it small, so our model cannot be compared with it at close range.
 9. From which side the tree shows the bones not yet seen (ADD-37): the right-hand bones,
    ulna, hip bone, sacrum, ribs, vertebrae, mandible and the bones of the skull.
 10. Holding an arrow key, and the exact step of one press (ADD-31).
-11. The tree, for Phase 2 and 3: a click on the menu button of a row that is not selected
-    (ADD-54); the eye of a system row; "Hide others" and "Fade others" of a row, and what
-    brings the others back; Escape while the search field holds text; whether the tree
-    opens the rows above a bone that is clicked in the 3D view while the panel is open.
+11. The tree: Escape while the search field holds text; whether the tree opens the rows
+    above a bone that is clicked in the 3D view while the panel is open. (The menu button
+    of a row that is not selected, the eye of a system row and the "others" commands of a
+    row were seen on 25 December: ADD-67, ADD-71, ADD-72.)
 12. The wide window: what the second menu button of the selection panel opens (ADD-53).

@@ -633,16 +633,19 @@ the row of a whole system only Fade can be used (INT-123).
 
 Ours, because the research does not say:
 
-- **Hide and Fade are switches.** They carry a tick while the row is hidden or faded, and
-  choosing them again takes the state back. The reference was seen with the entries only,
-  not with what they show afterwards.
-- **"Hide others" and "Fade others" are listed and cannot be used yet.** They belong to
-  Phase 3 (F-28), with the question what brings the others back.
+- **Hide and Fade are switches.** Choosing them again takes the state back. The reference
+  was seen with the entries only, not with what they show afterwards. _Phase 3: Fade was
+  then seen to be a switch, printed in bold while in force (ADD-71); the tick of Phase 2
+  gave way to the bold print (D-61)._
+- **"Hide others" and "Fade others"** were listed and could not be used. _Built in
+  Phase 3 (D-60, D-61)._
 - **The eye of a group that is shown in part** shows its hidden members and leaves faded
-  ones as they are. The sign for "shown in part" is an eye drawn with a broken line.
-- **The eye of a system row does nothing** and says so: a system is switched in the system
-  bar, and what the eye of a system does in the reference was not recorded. The same for a
-  row whose system is switched off.
+  ones as they are. _Phase 3: seen in the reference (ADD-67). The sign, an eye drawn with a
+  broken line in Phase 2, is now a half-filled disc (D-58)._
+- **The eye of a system row** did nothing in Phase 2 and said so, because what it does in
+  the reference was not recorded. _Phase 3: it switches the whole system, as seen
+  (ADD-67); the crossed eye of a row whose system is off brings that row into view
+  (D-58)._
 - **Keyboard.** The Menu key and Shift+F10 open the menu of the focused row, the arrow keys
   pass over entries that cannot be used, and the focus returns to the row (DR-41). The
   menu of the browser is kept away after those keys and still comes on a right click.
@@ -658,9 +661,11 @@ Ours, because the research does not say:
   otherwise. This is the usual behaviour of a tree on the web, not something seen in the
   reference.
 - **A click on the menu button opens the menu and selects nothing.** One early note says
-  that such a click selected the row (ADD-54); it is not clear enough to build on.
+  that such a click selected the row (ADD-54); it is not clear enough to build on. _Phase 3:
+  confirmed in the reference (ADD-71)._
 - The eye does not yet know about layers: a row whose system shows fewer layers than the
-  structure needs is drawn as shown. Layers come in Phase 3.
+  structure needs is drawn as shown. _Still so after Phase 3: the skeleton has one layer
+  and no other system has structures (D-58)._
 
 ### D-46 Search in the tree
 
@@ -809,6 +814,376 @@ What it costs:
   that does not would show a small step. Jumps (End, a selection far away, opening the
   panel) do not depend on that. Checked in Chromium only.
 
+## Visibility and system layers (Phase 3)
+
+Phase 3 was built after a third look at the reference on 25 December 2026 (ADD-57 to
+ADD-73) and after two of the research recordings were measured frame by frame (ADD-74).
+Where the brief or a requirement asks for something else than was seen, the app does what
+was seen (hard rule 6), and the difference is a question in the report.
+
+### D-52 "Off" in one action
+
+The brief lists "'Off' in one action" for the layer control, and DR-27 notes that the
+reference needed one press of minus for every layer (INT-108). The third look found the
+reference's own way to do it in one action: the eye of the system's row in the Anatomy Tree
+switches the whole system off with one click, and on again with the next (ADD-67). The app
+has the same. The layer control itself is left as it is in the reference, with plus and
+minus and nothing else: a further button there would be a control the reference does not
+have.
+
+For the skeleton the question does not arise: it has two steps, "Bone" and "Off", so one
+press of minus is "Off". It arises with the first system that has several layers
+(Phase 8). Question 1 of the report.
+
+The other half of DR-27, "reverting is a single action", is Undo: a structure that was
+brought out of a system that was off (D-55) goes back with one step.
+
+### D-53 The layer control of a system
+
+As seen (ADD-57, ADD-58, ADD-60; INT-022, INT-023, INT-108): a click on the button of a
+system opens a narrow column that rises from the button and is as wide as it, with a round
+plus above a round minus. It stays open while they are pressed, and a second click on the
+system button closes it. Minus steps down, at last to "Off", and plus steps up; the state
+is written on the system button ("Bone", "Off") and not in the column. The button that
+cannot go further is dimmed. A system that is switched off and on again is shown whole:
+what was hidden or faded in it is forgotten and its badge is gone. Undo goes back one step
+at a time and brings the hidden structures back with the step that had them.
+
+Ours:
+
+- **The dimmed button keeps the keyboard.** It is marked as unavailable and does nothing,
+  but it stays a stop of the Tab key: minus reaches "Off" under the finger of someone who
+  is pressing it, and a button that switches itself off would throw the keyboard back to
+  the start of the page.
+- **Only the skeleton can be stepped.** The other systems have no structures yet, and
+  their buttons say so (D-24). The steps of a system with several layers are built as
+  logic and tested with the two steps of the skeleton only: **not verified** with real
+  layers.
+- **Which step a system comes on at.** Plus from "Off" goes to the first step (INT-023). A
+  system that is switched on by the eye of its row, or because one of its structures was
+  chosen, comes on at the step that shows all of it. That was seen for a chosen structure
+  (INT-106: "Fascia", the top step of that system) and is taken to be the same for the eye.
+- **A click elsewhere and Escape close the column** as they close every popup (D-22,
+  D-50). What the reference does there was not checked.
+
+### D-54 Every system off
+
+As seen (ADD-59): with every system off the 3D view is empty and shows, in its middle, a
+line drawing of a figure, a large line that says so and a smaller line that says what to
+do. Every button of the bar reads "Off" and none is lit.
+
+The app shows the same three things. The drawing and the words are our own (hard rule 4):
+a figure in broken lines, "Nothing is switched on", "Choose a body system in the bar below
+to show it." The note takes no clicks and comes in while the model fades out (D-63). The line it stands
+in is on the page all the time, empty while a system is on: a screen reader announces what
+changes in a line it already knows, and may say nothing of a line that appears together
+with its text.
+
+### D-55 The badge, Show Hidden, and choosing what is out of view
+
+As seen (ADD-61, ADD-66; INT-105 to INT-108, INT-113): a system button carries a badge
+while anything of the system is hidden or faded, and the column then has a third button on
+top: a filled round button with the sign of the badge, and "Show hidden" under it. It shows
+everything of the system again, faded structures included; the badge goes and the column
+stays open. A hidden structure that is chosen in the tree is shown, selected and framed,
+and whatever else is hidden stays hidden. A structure of a system that is off is shown
+alone: the system is then on, at its top step, with everything else of it hidden. The
+button carries the badge, the rows above the structure carry the sign for "shown in part",
+and Show Hidden brings the whole system into view.
+
+How it is kept: one entry for each structure that is hidden or faded, and for each system
+whether it is on and at which step. "Off with one structure brought out" is therefore the
+same state as "on with everything else hidden", as in the reference. A system that is
+switched off has no entries and no badge (INT-108): this settles what Phase 0 had left
+open about the badge at "Off".
+
+Ours:
+
+- **Every way of choosing a structure by its name shows it**: a row of the tree, a search
+  result, a level of the path. Only a row of the tree was seen. (A click in the 3D view
+  cannot meet a hidden structure.)
+- **A group of which a part is in view is taken as it is** when it is chosen: its hidden
+  members stay hidden. Only a row of which nothing is in view is shown.
+- **Showing, selecting and moving the view are one step for Undo.**
+- **After Show Hidden the keyboard is on the step button below it.** The button takes
+  itself away with what it brings back; the keyboard would otherwise be thrown to the
+  start of the page. The same when Undo takes the button away (D-66).
+- **Show Hidden while "Fade others" is in force** shows what was hidden or faded one by
+  one and leaves the fading of the others in force. Not checked in the reference.
+- In the narrow layout the system bar is covered while a selection is open, as in the
+  reference; the badge is seen once the sheet is closed (INT-113).
+
+### D-56 Shown, faded or hidden: one of three
+
+As seen (ADD-62, ADD-63; INT-107, INT-110): FADE turns the selected structure into a
+darker, see-through shade of the selection colour and the button is lit; pressed again,
+the structure is plain again. After the selection is closed the structure stays faded,
+grey and see-through. HIDE takes it out of view and leaves the selection, the path and the
+sheet as they are. HIDE on a faded structure hides it, and FADE is no longer lit; HIDE once
+more shows it plain, not faded. So a structure is in one of three states.
+
+How it is kept: one entry for a structure, "faded" or "hidden"; no entry means shown.
+
+Ours:
+
+- **For a group**, HIDE is lit when all of its structures are hidden and FADE when all are
+  faded. HIDE on a group of which a part is hidden hides the rest.
+- **The colours and the strength of the fading are our own**: a faded structure is drawn
+  at 16 % with both of its sides, the selected one at 40 % in the selection colour.
+- A whole body system cannot be hidden from here, only faded (INT-123). It is switched off
+  in the bar or by the eye of its row.
+- **FADE on a group of which a part is hidden fades all of it**: the hidden members come
+  into view see-through, and FADE once more shows the whole group plain. That is the rule
+  of the three states applied structure by structure; what the reference does with such a
+  group was not seen. Question 7 of the report.
+- **While the system of the selection is switched off, HIDE, FADE and the two "others"
+  cannot be used.** Nothing of the selection is in view then, and a system that is off
+  keeps no hidden or faded structures: it comes back whole (D-53). Pressed all the same,
+  FADE would write down a faded bone for a system that reads "Off", with a badge on it.
+  "Fade others" that is in force can still be ended. Not seen in the reference; the menu
+  of a row whose system is off is treated the same way (D-61).
+
+### D-57 The joint surfaces of a bone go with it
+
+As seen (ADD-64): hiding a bone hides its joint surfaces, their rows carry the crossed eye
+as well, and showing the bone brings them back. A bone that is shown alone is shown with
+its surfaces.
+
+So everything that hides, shows or spares a bone takes its surfaces along: HIDE and the
+eye, choosing a hidden bone, and what "Hide others" and "Fade others" leave as it is. A
+surface can still be hidden, faded and shown by itself, from its own row or when it is
+selected.
+
+Ours (not observed): **the surfaces fade with their bone as well.** A plain surface on a
+see-through bone would look like a fault.
+
+### D-58 The tree: the signs and the eye
+
+As seen (ADD-65, ADD-67): a hidden row is grey and keeps a crossed eye and its menu button
+in sight. Every row above it, up to the row of the system, carries a small sign behind its
+name for "shown in part"; the badge of the system button is the same sign. A row that is
+only faded carries no sign. A row that is shown has its eye and its menu button only under
+the pointer or when it is selected. The eye never selects. An open eye hides the row
+(tooltip "Hide"), a crossed eye shows it ("Show"), and a click on the sign for "shown in
+part" shows everything under that row. The eye of the row of a system switches the whole
+system off, and on again.
+
+This replaces three things of Phase 2 (D-45): the eye of a system row is no longer without
+effect, the sign is no longer an eye drawn with a broken line, and what a click on the sign
+does is no longer a guess.
+
+Ours:
+
+- **The sign is our own drawing**: a disc, half of it filled, in the accent colour (hard
+  rule 4). The same drawing is the badge of a system button and stands on the button
+  "Show hidden".
+- **The crossed eye of a row whose system is off** brings that row into view the way
+  choosing it does: the system goes on with everything else of it hidden. Not seen.
+- **The eye and the sign look at what is hidden, not at layers.** A row whose system shows
+  fewer layers than the structure needs would be drawn as shown. No system has more than
+  one layer yet; to be done with the first one that has (Phase 8).
+
+### D-59 Faded structures can be clicked, and how they are drawn
+
+As seen (ADD-62, ADD-69): a faded structure can be clicked in the 3D view. It becomes the
+selection and stays faded. One that was faded by "Fade others" becomes the selection, and
+that fading ends with the change of selection.
+
+So a click meets the front-most structure that is drawn at all, faded ones included, and
+passes only through hidden ones.
+
+DR-20 asks for faded structures at 20 to 35 % "with correct transparency sorting". They
+are drawn after everything solid, do not hide each other, and are put in order from back
+to front by the renderer, each structure by the middle of its shape; of each one the inner
+side is drawn before the outer side. Where the front and the back of a faded bone lie over
+each other the two add up to about 29 %. The order is right for structures that lie beside
+or behind each other. It can be wrong for a few pixels where two faded structures reach
+through each other, or where one lies round another (the ribs round the spine, seen at a
+slant): the order is taken per structure, not per pixel. A method that is right for every
+pixel was not built; nothing that was seen in the reference asks for it. **Not verified**:
+no picture of ours was compared with the reference at close range.
+
+### D-60 Hide others and Fade others
+
+As seen (ADD-68 to ADD-70; INT-111 to INT-113): the menu button beside HIDE and FADE opens
+a menu to its right with "Hide others" and "Fade others". The one in force is printed in
+bold, and the menu button is lit while one is in force. Choosing the one in force again
+ends it; choosing the other one replaces it. The camera does not move.
+
+The two are not alike:
+
+- **Fade others belongs to the selection.** Everything else is grey and see-through until
+  the selection changes or closes; then it is plain again, and no badge is left. So the
+  fading is kept as a state of the selection and is written down for no structure.
+- **Hide others stays.** The others are really hidden: they stay hidden when the selection
+  closes, the system carries the badge and the tree shows the crossed eyes. Selected
+  again, the structure that is left does not show "Hide others" as in force. Ending the
+  command by choosing it again puts back only what that choice had hidden. So the app
+  remembers what a choice hid for as long as the selection it was made for lasts, and no
+  longer.
+
+Ours:
+
+- **"The others" are all the other structures of every system that is switched on.** With
+  one system available that is the rest of the skeleton. Whether the reference takes the
+  structures of a second system along was not checked.
+- **A selection that is hidden comes into view** when one of the two is chosen for it.
+- **Structures that were hidden or faded one by one keep that** through "Fade others" and
+  after it. Changing from "Hide others" to "Fade others" puts back what the first had
+  hidden, as seen, and then fades.
+- **Home ends "Fade others"**, because Home closes the selection (D-11).
+- **"Hide others" is in force only while one of the others is still hidden.** When they
+  have all come back, by whatever means (Show Hidden, the system switched off and on, the
+  eye of a row or the sign for "shown in part", a hidden row that is chosen), the command
+  counts as ended: the lit menu button would otherwise say "the others are hidden" over a
+  model that shows them all, and the entry would have to be chosen twice to hide again.
+  As seen, a command that found the others hidden already is in force all the same, and
+  ending it puts nothing back (ADD-70).
+- **What came back by other means is no longer the command's to put back.** A bone that
+  was shown again with its eye and then hidden by hand stays hidden when "Hide others" is
+  ended.
+- For a whole body system neither can be chosen, like HIDE (INT-123).
+- The two entries are announced as switches that are on or off: bold print alone would
+  not tell a screen reader which one is in force. The menu button says it as well
+  ("More visibility options, the others are hidden").
+
+### D-61 The menu of a row
+
+As seen (ADD-71, ADD-72; INT-123): the menu button of a row opens the menu and does not
+select the row. The menu opens beside the button, on the side that has room. It lists
+Hide, Hide others, Fade and Fade others; for the row of a system only Fade can be chosen.
+Fade is a switch, bold while in force, and does not select the row. "Hide others" of a row
+that is not selected selects that row: the sheet and the path open and everything else is
+hidden; in the menu beside HIDE and FADE it is then shown as in force.
+
+This builds the two entries that Phase 2 had only listed, and settles the doubt about
+ADD-54.
+
+Ours, none of it checked in the reference:
+
+- **Hide is a switch like Fade**: bold while the row is hidden; chosen again, it shows the
+  row.
+- **"Fade others" of a row that is not selected selects the row**, like "Hide others".
+- **A hidden row comes into view** when one of the "others" is chosen for it.
+- The row that such an entry selects goes to the top of the tree, like every row that is
+  selected (INT-053), and has the keyboard when the menu has closed.
+- **The menu of a row whose system is off offers nothing.** The crossed eye of the row is
+  the way to bring it into view (D-58).
+- The menu opens to the right of its button, and to the left when there is no room.
+
+### D-62 Undo
+
+As seen (ADD-73; INT-107, INT-111): one step for each press: plus or minus, HIDE, FADE, a
+choice in either menu, closing the selection. Undo after closing a selection that had
+"Fade others" in force brings back the selection together with the faded others; one more
+Undo ends the fading.
+
+How it is built: everything that decides what is drawn (the entries of the structures, the
+systems, and the "others" command in force) is kept as one piece, and every action that
+changes any of it records that piece before and after. One step of Undo therefore always
+puts back a whole picture that once was on the screen.
+
+Ours:
+
+- **Actions that do several things are one step**: choosing a hidden row (show, select,
+  move the view), "Hide others" of a row that is not selected (hide, select), Home (view
+  and selection).
+- An action that changes nothing records nothing: plus at the top step, for one.
+- The tooltip of the Undo button names the step ("Undo: Hide Femur (Left)"). The names
+  are ours.
+
+DR-28 lets Home reset the camera only, "or offer an optional reset all". Home is as you
+decided (D-11): the view and the selection, nothing else (INT-106). A "reset all" was not
+built, because the reference has none; Show Hidden and the layer control bring back what
+Home leaves. Question 2 of the report.
+
+### D-63 Every change of what is shown is a short fade
+
+INT-024 notes that muscle layers are removed "with a fade animation". Measured frame by
+frame in two of the research recordings, it is more general than that (ADD-74): a layer
+that comes, a layer that goes, FADE on and off, "Fade others", "Hide others", Show Hidden,
+and Undo and Redo of them all change the picture evenly over six to nine frames at 30 a
+second. The app fades every change of what is shown in the same way, evenly, over a quarter
+of a second.
+
+How it is built: just before the change the 3D view draws the picture as it still is and
+keeps it on a second canvas that lies over the view. The model changes at once. The kept
+picture is faded out over the new one and then let go. What stays the same looks the same
+in both pictures, so only what comes or goes is seen to fade, and a click during the fade
+meets the model as it will be. No structure needs a material of its own for this; it costs
+one more drawing of the view for each change.
+
+Ours:
+
+- **A change of the selection alone is not faded.** Whether the tint of a selection fades
+  in the reference was not measured. What counts is what is shown, structure by structure:
+  closing a selection that has "Hide others" in force ends the command and shows nothing
+  differently, so it is not faded either.
+- **A change that comes while a fade still runs goes on from what is on the screen**: the
+  mix of the kept picture and the view at that moment becomes the kept picture of the new
+  fade. Begun from the view alone, the picture would jump first: two quick presses of plus
+  and minus, or Undo held down. Not measured in the recordings.
+- **Where less motion is wanted** (the setting of the system, or the choice in Settings,
+  D-25) the change is immediate.
+- When the view moves as well (a hidden structure is chosen in the tree), the kept picture
+  fades out while the view sets off: for that quarter of a second a still picture lies
+  over a view that begins to move. Not compared with the reference.
+- **When the user moves the view** (a press on it, the wheel, a key that turns or zooms),
+  the kept picture is let go at once: over a view that is dragged it would hang in the
+  air.
+- The note of the empty view (D-54) comes in over about the same time.
+- **Not seen**: the skeleton itself going off and on is in no recording, and the third
+  look did not note how the picture changes. The app treats it like the layers of the
+  muscles.
+
+### D-64 The system bar in a small window
+
+The recordings were made on a screen set to 125 % (ADD-55), so the reference's window of
+1102 by 866 is a page of about 882 by 693 (ADD-56), and in it the reference shows all
+thirteen buttons of the bar side by side. Ours did not fit at that size. The labels under
+the buttons now shrink with the width of the bar, from the usual size down to nine pixels,
+and the buttons share the width evenly: at 882 pixels all thirteen fit without scrolling.
+Below about 740 pixels the bar scrolls sideways, as before.
+
+Nine pixels is small. It is what fits; the contrast of the labels is checked by the
+accessibility tests at that window size. Whether the pictures for the reports are to be
+taken at that size is still question 9 of the Phase 2 report.
+
+### D-65 A row of the tree is called by the text it shows
+
+Found by a new accessibility test of this phase, in code of Phase 2. A row that shows a
+second line (the other name a search found it by) or a hint ("Planned") was named for
+assistive technology by its first line alone; the rest was its description. Someone who
+speaks to the computer says what stands on the screen ("click Thigh Bone") and would not
+have reached that row. The rule is WCAG 2.5.3, "Label in Name". The test of Phase 2 had
+not seen it: the checker looks only at rows that are in view, and with a selection open
+the rows concerned were not.
+
+Now a row is called by its label, its second line and its hint, in that order. Its eye and
+its menu button stay out of the name. Ours.
+
+### D-66 The keyboard focus after a key that takes its place away
+
+A key can take away the very element that has the keyboard focus. Escape closes the
+selection whose button was focused, or a menu together with the button it hung from
+(D-50). Undo takes back the step that had brought a button: "Show hidden", or anything in
+the sheet of a selection that Undo closes. A browser then leaves the focus on nothing; the
+Tab key goes on from somewhere else and a screen reader has no place.
+
+After Escape, Undo and Redo from the keyboard the app now looks, a moment later, whether
+the focused element is gone and the focus is on nothing. If so, the focus goes to the
+first button that can be used in the popup it was in (the layer control, after "Show
+hidden" went), and otherwise to the 3D view, which is where such a key leads back to. A
+focus that something else has given a place meanwhile (a menu hands it back to its button)
+is left alone, and so is a key pressed with the focus on nothing. For Escape the place of
+the focus is noted as the key goes down, before anything has acted on it: a menu closes
+itself on that key, and its entries may be gone by the time the rule of the model hears of
+it.
+
+Ours: the reference shows no keyboard focus. Not covered: a button that takes itself away
+when it is pressed with the keyboard (the close button of the sheet, Undo at its last
+step). They behave as before this phase.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
@@ -836,9 +1211,6 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-42 | **Keyboard in the 3D view**: arrow keys turn by 2 degrees, plus and minus zoom                                                                    | Needed for keyboard use (DR-41); the reference's own step is too small to see (ADD-31)                              |
 | D-44 | **Sideways, the tree scrolls only as far as the name of the selected row needs**; opening a row never scrolls                                     | The reference scrolls sideways (INT-057); by what rule was not seen                                                 |
 | D-44 | **A selection in the 3D view does not open the rows above it** in the tree                                                                        | Seen after a search was emptied (ADD-51), not for a click in the 3D view                                            |
-| D-45 | **Hide and Fade of a row are switches** with a tick; choosing them again takes the state back                                                     | The entries were seen, not what they show afterwards (INT-123)                                                      |
-| D-45 | **The eye of a group shown in part** shows its hidden members; the sign is an eye with a broken line                                              | The sign was seen (INT-105), a click on it was not                                                                  |
-| D-45 | **The eye of a system row does nothing** and says so                                                                                              | Not recorded; a system is switched in the system bar                                                                |
 | D-45 | **Menu key and Shift+F10** open the menu of a row                                                                                                 | Needed for keyboard use (DR-41)                                                                                     |
 | D-46 | **Search by other names and by the Latin name**, with the name that was found shown under the row                                                 | Asked for by DR-32; the reference was only seen to search the names of rows                                         |
 | D-46 | **Slips of the keys**: the closest names are listed when nothing matches as typed                                                                 | Asked for by DR-32 ("fuzzy")                                                                                        |
@@ -850,8 +1222,33 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-50 | **Escape closes every side panel and popover**, not only the tree                                                                                 | Only the tree was seen (INT-124)                                                                                    |
 | D-50 | **Escape acts only while the model is in view**, and not during text composition or on an open list of choices                                    | Not observable in a video; what a keyboard user expects                                                             |
 | D-51 | **A list of more than 100 rows is drawn only around the part in view**                                                                            | Asked for by DR-31; how the reference draws its list cannot be seen                                                 |
+| D-52 | **"Off" in one action is the eye of the system's row**; the layer control gets no button of its own for it                                        | Seen (ADD-67). The brief asks for one action, not for where it is                                                   |
+| D-53 | **The dimmed button of the layer control keeps the keyboard**                                                                                     | Needed for keyboard use (DR-41)                                                                                     |
+| D-53 | **A system that the eye of its row switches on comes on at its top step**                                                                         | Seen for a chosen structure (INT-106), not for the eye of a system with layers                                      |
+| D-54 | **The drawing and the words of the empty view**                                                                                                   | Nothing of the reference is copied (hard rule 4)                                                                    |
+| D-55 | **A search result and a level of the path show a hidden structure**, as a row of the tree does                                                    | Only the row was seen (ADD-66)                                                                                      |
+| D-55 | **A group of which a part is in view is taken as it is** when it is chosen                                                                        | Not seen                                                                                                            |
+| D-56 | **HIDE and FADE of a group are lit when all of it is hidden or faded**                                                                            | Seen for single bones only                                                                                          |
+| D-57 | **Joint surfaces fade with their bone**                                                                                                           | Hiding was seen (ADD-64), fading was not                                                                            |
+| D-58 | **The sign for "shown in part"**: a half-filled disc                                                                                              | Nothing of the reference is copied (hard rule 4)                                                                    |
+| D-58 | **The crossed eye of a row whose system is off brings that row into view**                                                                        | Seen for choosing the row (ADD-66), not for its eye                                                                 |
+| D-59 | **Faded structures are put in order structure by structure**, not pixel by pixel                                                                  | Asked for by DR-20; how the reference does it cannot be seen                                                        |
+| D-60 | **"The others" are the other structures of every system that is on**                                                                              | Only one system was on when it was seen                                                                             |
+| D-60 | **A hidden selection comes into view for "Hide others" and "Fade others"**                                                                        | Not seen                                                                                                            |
+| D-61 | **Hide of the row menu is a switch; "Fade others" of a row selects it; the menu of a row whose system is off offers nothing**                     | Not checked in the third look (addendum, section A5)                                                                |
+| D-62 | **Actions that do several things are one step for Undo**; the names of the steps                                                                  | Seen: one step for each press (ADD-73). Not seen for these                                                          |
+| D-63 | **How the fade is made; no fade for a selection alone, and none where less motion is wanted**                                                     | The fade was measured (ADD-74), these were not                                                                      |
+| D-63 | **The skeleton going off and on fades like the layers of the muscles**                                                                            | In no recording                                                                                                     |
+| D-64 | **The labels of the system bar shrink with the room**, down to nine pixels                                                                        | The reference shows all buttons at that size (ADD-56)                                                               |
+| D-65 | **A row of the tree is called by all the text it shows**, not by its first line alone                                                             | WCAG 2.5.3; found by a test                                                                                         |
+| D-56 | **FADE on a group of which a part is hidden fades all of it**                                                                                     | Three states, structure by structure (ADD-63); not seen for a group                                                 |
+| D-56 | **HIDE, FADE and the "others" cannot be used while the system of the selection is off**                                                           | Not seen. A system that is off keeps no entries (ADD-60)                                                            |
+| D-60 | **"Hide others" is in force only while one of the others is still hidden**; what came back by other means is not put back                         | Seen: the toggle, and what ending it puts back (ADD-70). Not seen: the others shown again by other means            |
+| D-63 | **A change during a fade goes on from what is on the screen**                                                                                     | Not measured                                                                                                        |
+| D-66 | **After Escape, Undo or Redo the keyboard focus is not left on nothing**: it goes to the popup it was in, else to the 3D view                     | The reference shows no keyboard focus                                                                               |
 
 ## Open questions
 
 Collected in the section "Questions for you" of each report: `docs/PHASE_0_REPORT.md`,
-`docs/SKELETON_MODEL_REPORT.md`, `docs/PHASE_1_REPORT.md` and `docs/PHASE_2_REPORT.md`.
+`docs/SKELETON_MODEL_REPORT.md`, `docs/PHASE_1_REPORT.md`, `docs/PHASE_2_REPORT.md` and
+`docs/PHASE_3_REPORT.md`.
