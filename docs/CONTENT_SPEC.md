@@ -15,6 +15,7 @@ Everything that currently ships is **sample content**, written for development a
 | `content/hierarchy/systems.json`  | System roots and the system bar                               | generated  |
 | `content/hierarchy/skeletal.json` | Every skeletal node (groups, bones, teeth, features, regions) | generated  |
 | `content/index.json`              | Which tabs each content file switches on                      | generated  |
+| `content/sections.json`           | How many slices a bone has, and which bones have none         | author     |
 | `content/nodes/<key>.json`        | Text for one structure                                        | author     |
 | `content/media/<name>.json`       | One video, image or audio item                                | author     |
 | `content/models/<name>.json`      | One related 3D scene                                          | author     |
@@ -76,34 +77,86 @@ File: `content/nodes/<key>.json`, where `<key>` is the node ID without its side
 (`bone.femur` serves `bone.femur.left` and `bone.femur.right`). Groups can have content too
 (`group.carpal-bones`).
 
-| Field                                                | Drives tab      | Notes                                                               |
-| ---------------------------------------------------- | --------------- | ------------------------------------------------------------------- |
-| `licence`                                            | -               | Required: `name`, `holder`, optional `spdx`, `url`, `attribution`   |
-| `sample`                                             | -               | `true` marks placeholder text                                       |
-| `alternativeNames`                                   | Description     | `{ name, language?, note? }`                                        |
-| `pronunciation`                                      | Description     | `ipa`, `respelling`, `audio { src, mimeType, placeholder? }`        |
-| `description`                                        | Description     | `summary`, `quickFacts`, `sections[]`, `references[]`               |
-| `parts`                                              | Parts           | `{ key, name, latinName?, summary? }` - also creates `part.*` nodes |
-| `surfaces`                                           | Surfaces        | same shape - creates `surface.*` nodes                              |
-| `landmarks`                                          | Landmarks       | same shape - creates `landmark.*` nodes                             |
-| `sutures`                                            | Sutures         | `{ key, name, latinName?, between[], summary? }`                    |
-| `craniometricPoints`                                 | Craniometrics   | `{ key, name, definition }`                                         |
-| `slices`                                             | Slices          | image sets: `plane`, `modality`, `highlightedStructure`, `images[]` |
-| `relatedModels`                                      | Models          | IDs of `content/models` files                                       |
-| `media`                                              | (Description)   | IDs of `content/media` files                                        |
-| `quizzes`                                            | (Phase 7)       | IDs of `content/quizzes` files                                      |
-| `treatments`, `conditions`, `exercises`, `stretches` | same-named tabs | `{ key, title, summary, mediaId? }`                                 |
+| Field                                                | Drives tab      | Notes                                                                                                      |
+| ---------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------- |
+| `licence`                                            | -               | Required: `name`, `holder`, optional `spdx`, `url`, `attribution`                                          |
+| `sample`                                             | -               | `true` marks placeholder text                                                                              |
+| `alternativeNames`                                   | Description     | `{ name, language?, note? }`                                                                               |
+| `pronunciation`                                      | Description     | `ipa`, `respelling`, `audio { src, mimeType, placeholder? }`                                               |
+| `description`                                        | Description     | `summary`, `quickFacts`, `sections[]`, `references[]`                                                      |
+| `parts`                                              | Parts           | `{ key, name, latinName?, summary?, area }` - also creates `part.*` nodes                                  |
+| `surfaces`                                           | Surfaces        | same shape - creates `surface.*` nodes. The joint surfaces of a bone are listed without being written here |
+| `landmarks`                                          | Landmarks       | same shape - creates `landmark.*` nodes                                                                    |
+| `sutures`                                            | Sutures         | `{ key, name, latinName?, between[], with[], withinMm, summary? }`                                         |
+| `craniometricPoints`                                 | Craniometrics   | `{ key, name, definition, place }`                                                                         |
+| `relatedModels`                                      | Models          | IDs of `content/models` files                                                                              |
+| `media`                                              | (Description)   | IDs of `content/media` files                                                                               |
+| `quizzes`                                            | (Phase 7)       | IDs of `content/quizzes` files                                                                             |
+| `treatments`, `conditions`, `exercises`, `stretches` | same-named tabs | `{ key, title, summary, mediaId? }`                                                                        |
 
 Quick Facts fields: `location`, `boneType`, `keyFeatures[]`, `articulatesWith[]`,
 `arterialSupply`.
 
 Tab rules (`src/domain/content/tabs.ts`): **Description** is always offered, **Isolate** is
-offered whenever the node or its members have meshes, every other tab appears only when its
-list is not empty. Tab order: Description, Isolate, Parts, Surfaces, Landmarks, Slices,
+offered whenever the node or its members have meshes, **Slices** for every bone but the ones
+`content/sections.json` names, **Surfaces** for every bone with a joint surface; every other
+tab appears only when its list is not empty. Tab order: Description, Isolate, Parts, Surfaces, Landmarks, Slices,
 Models, Sutures, Craniometrics, Treatments, Conditions, Exercises, Stretches.
 
-A slice image carries the outline of the highlighted structure as a polygon in 0..1 image
-coordinates, so the highlight scales with the image.
+### 3.1 Saying where a place lies
+
+The model has one mesh for each bone. A part, a surface, a landmark, a suture or a measuring
+point is therefore described by a rule, which the app applies to the mesh it draws (D-69;
+schema in `src/domain/content/areas.ts`).
+
+**Coordinates.** A point is three numbers in the box round the bone: _across_ (0 at the side
+that faces the midline of the body, 1 at the outer side; for a bone of the midline 0 is the
+body's right), _up_ (0 the lowest point) and _forward_ (0 the back). One description serves
+the left and the right bone. Numbers outside 0 to 1 are allowed. A direction is given along
+the same three axes.
+
+`area`, for parts, surfaces and landmarks:
+
+| `type`          | Fields                     | Covers                                                                     |
+| --------------- | -------------------------- | -------------------------------------------------------------------------- |
+| `ball`          | `centre`, `radiusMm`       | everything within that distance of a point                                 |
+| `tube`          | `from`, `to`, `radiusMm`   | everything within that distance of a line                                  |
+| `box`           | `min`, `max`               | a box                                                                      |
+| `side`          | `point`, `toward`          | the side of the plane through the point that the direction points to       |
+| `facing`        | `toward`, `least?`         | where the surface faces that way (`least`: cosine of the widest angle, 0)  |
+| `facing-out`    | `from`, `inward?`          | where the surface faces away from the middle of a structure, or towards it |
+| `near`          | `structures[]`, `withinMm` | where other structures are that near                                       |
+| `joint-surface` | `structure`                | a joint surface of the bone, which has a mesh of its own                   |
+| `all`, `any`    | `of[]`                     | inside every one, or at least one, of the rules                            |
+| `not`           | `of`                       | outside the rule                                                           |
+| `rest`          | -                          | everything; for the last part of a bone                                    |
+
+The parts of a bone divide it: where two overlap, the one listed first has the spot, and the
+last one takes `rest`. A `joint-surface` cannot be combined with other rules.
+
+`place`, for a measuring point (the app paints everything within 5 mm of it):
+
+| `type`    | Fields              | Is                                                               |
+| --------- | ------------------- | ---------------------------------------------------------------- |
+| `meeting` | `structures[]`      | the point where the bone meets all of them at once               |
+| `extreme` | `toward`, `within?` | the point furthest in a direction, inside a rule if one is given |
+| `at`      | `point`             | the point of the surface nearest to a place of the box           |
+
+**Naming other structures** (`near`, `facing-out`, `meeting`, and `with` of a suture): by node
+ID, or without the side. Without the side, a left bone means the left one and a right bone the
+right one; the bone's own name means its twin on the other side; a bone of the midline means
+both.
+
+`pnpm content:check` finds names that do not exist. `scripts/places.test.ts` applies every
+rule to the model that ships and fails when a place is empty, covers too much, differs
+between left and right, or when the parts of a bone leave a gap. Look at a new place in the
+app all the same: a rule can be valid and still lie beside the place it means.
+
+### 3.2 Slices
+
+Slices are cut from the model, so a content file lists none (D-71). `content/sections.json`
+holds the rules for all bones: how many slices a short and a long bone has, from which height
+a bone counts as long, and the bones without the tab.
 
 ## 4. Media, models, quizzes
 
@@ -119,17 +172,17 @@ coordinates, so the highlight scales with the image.
 
 ## 5. Sample content that ships now
 
-| File                            | Shows                                                                                                                                |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `nodes/bone.femur.json`         | Every field: Quick Facts, sections, references, parts, surfaces, landmarks, slices, model, media, quiz, condition, exercise, stretch |
-| `nodes/bone.humerus.json`       | Parts, surfaces, landmarks                                                                                                           |
-| `nodes/bone.sternum.json`       | An unpaired bone with parts                                                                                                          |
-| `nodes/bone.patella.json`       | A bone with surfaces and landmarks but no parts                                                                                      |
-| `nodes/bone.parietal-bone.json` | Sutures and craniometric points                                                                                                      |
-| `nodes/group.carpal-bones.json` | A group description                                                                                                                  |
-| `media/sample-clip.json`        | A generated test-pattern video with captions                                                                                         |
-| `models/sample-lower-limb.json` | A related model                                                                                                                      |
-| `quizzes/sample-femur.json`     | Three questions                                                                                                                      |
+| File                            | Shows                                                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `nodes/bone.femur.json`         | Most fields: Quick Facts, sections, references, parts, surfaces, landmarks, model, media, quiz, condition, exercise, stretch |
+| `nodes/bone.humerus.json`       | Parts and landmarks, two of them joint surfaces                                                                              |
+| `nodes/bone.sternum.json`       | An unpaired bone with parts                                                                                                  |
+| `nodes/bone.patella.json`       | A bone with surfaces and landmarks but no parts                                                                              |
+| `nodes/bone.frontal-bone.json`  | Parts, surfaces, landmarks, sutures and craniometric points of a bone of the midline                                         |
+| `nodes/bone.parietal-bone.json` | Sutures and craniometric points                                                                                              |
+| `nodes/group.carpal-bones.json` | A group description                                                                                                          |
+| `media/sample-clip.json`        | A generated test-pattern video with captions                                                                                 |
+| `models/sample-lower-limb.json` | A related model                                                                                                              |
+| `quizzes/sample-femur.json`     | Three questions                                                                                                              |
 
-The pronunciation audio is a generated tone and the slice images are simple schematic
-drawings; both are flagged as placeholders.
+The pronunciation audio is a generated tone and is flagged as a placeholder.

@@ -733,6 +733,9 @@ Ours:
   The app shows one of the two there as well, until it is known what that button opens.
 - The line "Also called" of the Description is gone: the other names have their own place
   now.
+- **In a small window the sheet gives way to an open panel** (added in Phase 4). At the size
+  the reference was recorded in (ADD-56) an open section of the sheet left the Anatomy Tree a
+  head and no rows. The panel keeps 14 rem now, and the text of the sheet scrolls.
 
 ### D-49 The Mapped tab is a placeholder
 
@@ -1184,6 +1187,195 @@ Ours: the reference shows no keyboard focus. Not covered: a button that takes it
 when it is pressed with the keyboard (the close button of the sheet, Undo at its last
 step). They behave as before this phase.
 
+### D-67 A study mode takes the whole window and shares the one 3D view
+
+Phase 4 brings the modes that take the whole window: Isolate, the viewers of the parts and
+landmarks of a bone, and Slices (F-15 to F-21). While one is open, the bars, the panels and
+the sheet of the main screen are away (`06_21`, `08_04`, `06_18`), and when it is left the
+main screen is as it was: the same camera, the same selection, the same structures in view
+(ADD-77, ADD-84).
+
+How it is built:
+
+- **One 3D view.** The mode does not get a view of its own. The view of the main screen
+  lies under the screen of the mode and is told to show a **stage**: some meshes by
+  themselves. Everything else is out of view while the mode is open. What the user has
+  hidden or faded in the main view does not count on the stage and is untouched by it. This
+  costs no second copy of the model in the memory of the graphics chip, which matters on a
+  small machine, and a mode opens at once.
+- **The camera of a stage** is the camera of the view with other limits: it turns about the
+  middle of what is shown, and zooming is measured against the view that frames it. The
+  pose of the main view rests in its store and is taken up again when the mode is left.
+- **Nothing in a mode is a step for Undo**, and Undo and Redo rest while a mode is open: the
+  main view behind it does not change. Our reading: the reference shows no Undo in a mode.
+- **A click on the model selects nothing in a mode.** Nothing was clicked there in the
+  recordings.
+- **The change is a fade** like every other change of what is shown (D-63).
+
+The small pictures of a mode (the cards of the view presets, later the rows of the lists)
+are drawn by the same view: between two frames it draws the meshes of the picture in a
+corner of its own canvas, from where they are copied, and then draws itself again before
+the browser shows anything. So a small picture has the light and the material of the large
+one, and nothing is drawn twice in memory.
+
+### D-68 Isolate
+
+Seen (F-15, INT-052, INT-082, INT-093, INT-147, ADD-75 to ADD-79) and built so:
+
+- The **Isolate tab opens the mode** at once; it is not a section of the sheet.
+- The mode opens **from the front**, whatever the main view was, with **no preset marked**.
+  A click on a preset turns the structure there in the glide the view uses everywhere
+  (0.65 s; the reference takes under a second) and marks its card.
+- **What is shown.** The structure and everything below it, together with the joint
+  surfaces of its bones (D-57). **The colour of the selection** stays where more is shown
+  than was selected: the radius, chosen as the bone row, is marked and its joint surfaces
+  are not, while a bone without joint surfaces and a whole group stand in their own colours.
+  The four cases seen agree with this rule; the rule itself is our reading (ADD-76).
+- **The presets.** A single bone of one side has six: Anterior, Lateral, Posterior, Medial,
+  Inferior and Superior, Lateral being the outer side of that limb (ADD-109, seen at the
+  thigh bone in the look of 28 December). A group of several bones of one side has the
+  first three (the foot, ADD-78). A structure of the midline begins with Anterior,
+  L.Lateral and Posterior, as seen; **what follows is ours**: R.Lateral, Inferior and
+  Superior, in the order the bones of one side have. From above and from below the front of
+  the body is at the top of the picture.
+- **The structure stays fitted to its room**: when the window changes its shape, or the
+  column goes or comes, it is framed anew, unless the user has turned or zoomed the view
+  (ours).
+- **Sizes.** The column takes 28 % of the window (ADD-79), with limits of our own for narrow
+  and for very wide windows. A structure is framed as in the main view (D-40), but a small
+  one is shown larger: the view is at least 0.2 m high instead of 0.3 m. With that the
+  frontal bone, the carpal bones and the radius take about the share of the window they
+  take in the reference (within a few hundredths of the height; the frontal bone comes out
+  a little smaller).
+- **The column** shows what is written about the structure: the same text as the
+  Description section of the sheet.
+
+Ours, because it was not seen: the mark of a preset goes when the user turns the view
+(the view is then no preset); **Escape** steps back out of a mode, an enlarged picture
+first getting its column back; the keyboard starts at the title of the mode and returns to
+the tab it was opened from. Enlarged, only the picture and the control that shrinks it are
+shown, as in `08_07`; the research notes that the cross "worked" there too, which the
+picture does not show, so the cross is left out and Escape does its work.
+
+### D-69 Where a place lies on a bone is said by a rule and worked out on the mesh
+
+Parts, surfaces, landmarks, sutures and the measuring points of the skull are places on a
+bone (F-16 to F-20, DR-06, DR-11). In the reference they are modelled: each has its own
+piece of geometry. Our model has one mesh for each bone, and the data set it is built from
+divides no bone but the sternum (and its three pieces overlap). So a place is not a mesh.
+A content file **describes it by a rule**, and the app applies the rule to the mesh it
+draws (`src/domain/content/areas.ts`, `src/viewer/regions/`):
+
+- a ball round a point, a box, a tube along a line, the side of a plane;
+- what faces a direction, or faces away from the middle of the braincase (the outer and the
+  inner surface of a bone of the skull);
+- what lies within a few millimetres of other structures: a **suture** is where a bone of
+  the skull meets its neighbour, the notches of the sternum are where the clavicles and the
+  rib cartilages meet it;
+- combinations of these, and "the rest" for the last part of a bone;
+- a **joint surface**, which the model already has as a mesh of its own (D-29) and which
+  is shown as that mesh;
+- a single point, shown as a small painted patch of 5 mm round it (as in the reference,
+  which uses no pins, ADD-110): where a bone meets two others (**Bregma** is where the frontal bone and
+  the two parietal bones meet, and is found exactly there), the point furthest in a
+  direction, or the point nearest to a given place.
+
+Points are given in the box of the bone, from the midline of the body outwards, so one
+description serves the left bone and the right one.
+
+A rule gives every vertex a number that is positive inside the place. Triangles that the
+edge of a place runs through are cut along it, so a painted place has a clean edge at
+every level of detail. The bone is then drawn with the tint of each place over its own
+colour; the shade and the grain of the surface stay.
+
+**Everything found this way is computed and approximate**, like the joint surfaces (D-29),
+and the app says so: in the viewer, under the list, and on the About page. The numbers in
+the sample content were measured on the model (the middle and the radius of the head of
+the femur from its joint surface, the planes between the pieces of the sternum from the
+three pieces of the data set, and so on) and each place was then looked at in the app.
+Places that could not be found honestly on our mesh were taken out of the sample content:
+the temporal lines and the foramen of the parietal bone, the fovea of the femur (the mesh
+has no pit there), the adductor tubercle, the two necks, the three surfaces and the
+deltoid tuberosity of the humerus.
+
+What this does not give: the hundreds of places the reference lists for every bone. Each
+needs its rule to be written and checked by someone who knows the bone; five bones have
+them now. A model that comes with its bones divided (a purchased or commissioned one)
+would replace the rules.
+
+### D-70 The lists of a bone and their viewer
+
+Seen for **Parts** and **Landmarks** (INT-048, INT-049, INT-075, INT-139, INT-145, ADD-80,
+ADD-81) and built so: the tab of the sheet shows a list of rows, each with a small picture
+of the bone with the place marked on it, and its name; a click opens the viewer, which
+takes the whole window: at the left two tabs (the list as cards, and what is written about
+the chosen place), at the right the bone by itself with the title "Parts: Sternum", the
+name of the place and its Latin name. In Parts every part has a tint of its own and the
+chosen one the colour of the selection; in Landmarks the bone keeps its colour, the
+landmarks are tinted alike and the chosen one has the colour of the selection. After the
+cross, the row the viewer was opened from has a frame.
+
+**Surfaces, Sutures and Craniometrics open the same viewer.** In the recordings only their
+lists were seen (INT-050), so this was a guess at first; the look of 28 December confirmed
+it (ADD-110), together with **the view staying where it is** when another place is chosen,
+even if the place then lies out of sight at the back.
+
+Ours:
+
+- **The joint surfaces of a bone are listed among its surfaces** without being written in
+  a content file: 453 of them exist as meshes (D-29). So every bone with a joint has a
+  Surfaces tab.
+- **The colours** are our own (hard rule 4): the chosen place has the colour of the
+  selection in every list; the other places of a list a soft orange, which no colour
+  vision confuses with it; the parts have six pale tints.
+- **The small pictures** always show the bone from the front, as those of the reference do
+  (`06_09`), also where the place lies at the back.
+- **The lists are sorted by name**, as those that were seen are; the parts are painted in
+  the order of the content file, where the first that covers a spot wins.
+- **The chosen place always shows whole**, also where one of our joint surfaces lies over
+  it: the hollow above the elbow joint is partly covered by the computed surface of the
+  trochlea, and is painted on that as well while it is chosen.
+- After the cross, the frame and the keyboard are on the row of the place shown last. Seen
+  only for a viewer in which no other place had been chosen.
+
+### D-71 Slices: a cut worked out from the model
+
+Seen (F-21, INT-051, INT-152, ADD-82 to ADD-84): a list "Slice 1 … n" in the sheet; a
+click opens Slices Mode, which shows a cut through the body across its long axis with the
+bone marked, seen from below with the front at the top; a list of the slices at the left,
+the one in view bold with "SELECTED STRUCTURE" and the name under it; Back returns to the
+sheet with its list. The reference cuts its 3D model open (ADD-82), and so do we (DR-14
+allows either pictures or a cut of the meshes): every mesh that crosses the level is cut,
+and what its outline encloses is filled. The outline of a mesh knows which side of it is
+outside. So pieces of one mesh that overlap (the three of the sternum do) are filled as
+one, a hollow stays empty, and a mesh that is open at its end (a rib cartilage at the
+sternum) is closed there by a straight line.
+
+Ours:
+
+- **Only what the model has is in the cut**: bones, teeth and rib cartilages. The
+  reference shows muscles, vessels, nerves and skin as well, switched on for the mode; they
+  will be in our cut when those systems exist (Phase 8 on), with no change to this code.
+  The side bar and the bar of the systems stay in sight as in the reference, the side bar
+  dimmed (ADD-82); here both rest, because the only switch there is would empty the picture.
+  In the reference the bar of the systems can be used in the mode, and Tools and Save Screen
+  are not dimmed (ADD-111): that follows with the second system.
+- **The inside of a bone is a drawing.** The outlines come from the model, which is a
+  surface and knows no inside. Every bone gets the same dense rim and the same spongy
+  filling, made up by the app, and the screen says so. A marrow cavity is not drawn: the
+  model does not say where one is.
+- **The picture shows the part of the body the bone belongs to**: every structure whose
+  cut lies within 6 cm of one already taken, beginning with the bone. A cut through the
+  shin shows that leg and not the other; a cut through the head shows the ring of the
+  skull.
+- **How many slices**: five for a bone under 20 cm, seven for a longer one, evenly spread
+  from the top down. Seen: five on the frontal bone, at least seven on the tibia; the rule
+  is ours.
+- **Which bones**: every bone, except the ones a content file names
+  (`content/sections.json`). Seen without Slices: the coccyx, the inferior nasal concha and
+  the scaphoid; the rule behind that is not known.
+- The sample drawings of Phase 0 and the image sets of the content format are gone.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
@@ -1246,9 +1438,20 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-60 | **"Hide others" is in force only while one of the others is still hidden**; what came back by other means is not put back                         | Seen: the toggle, and what ending it puts back (ADD-70). Not seen: the others shown again by other means            |
 | D-63 | **A change during a fade goes on from what is on the screen**                                                                                     | Not measured                                                                                                        |
 | D-66 | **After Escape, Undo or Redo the keyboard focus is not left on nothing**: it goes to the popup it was in, else to the 3D view                     | The reference shows no keyboard focus                                                                               |
+| D-67 | **In a study mode nothing is a step for Undo, Undo and Redo rest, and a click on the model selects nothing**                                      | The reference shows no Undo in a mode, and nothing was clicked there                                                |
+| D-68 | **The colour of the selection in Isolate** stays only where more is shown than was selected                                                       | Fits the four cases seen (ADD-76); the rule is our reading                                                          |
+| D-68 | **The presets of the midline after the third**: R.Lateral, Inferior, Superior                                                                     | The strip was never moved further (ADD-78); DR-19 asks for these views                                              |
+| D-68 | **The mark of a preset goes when the user turns the view**                                                                                        | Not seen                                                                                                            |
+| D-68 | **Escape steps back out of a mode**; the keyboard starts at its title and returns to the tab it was opened from                                   | The reference was only seen to leave a mode by its cross                                                            |
+| D-69 | **Places on a bone are described by rules and computed on the mesh**; places that cannot be found honestly are left out                           | The reference models its places; our data set does not divide the bones                                             |
+| D-70 | **The joint surfaces of a bone are listed among its surfaces**                                                                                    | They exist as meshes (D-29)                                                                                         |
+| D-70 | **The colours of the places**                                                                                                                     | Hard rule 4                                                                                                         |
+| D-68 | **A structure in a study mode is fitted again** when the window changes, unless the user has moved the view                                       | Not seen                                                                                                            |
+| D-69 | **The size of the patch that marks a measuring point**: 5 mm round it                                                                             | Seen as small patches, not measured (ADD-110)                                                                       |
+| D-71 | **The cut shows only what the model has, within 6 cm of the bone; five or seven slices; every bone but the ones named**                           | The rules of the reference are not known; its other systems come with later phases                                  |
 
 ## Open questions
 
 Collected in the section "Questions for you" of each report: `docs/PHASE_0_REPORT.md`,
-`docs/SKELETON_MODEL_REPORT.md`, `docs/PHASE_1_REPORT.md`, `docs/PHASE_2_REPORT.md` and
-`docs/PHASE_3_REPORT.md`.
+`docs/SKELETON_MODEL_REPORT.md`, `docs/PHASE_1_REPORT.md`, `docs/PHASE_2_REPORT.md`,
+`docs/PHASE_3_REPORT.md` and `docs/PHASE_4_REPORT.md`.

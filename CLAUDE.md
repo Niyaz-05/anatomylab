@@ -89,6 +89,9 @@ site, without asking again.
   Parts the data set lacks are computed or stand-ins and must stay labelled as such.
   Version 4.0 of the data set is a differently shaped body: meshes of a later system
   must fit the bones of release 3.0 (D-34).
+- A study mode (Isolate, the viewer of the places of a bone, Slices) shares the one 3D view:
+  it gives the view a `stage`, and nothing in it is a step for Undo (D-67). Where a place lies
+  on a bone is a rule in its content file, worked out on the mesh (D-69, `docs/CONTENT_SPEC.md`).
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on
@@ -121,6 +124,10 @@ site, without asking again.
   a fade holds it (`holdFades` in `e2e/visibility.spec.ts`).
 - A row of the tree is called by all the text it shows (D-65). Look a row with a second
   line or a hint up by all of it: `Femur (Left) Thigh Bone`, `Muscular System Planned`.
+- `scripts/places.test.ts` applies every place of the content files to the real model and
+  fails when one comes out empty or covers its bone: run it after changing an area.
+- `picture()` counts colours in a picture of the page without its text: the edges of letters
+  are drawn in colour and were once counted as a selected bone.
 
 ## This machine
 
