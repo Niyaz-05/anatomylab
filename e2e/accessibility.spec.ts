@@ -99,6 +99,34 @@ test.describe('accessibility checks', () => {
     await expectNoViolations(page, 'tree with a long list');
   });
 
+  test('the study modes: Isolate, the viewer of a list, Slices', async ({ page }) => {
+    await openModel(page);
+    await clickStructure(page, 'bone.femur.left');
+    await page.getByRole('tab', { name: 'Isolate' }).click();
+    await expect(page.getByRole('region', { name: 'Isolate Mode: Femur (Left)' })).toBeVisible();
+    await expectNoViolations(page, 'Isolate Mode');
+    await page.getByRole('button', { name: 'Enlarge the picture' }).click();
+    await expectNoViolations(page, 'Isolate Mode, enlarged');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('tab', { name: 'Landmarks' }).click();
+    const landmarks = page.getByRole('list', { name: 'Landmarks of Femur (Left)' });
+    await expect(landmarks).toBeVisible();
+    await expectNoViolations(page, 'list of landmarks');
+    await landmarks.getByRole('button', { name: 'Linea Aspera' }).click();
+    await expect(page.getByRole('region', { name: 'Landmarks: Femur (Left)' })).toBeVisible();
+    await expectNoViolations(page, 'viewer of the landmarks');
+    await page.getByRole('tab', { name: 'Description' }).click();
+    await expectNoViolations(page, 'viewer of the landmarks, description');
+    await page.getByRole('button', { name: 'Close Landmarks' }).click();
+
+    await page.getByRole('tab', { name: 'Slices' }).click();
+    await page.getByRole('button', { name: 'Slice 3' }).click();
+    await expect(page.getByRole('region', { name: 'Slices Mode: Femur (Left)' })).toBeVisible();
+    await expectNoViolations(page, 'Slices Mode');
+  });
+
   test('side panels', async ({ page }) => {
     await openModel(page);
     for (const name of ['Search', 'Tools', 'Settings']) {

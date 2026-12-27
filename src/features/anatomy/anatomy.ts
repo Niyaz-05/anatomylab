@@ -1,3 +1,4 @@
+import { type SectionRules, sectionRulesSchema } from '@/domain/content/sections';
 import {
   type ContentIndex,
   contentIndexSchema,
@@ -23,6 +24,10 @@ const indexFiles = import.meta.glob<unknown>('/content/index.json', {
   eager: true,
   import: 'default',
 });
+const sectionFiles = import.meta.glob<unknown>('/content/sections.json', {
+  eager: true,
+  import: 'default',
+});
 
 const SYSTEMS_FILE = '/content/hierarchy/systems.json';
 const systemFiles = Object.keys(hierarchyFiles)
@@ -36,6 +41,10 @@ export const table = loaded.table;
 export const systemBar = loaded.systemBar;
 export const contentIndex: ContentIndex = contentIndexSchema.parse(
   indexFiles['/content/index.json'],
+);
+/** The rules for Slices: how many a structure has, and which bones have none (D-71). */
+export const sectionRules: SectionRules = sectionRulesSchema.parse(
+  sectionFiles['/content/sections.json'],
 );
 
 /** Nodes that own a mesh: the things that can be shown, hidden and picked. */
@@ -59,6 +68,30 @@ export function hostOf(node: AnatomyNode): AnatomyNode | undefined {
   return table.children(node.parentId).find((sibling) => sibling.kind === 'bone');
 }
 
+/**
+ * The joint surfaces of a bone: the structures listed beside it that lie on
+ * it. They are meshes of their own (D-29), and they are the surfaces a bone
+ * can list without anything being written about it (D-70).
+ */
+export function jointSurfacesOf(node: AnatomyNode): readonly AnatomyNode[] {
+  if (node.kind !== 'bone' || node.parentId === null) return [];
+  return table
+    .children(node.parentId)
+    .filter((sibling) => sibling.kind === 'feature' && hostOf(sibling)?.id === node.id);
+}
+
+/**
+ * Whether Slices are offered for a node: for every bone but the ones the rules
+ * name. The cuts are worked out from the model, so no content is needed (D-71).
+ */
+export function hasSlices(node: AnatomyNode): boolean {
+  return (
+    node.kind === 'bone' &&
+    node.meshIds.length > 0 &&
+    !sectionRules.without.includes(contentKeyOf(node))
+  );
+}
+
 /** Rows shown under a node in the anatomy tree. */
 export function treeChildrenOf(nodeId: string): readonly AnatomyNode[] {
   return table.children(nodeId).filter((node) => TREE_KINDS.has(node.kind));
@@ -70,9 +103,13 @@ export function treeChildrenOf(nodeId: string): readonly AnatomyNode[] {
  * system shows Description and Models only (User Interface Inventory, section 3).
  */
 export function tabsOf(node: AnatomyNode): TabId[] {
+  const derived: TabId[] = [];
+  if (jointSurfacesOf(node).length > 0) derived.push('surfaces');
+  if (hasSlices(node)) derived.push('slices');
   return getAvailableTabs({
     hasMeshes: node.kind !== 'system' && table.meshIds(node.id).length > 0,
     contentTabs: contentIndex.entries[contentKeyOf(node)]?.tabs,
+    derivedTabs: derived,
   });
 }
 

@@ -23,6 +23,7 @@ function fakeOverlay(options: { context?: boolean } = {}) {
     },
   };
   const overlay = {
+    style: { width: '', height: '' },
     get width() {
       return width;
     },
@@ -57,8 +58,9 @@ function fakeOverlay(options: { context?: boolean } = {}) {
   return { overlay: overlay as unknown as HTMLCanvasElement, log, animations };
 }
 
+/** A picture of so many pixels, shown at half that size on the page. */
 const picture = (width: number, height: number): HTMLCanvasElement =>
-  ({ width, height }) as HTMLCanvasElement;
+  ({ width, height, clientWidth: width / 2, clientHeight: height / 2 }) as HTMLCanvasElement;
 
 describe('the fade between two pictures of the model (ADD-74)', () => {
   it('lasts about a quarter of a second, as measured in the recordings', () => {
@@ -81,6 +83,8 @@ describe('the fade between two pictures of the model (ADD-74)', () => {
       'draw 1102x866',
       `fade 1 to 0 in ${CROSS_FADE_MS} ms, linear`,
     ]);
+    // It keeps the size the picture had on the page, whatever becomes of the view under it.
+    expect(overlay.style).toMatchObject({ width: '551px', height: '433px' });
     expect(fade.count).toBe(1);
     expect(fade.active).toBe(true);
 

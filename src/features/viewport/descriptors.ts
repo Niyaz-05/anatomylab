@@ -48,6 +48,20 @@ export function createDisplayStates({
   return states;
 }
 
+/**
+ * The display states of a study mode: the meshes of its stage are in view and
+ * everything else is not. What the user has hidden or faded in the main view
+ * does not count here, and is as it was when the mode is left.
+ */
+export function stageDisplayStates(meshIds: readonly string[]): Map<string, MeshDisplayState> {
+  const shown = new Set(meshIds);
+  const states = new Map<string, MeshDisplayState>();
+  for (const node of structureNodes) {
+    for (const meshId of node.meshIds) if (!shown.has(meshId)) states.set(meshId, 'hidden');
+  }
+  return states;
+}
+
 /** Meshes to highlight: a selected group highlights all of its members. */
 export function selectedMeshIdsOf(selectedIds: readonly string[]): Set<string> {
   const meshIds = new Set<string>();

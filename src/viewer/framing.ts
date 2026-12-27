@@ -1,7 +1,7 @@
 import type { Box3 } from 'three';
 import { Vector3 } from 'three';
-import { basisOf, poseOf, stateOf } from './cameraMath';
-import type { Vec3Tuple, ViewPose } from './types';
+import { basisOf, clampPhi, poseOf, stateOf } from './cameraMath';
+import type { Vec3Tuple, ViewDirection, ViewPose } from './types';
 
 /**
  * Framing: the view that shows one structure, as the reference does when a
@@ -15,6 +15,14 @@ import type { Vec3Tuple, ViewPose } from './types';
 export const FRAME_MARGIN = 1.2;
 /** A small structure is not shown closer than this: the height of the view in metres (ADD-36). */
 export const FRAME_MIN_HEIGHT = 0.3;
+/**
+ * The same limit for a structure that is shown by itself (Isolate and the
+ * viewers that go with it). There the reference comes closer: the frontal bone
+ * takes half the height of the window and the carpal bones a seventh
+ * (ADD-79). With the sizes those bones have in our model, this limit gives
+ * both shares to within what could be read from the screenshots.
+ */
+export const STAGE_MIN_HEIGHT = 0.2;
 /**
  * A structure is shown from behind when its middle lies behind the middle of
  * the model by more than this (metres). Fitted to the sides seen in the
@@ -36,16 +44,19 @@ export interface FrameView {
 
 export interface FrameOptions {
   /**
-   * From which side: a fixed side, or "keep" to keep the direction of `from`
-   * (a double-click in the reference frames without turning, ADD-30).
+   * From which side: a fixed side, a direction given by its angles, or "keep"
+   * to keep the direction of `from` (a double-click in the reference frames
+   * without turning, ADD-30).
    */
-  readonly side: FrameSide | 'keep';
+  readonly side: FrameSide | 'keep' | ViewDirection;
   /** The view at the moment; only "keep" reads it. */
   readonly from: ViewPose;
   /** Where the middle of the structure goes: CSS pixels right of the middle of the view. */
   readonly shiftX?: number | undefined;
   /** The view never goes further away than this. */
   readonly maxDistance?: number | undefined;
+  /** A small structure is not shown closer than this: the height of the view in metres. */
+  readonly minHeight?: number | undefined;
 }
 
 export interface Framing {
@@ -61,11 +72,26 @@ export function sideFor(box: Box3, modelCentreZ: number): FrameSide {
 }
 
 /** How far the camera stands from the middle of a structure of the given size. */
-export function frameDistance(diagonal: number, view: FrameView): number {
-  const shown = Math.max(diagonal * FRAME_MARGIN, FRAME_MIN_HEIGHT);
+export function frameDistance(
+  diagonal: number,
+  view: FrameView,
+  minHeight = FRAME_MIN_HEIGHT,
+): number {
+  const shown = Math.max(diagonal * FRAME_MARGIN, minHeight);
   // In an upright view the width is the smaller side, and the structure must fit that.
   const fit = Math.min(1, view.width / view.height);
   return shown / fit / (2 * view.tanHalfFov);
+}
+
+function directionOf(side: FrameOptions['side'], from: ViewPose): ViewDirection {
+  if (side === 'keep') {
+    const now = stateOf(from);
+    return { theta: now.theta, phi: now.phi };
+  }
+  if (side === 'front') return { theta: 0, phi: Math.PI / 2 };
+  if (side === 'behind') return { theta: Math.PI, phi: Math.PI / 2 };
+  // Straight down and straight up are not views this camera has (ADD-22).
+  return { theta: side.theta, phi: clampPhi(side.phi) };
 }
 
 /** The view that shows what is inside `box`. */
@@ -73,14 +99,13 @@ export function frameBox(box: Box3, view: FrameView, options: FrameOptions): Fra
   const centre = box.getCenter(new Vector3());
   const diagonal = box.getSize(new Vector3()).length();
   const distance = Math.min(
-    frameDistance(diagonal, view),
+    frameDistance(diagonal, view, options.minHeight),
     options.maxDistance ?? Number.POSITIVE_INFINITY,
   );
 
-  // A level view from the front or from behind, or the direction the view has now.
-  const now = stateOf(options.from);
-  const theta = options.side === 'keep' ? now.theta : options.side === 'front' ? 0 : Math.PI;
-  const phi = options.side === 'keep' ? now.phi : Math.PI / 2;
+  // A level view from the front or from behind, a given direction, or the
+  // direction the view has now.
+  const { theta, phi } = directionOf(options.side, options.from);
   const { right, back } = basisOf(theta, phi);
 
   // The structure is put beside the middle of the picture, not in it: the eye

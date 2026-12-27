@@ -189,9 +189,9 @@ export class CameraController {
   private readonly element: HTMLElement;
   private readonly invalidate: () => void;
   private readonly centre: Vector3;
-  private readonly homeDistance: number;
+  private homeDistance: number;
   /** The eye never goes further than this from the middle of the model. */
-  private readonly farLimit: number;
+  private farLimit: number;
   private state: ViewState;
   private readonly pointers = new Map<number, Pointer>();
   private drag: Drag | null = null;
@@ -203,6 +203,8 @@ export class CameraController {
   private lastClick: { time: number; x: number; y: number } | null = null;
   /** The user has moved the view since the last report. */
   private dirty = false;
+  /** The user has moved the view since it was last sent somewhere (`setScope`, `moveTo`). */
+  private moved = false;
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
   private damping = true;
   /** How far the picture goes on beside the canvas, in CSS pixels (see `setBeside`). */
@@ -247,6 +249,55 @@ export class CameraController {
     this.beside = { left, right };
     this.shape();
     this.invalidate();
+  }
+
+  /**
+   * Makes the view about something else: the whole model, or one part of it
+   * shown by itself. The limits of zooming and the point the view turns about
+   * are measured against `setup` from now on, and the view takes `pose` at
+   * once, without a glide: what is shown changes with it. A gesture that was
+   * not reported yet belongs to what was shown before and is dropped. `pivot`
+   * is what `turnsAbout` gave when this scope was left the last time.
+   */
+  setScope(setup: CameraSetup, pose: ViewPose, pivot: Vec3Tuple | null = null): void {
+    this.setLimits(setup);
+    this.moved = false;
+    this.cancelSettle();
+    this.move = null;
+    this.coast = null;
+    this.zoom = null;
+    this.dirty = false;
+    if (this.drag?.kind !== 'spent') this.drag = null;
+    this.pivot = pivot ? new Vector3(...pivot) : null;
+    this.state = stateOf(pose);
+    this.show();
+  }
+
+  /** Measures zooming and turning against `setup` from now on, and leaves the view where it is. */
+  setLimits(setup: CameraSetup): void {
+    this.centre.set(...setup.centre);
+    const home = stateOf(setup.home);
+    this.homeDistance = home.distance;
+    this.farLimit = home.eye.distanceTo(this.centre) * ZOOM_OUT ** FAR_STEPS;
+  }
+
+  /** The place the view turns about while nothing is pressed, if one was chosen (see `pivotFor`). */
+  turnsAbout(): Vec3Tuple | null {
+    return this.pivot ? [this.pivot.x, this.pivot.y, this.pivot.z] : null;
+  }
+
+  /** Whether the user has moved the view since it was last sent somewhere. */
+  get movedByUser(): boolean {
+    return this.moved;
+  }
+
+  /**
+   * Puts the camera back as this view has it. For a caller that borrowed the
+   * camera for a picture of its own (a small picture of one structure).
+   */
+  refresh(): void {
+    this.shape();
+    this.show();
   }
 
   /** With reduced motion nothing coasts or glides: every move is made at once. */
@@ -299,6 +350,7 @@ export class CameraController {
     this.zoom = null;
     // Whatever was not reported by now is overridden by this move.
     this.dirty = false;
+    this.moved = false;
     // A drag that is held was set up for the view as it was: what it turns
     // about, how far a pixel slides. It begins anew when the move is over.
     if (this.drag?.kind !== 'spent') this.drag = null;
@@ -386,6 +438,7 @@ export class CameraController {
   /** The user has changed the view. */
   private touched(): void {
     this.dirty = true;
+    this.moved = true;
     this.show();
     // While a button or a finger is down the gesture is not over.
     if (this.pointers.size === 0) this.armSettle();

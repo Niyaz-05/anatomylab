@@ -6,8 +6,16 @@
     "holder": "AnatomyLab project",
     "attribution": "Placeholder text written for development."
   },
-  "alternativeNames": [{ "name": "Kneecap", "language": "en" }],
-  "pronunciation": { "ipa": "pəˈtɛlə", "respelling": "puh-TEL-uh" },
+  "alternativeNames": [
+    {
+      "name": "Kneecap",
+      "language": "en"
+    }
+  ],
+  "pronunciation": {
+    "ipa": "pəˈtɛlə",
+    "respelling": "puh-TEL-uh"
+  },
   "description": {
     "summary": "The patella is a small, roughly triangular bone at the front of the knee. It lies inside the tendon of the quadriceps muscle and is the largest sesamoid bone of the body.",
     "quickFacts": {
@@ -34,16 +42,54 @@
   },
   "parts": [],
   "surfaces": [
-    { "key": "anterior-surface", "name": "Anterior Surface", "latinName": "Facies anterior" },
-    { "key": "articular-surface", "name": "Articular Surface", "latinName": "Facies articularis" }
+    {
+      "key": "anterior-surface",
+      "name": "Anterior Surface of Patella",
+      "latinName": "Facies anterior",
+      "summary": "The front of the bone, which lies under the skin of the knee.",
+      "area": {
+        "type": "facing",
+        "toward": [0, 0, 1],
+        "least": 0.25
+      }
+    },
+    {
+      "key": "articular-surface",
+      "name": "Articular Surface of Patella",
+      "latinName": "Facies articularis",
+      "summary": "The back of the bone, covered with cartilage, which glides on the femur.",
+      "area": {
+        "type": "joint-surface",
+        "structure": "feature.patella.articular-surface"
+      }
+    }
   ],
   "landmarks": [
-    { "key": "base", "name": "Base", "latinName": "Basis patellae" },
-    { "key": "apex", "name": "Apex", "latinName": "Apex patellae" }
+    {
+      "key": "base",
+      "name": "Base of Patella",
+      "latinName": "Basis patellae",
+      "summary": "Broad upper border, to which the tendon of the quadriceps is attached.",
+      "area": {
+        "type": "box",
+        "min": [-1, 0.8, -1],
+        "max": [2, 2, 2]
+      }
+    },
+    {
+      "key": "apex",
+      "name": "Apex of Patella",
+      "latinName": "Apex patellae",
+      "summary": "Pointed lower end, from which the patellar ligament runs to the tibia.",
+      "area": {
+        "type": "ball",
+        "centre": [0.561, 0.0, 0.378],
+        "radiusMm": 9
+      }
+    }
   ],
   "sutures": [],
   "craniometricPoints": [],
-  "slices": [],
   "relatedModels": [],
   "media": [],
   "quizzes": [],

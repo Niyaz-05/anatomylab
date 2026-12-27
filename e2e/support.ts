@@ -478,7 +478,21 @@ export interface Picture {
  * or wrongly lit view, which the DOM cannot show.
  */
 export async function picture(page: Page): Promise<Picture> {
-  const png = await page.getByTestId('viewport').screenshot();
+  // The app counts a fade as over by the clock. On a slow machine the browser
+  // begins it late, and a last trace of the picture before would be counted
+  // here. A fade that a test holds still is what that test wants to see.
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('canvas')].every((canvas) =>
+      canvas.getAnimations().every((animation) => animation.playState !== 'running'),
+    ),
+  );
+  // The picture is of the page, with the interface over the view. The edges of
+  // its letters are drawn with a little red and blue, and a column of text has
+  // enough of them to be counted as a structure in the selection colour. So the
+  // text is left out; the icons take their colour from it and go as well.
+  const png = await page.getByTestId('viewport').screenshot({
+    style: '*, *::before, *::after { color: transparent !important; transition: none !important; }',
+  });
   return page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
@@ -493,7 +507,7 @@ export async function picture(page: Page): Promise<Picture> {
       const r = data[i] ?? 0;
       const g = data[i + 1] ?? 0;
       const b = data[i + 2] ?? 0;
-      // Ivory is warm (red above blue); the interface text is cool, so it is not counted.
+      // Ivory is warm: red above blue.
       if (r > 110 && g > 100 && r > b + 8) bone += 1;
       else if (b > 130 && b > r * 1.6 && g > r) selection += 1;
     }

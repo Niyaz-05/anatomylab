@@ -1130,6 +1130,93 @@ describe('camera controller: reporting and requested moves', () => {
     expectPose(controller.pose(), START);
   });
 
+  it('takes up another scope at once: a part of the model shown by itself, and back', () => {
+    // A small bone at the knee, framed from 0.6 m.
+    const bone: Vec3Tuple = [0.08, 0.42, -0.015];
+    const framed: ViewPose = { position: [0.08, 0.42, 0.585], target: bone };
+    controller.setScope({ home: framed, centre: bone }, framed);
+    // At once, without a glide.
+    expectPose(controller.pose(), framed);
+    expect(controller.isBusy()).toBe(false);
+    expect(gestures).toEqual([]);
+
+    // The view turns about the middle of the bone now, not of the body.
+    controller.turnBy(Math.PI / 3, 0);
+    expect(eyeOf(controller.pose()).distanceTo(new Vector3(...bone))).toBeCloseTo(0.6, 6);
+    expect(new Vector3(...controller.pose().target).distanceTo(new Vector3(...bone))).toBeLessThan(
+      1e-6,
+    );
+
+    // Zooming out stops against the view of the bone, not against the view of the body.
+    controller.setScope({ home: framed, centre: bone }, framed);
+    for (let i = 0; i < 12; i += 1) {
+      wheel(100);
+      frames(12);
+    }
+    const out = distance(controller.pose());
+    expect(out).toBeGreaterThan(0.6 * ZOOM_OUT);
+    expect(out).toBeLessThan(0.6 * ZOOM_OUT ** 2 * 1.05);
+
+    // And the whole model again, in the pose it was left in.
+    controller.setScope({ home: START, centre: CENTRE }, START);
+    expectPose(controller.pose(), START);
+  });
+
+  it('turns about the chosen structure again after a scope that was left', () => {
+    const chosen: Vec3Tuple = [0.1, 0.45, 0];
+    controller.moveTo(START, chosen);
+    frames(90);
+    const pivot = controller.turnsAbout();
+    expect(pivot).toEqual(chosen);
+    const bone: Vec3Tuple = [0.08, 0.42, -0.015];
+    const framed: ViewPose = { position: [0.08, 0.42, 0.585], target: bone };
+    controller.setScope({ home: framed, centre: bone }, framed);
+    expect(controller.turnsAbout()).toBeNull();
+    controller.setScope({ home: START, centre: CENTRE }, START, pivot);
+    expect(controller.turnsAbout()).toEqual(chosen);
+  });
+
+  it('knows whether the user has moved the view since it was sent somewhere', () => {
+    expect(controller.movedByUser).toBe(false);
+    controller.turnBy(0.3, 0);
+    expect(controller.movedByUser).toBe(true);
+    // Measuring against something else leaves the view, and that knowledge, alone.
+    const seen = controller.pose();
+    controller.setLimits({ home: START, centre: CENTRE });
+    expectPose(controller.pose(), seen);
+    expect(controller.movedByUser).toBe(true);
+    controller.moveTo(START);
+    expect(controller.movedByUser).toBe(false);
+    frames(90);
+    controller.turnBy(0.3, 0);
+    controller.setScope({ home: START, centre: CENTRE }, START);
+    expect(controller.movedByUser).toBe(false);
+  });
+
+  it('drops a gesture that was not reported yet when the scope changes', () => {
+    drag([
+      [300, 300],
+      [340, 300],
+      [380, 300],
+    ]);
+    expect(controller.isBusy()).toBe(true);
+    controller.setScope({ home: START, centre: CENTRE }, START);
+    frames(40);
+    // The move belonged to what was shown before.
+    expect(gestures).toEqual([]);
+    expect(controller.isBusy()).toBe(false);
+    expectPose(controller.pose(), START);
+  });
+
+  it('puts the camera back after someone borrowed it for a picture of their own', () => {
+    camera.position.set(9, 9, 9);
+    camera.aspect = 1;
+    camera.updateProjectionMatrix();
+    controller.refresh();
+    expect(camera.position.toArray()).toEqual([...START.position]);
+    expect(camera.aspect).toBeCloseTo(ASPECT, 9);
+  });
+
   it('with reduced motion nothing glides or coasts', () => {
     controller.setDamping(false);
     const top: ViewPose = { position: [0, 3, 2], target: [0, 1, 0] };

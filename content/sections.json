@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "plane": "axial",
+  "slices": { "short": 5, "long": 7, "longFromMetres": 0.2 },
+  "without": ["bone.coccyx", "bone.inferior-nasal-concha", "bone.scaphoid-bone"]
+}

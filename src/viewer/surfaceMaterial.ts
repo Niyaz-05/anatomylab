@@ -39,6 +39,13 @@ export interface SurfaceOptions {
    */
   readonly sceneLight?: boolean;
   /**
+   * The geometry carries a tint for every corner (see regions/paint.ts): red,
+   * green and blue, and how strongly it covers the colour of the material.
+   * Places on a bone are painted with it; everything else about the surface,
+   * its shade and its grain, stays as it is.
+   */
+  readonly tinted?: boolean;
+  /**
    * How much of the baked shade is applied, 0 (none) to 1 (all, default).
    * Joint cartilage lies in the gap between two bones, the darkest place there
    * is; with the full shade it would be black instead of the colour that tells
@@ -102,6 +109,16 @@ diffuseColor.rgb *= mix(vec3(1.0), uShade, uRelief * 0.15 * max(-surfaceBend, 0.
 diffuseColor.rgb *= mix(uShade, vec3(1.0), bakedLight);
 `;
 
+/** For a painted geometry: the tint of every corner comes in beside its place. */
+const TINT_IN = /* glsl */ `
+attribute vec4 tint;
+varying vec4 vTint;`;
+
+/** The tint takes the place of the colour before shade and grain are laid over it. */
+const TINT = /* glsl */ `
+diffuseColor.rgb = mix(diffuseColor.rgb, vTint.rgb, vTint.a);
+`;
+
 /** A relief that follows the grain; the slope is taken per metre, so it looks the same at every zoom. */
 const RELIEF = /* glsl */ `
 {
@@ -148,6 +165,7 @@ export function createSurfaceMaterial(options: SurfaceOptions): MeshPhysicalMate
     material.emissiveIntensity = options.emissiveIntensity ?? 1;
   }
   const shade = new Color(options.shade);
+  const tinted = options.tinted === true;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSceneLight = { value: options.sceneLight === false ? 0 : 1 };
     shader.uniforms.uOcclusion = { value: options.occlusion ?? 1 };
@@ -155,15 +173,24 @@ export function createSurfaceMaterial(options: SurfaceOptions): MeshPhysicalMate
     shader.uniforms.uVariation = { value: options.variation };
     shader.uniforms.uRelief = { value: options.relief ?? 1 };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSurfacePosition;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurfacePosition = position;');
+      .replace(
+        '#include <common>',
+        `#include <common>\nvarying vec3 vSurfacePosition;${tinted ? TINT_IN : ''}`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>\nvSurfacePosition = position;${tinted ? '\nvTint = tint;' : ''}`,
+      );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${DECLARATIONS}`)
-      .replace('#include <color_fragment>', COLOUR)
+      .replace(
+        '#include <common>',
+        `#include <common>\n${DECLARATIONS}${tinted ? '\nvarying vec4 vTint;' : ''}`,
+      )
+      .replace('#include <color_fragment>', tinted ? `${TINT}${COLOUR}` : COLOUR)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${RELIEF}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${OCCLUDED_HIGHLIGHTS}`);
   };
-  // All surface materials share one shader program.
-  material.customProgramCacheKey = () => 'anatomy-surface-3';
+  // All surface materials share one shader program; the tinted ones share a second.
+  material.customProgramCacheKey = () => (tinted ? 'anatomy-surface-3-tint' : 'anatomy-surface-3');
   return material;
 }

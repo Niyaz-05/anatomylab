@@ -78,6 +78,10 @@ export class CrossFade {
       overlay.height = source.height;
       context.drawImage(source, 0, 0);
     }
+    // The view may be given another size while the fade runs (a bar beside it
+    // goes): the kept picture stays as large as it was and is not stretched.
+    overlay.style.width = `${source.clientWidth}px`;
+    overlay.style.height = `${source.clientHeight}px`;
     const animation = overlay.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: CROSS_FADE_MS,
       easing: 'linear',

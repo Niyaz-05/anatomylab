@@ -47,7 +47,9 @@ export function tabsOfContent(content: NodeContent): TabId[] {
     parts: content.parts.length > 0,
     surfaces: content.surfaces.length > 0,
     landmarks: content.landmarks.length > 0,
-    slices: content.slices.length > 0,
+    // The slices are cut from the model: which structures have them is not
+    // said by their content files (see sections.ts).
+    slices: false,
     models: content.relatedModels.length > 0,
     sutures: content.sutures.length > 0,
     craniometrics: content.craniometricPoints.length > 0,
@@ -77,13 +79,16 @@ export type ContentIndex = z.infer<typeof contentIndexSchema>;
  * Tabs for a selected node.
  * - Description is always offered: it carries the names even when no text exists yet.
  * - Isolate is offered when the node, or anything inside it, has a mesh.
- * - Every other tab appears only when the content provides something for it.
+ * - Every other tab appears only when the content provides something for it:
+ *   a content file of the node, or (`derivedTabs`) what the hierarchy and the
+ *   model give without one, such as the joint surfaces of a bone.
  */
 export function getAvailableTabs(options: {
   hasMeshes: boolean;
   contentTabs?: readonly TabId[] | undefined;
+  derivedTabs?: readonly TabId[] | undefined;
 }): TabId[] {
-  const wanted = new Set<TabId>(options.contentTabs ?? []);
+  const wanted = new Set<TabId>([...(options.contentTabs ?? []), ...(options.derivedTabs ?? [])]);
   wanted.add('description');
   if (options.hasMeshes) wanted.add('isolate');
   return TAB_IDS.filter((tab) => wanted.has(tab));

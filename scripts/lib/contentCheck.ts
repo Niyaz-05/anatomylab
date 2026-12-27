@@ -9,11 +9,17 @@ import {
   generateSystems,
 } from '../../content-src/generate';
 import {
+  type RegionArea,
+  type RegionPlace,
+  structuresNamedIn,
+} from '../../src/domain/content/areas';
+import {
   mediaItemSchema,
   modelPresetSchema,
   nodeContentSchema,
   quizSchema,
 } from '../../src/domain/content/schema';
+import { sectionRulesSchema } from '../../src/domain/content/sections';
 import { validateHierarchy } from '../../src/domain/hierarchy/validate';
 import { stripSide } from '../../src/domain/ids';
 import type { CheckIssue } from './assetsCheck';
@@ -100,11 +106,32 @@ export function checkContent(): CheckIssue[] {
       if (!modelIds.has(id)) error(`${where}: unknown model ${id}`);
     for (const id of content.quizzes) if (!quizIds.has(id)) error(`${where}: unknown quiz ${id}`);
     if (content.pronunciation?.audio) publicFile(where, content.pronunciation.audio.src);
-    for (const set of content.slices) for (const image of set.images) publicFile(where, image.src);
     for (const list of [content.parts, content.surfaces, content.landmarks]) {
       const keys = list.map((entry) => entry.key);
       if (new Set(keys).size !== keys.length) error(`${where}: duplicate region key`);
     }
+    // Every structure a rule names must exist: as it is written, or as a left
+    // and a right one where it is written without its side (areas.ts).
+    const named = (shape: RegionArea | RegionPlace, what: string): void => {
+      for (const name of structuresNamedIn(shape)) {
+        if (!nodeIds.has(name) && !(nodeIds.has(`${name}.left`) && nodeIds.has(`${name}.right`))) {
+          error(`${where}: ${what} names "${name}", which is no structure`);
+        }
+      }
+      if (shape.type === 'joint-surface' && !shape.structure.startsWith('feature.')) {
+        error(`${where}: ${what} names "${shape.structure}", which is no joint surface`);
+      }
+    };
+    for (const entry of [...content.parts, ...content.surfaces, ...content.landmarks]) {
+      named(entry.area, `the area of "${entry.key}"`);
+    }
+    for (const suture of content.sutures) {
+      named(
+        { type: 'near', structures: suture.with, withinMm: suture.withinMm },
+        `suture "${suture.key}"`,
+      );
+    }
+    for (const point of content.craniometricPoints) named(point.place, `point "${point.key}"`);
     for (const list of [
       content.treatments,
       content.conditions,
@@ -115,6 +142,15 @@ export function checkContent(): CheckIssue[] {
         if (entry.mediaId && !mediaIds.has(entry.mediaId))
           error(`${where}: unknown media ${entry.mediaId}`);
       }
+    }
+  }
+
+  // The rules for Slices: the bones named there must exist.
+  const rules = sectionRulesSchema.safeParse(readJson(PATHS.sections));
+  if (!rules.success) error(`${PATHS.sections}: ${rules.error.message}`);
+  else {
+    for (const key of rules.data.without) {
+      if (!contentKeys.has(key)) error(`${PATHS.sections}: "${key}" is no bone of the hierarchy`);
     }
   }
 

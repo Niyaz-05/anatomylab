@@ -5,6 +5,17 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
+/* The side bar while Slices is open: seen, but at rest. */
+.resting {
+  display: flex;
+  min-height: 0;
+  background: var(--color-surface-1);
+}
+
+.resting > * {
+  opacity: 0.35;
+}
+
 /* The viewport fills the stage; everything else is laid over it in three rows. */
 .stage {
   position: relative;
@@ -31,6 +42,15 @@
   display: grid;
   place-items: center;
   color: var(--color-text-muted);
+}
+
+/*
+ * An open panel keeps room for a few rows of its list, also in a small window
+ * with a section of the selection open: the sheet at the bottom gives way
+ * then. Without this the tree had a head and no rows (seen at 882 x 693).
+ */
+.stage:has(> .middle > .right > *) {
+  grid-template-rows: auto minmax(14rem, 1fr) minmax(0, auto);
 }
 
 /* Clicks between the panels go through to the model. */
@@ -65,5 +85,6 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   pointer-events: none;
 }

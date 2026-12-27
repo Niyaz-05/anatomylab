@@ -6,6 +6,8 @@ export interface PanelProps {
   onClose: () => void;
   /** The element inside that gets the focus when the panel opens. Default: the panel itself. */
   initialFocusRef?: RefObject<HTMLElement | null> | undefined;
+  /** Finds the control the focus goes to when the panel closes and it is not known where it was (see `Sheet`). */
+  findOpener?: (() => HTMLElement | null) | undefined;
   /** Escape closes the panel. Default: true. */
   closeOnEscape?: boolean;
   /** Extra buttons in the header, before the close button. */

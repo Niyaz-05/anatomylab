@@ -10,6 +10,11 @@ import { contentIndex } from './anatomy';
  */
 const loaders = import.meta.glob<unknown>('/content/nodes/*.json', { import: 'default' });
 const cache = new Map<string, Promise<NodeContent>>();
+/**
+ * What has arrived. A component that shows a structure for the second time
+ * has its content in its first drawing, without a moment of "loading".
+ */
+const arrived = new Map<string, ContentState>();
 
 export function loadNodeContent(key: string): Promise<NodeContent> {
   const cached = cache.get(key);
@@ -19,8 +24,11 @@ export function loadNodeContent(key: string): Promise<NodeContent> {
     ? loader().then((raw) => nodeContentSchema.parse(raw))
     : Promise.reject(new Error(`No content file for ${key}`));
   cache.set(key, pending);
-  // A failed load may be tried again later.
-  pending.catch(() => cache.delete(key));
+  pending.then(
+    (content) => arrived.set(key, { status: 'ready', content }),
+    // A failed load may be tried again later.
+    () => cache.delete(key),
+  );
   return pending;
 }
 
@@ -32,10 +40,13 @@ export type ContentState =
 const NO_CONTENT: ContentState = { status: 'ready', content: undefined };
 const LOADING: ContentState = { status: 'loading' };
 
-/** Content of a node. Left and right twins share one file. */
-export function useNodeContent(node: AnatomyNode): ContentState {
-  const key = contentKeyOf(node);
-  const exists = contentIndex.entries[key] !== undefined;
+/**
+ * Content of a node. Left and right twins share one file. Without a node there
+ * is no content to wait for.
+ */
+export function useNodeContent(node: AnatomyNode | undefined): ContentState {
+  const key = node ? contentKeyOf(node) : '';
+  const exists = node !== undefined && contentIndex.entries[key] !== undefined;
   const [loaded, setLoaded] = useState<{ key: string; state: ContentState } | null>(null);
 
   useEffect(() => {
@@ -56,5 +67,5 @@ export function useNodeContent(node: AnatomyNode): ContentState {
   }, [key, exists]);
 
   if (!exists) return NO_CONTENT;
-  return loaded?.key === key ? loaded.state : LOADING;
+  return arrived.get(key) ?? (loaded?.key === key ? loaded.state : LOADING);
 }

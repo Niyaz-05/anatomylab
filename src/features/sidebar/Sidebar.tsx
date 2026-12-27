@@ -26,6 +26,7 @@ function PanelButton({ panel, label, icon }: { panel: PanelId; label: string; ic
       icon={icon}
       aria-expanded={open}
       aria-controls={PANEL_REGION_ID}
+      data-panel={panel}
       onClick={() => {
         toggle(panel);
       }}

@@ -14,6 +14,7 @@ import { isPlanned, table } from '@/features/anatomy/anatomy';
 import { chooseNode } from '@/features/anatomy/choose';
 import { PlannedNote } from '@/features/shared/PlannedNote';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
+import { PANEL_BUTTON } from '@/features/sidebar/panelRegion';
 import { useUiStore } from '@/stores/ui';
 import { useVisibilityStore } from '@/stores/visibility';
 import { RowActions } from './RowActions';
@@ -142,7 +143,13 @@ export function TreePanel() {
   const menuOthers = menuNode && menuNode.id === selectedId ? (others?.kind ?? null) : null;
 
   return (
-    <Panel title="Anatomy Tree" onClose={close} initialFocusRef={searchRef} closeOnEscape={false}>
+    <Panel
+      title="Anatomy Tree"
+      onClose={close}
+      initialFocusRef={searchRef}
+      closeOnEscape={false}
+      findOpener={PANEL_BUTTON.tree}
+    >
       <div className={styles.search}>
         <SearchField
           label="Search this model"

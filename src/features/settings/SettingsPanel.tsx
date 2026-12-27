@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { Panel } from '@/design-system';
 import { type Preferences, usePreferencesStore } from '@/stores/preferences';
+import { PANEL_BUTTON } from '@/features/sidebar/panelRegion';
 import { useUiStore } from '@/stores/ui';
 import styles from './SettingsPanel.module.css';
 
@@ -23,7 +24,12 @@ export function SettingsPanel() {
   const motionId = useId();
   const qualityId = useId();
   return (
-    <Panel title="Settings" onClose={close} closeOnEscape={false}>
+    <Panel
+      title="Settings"
+      onClose={close}
+      closeOnEscape={false}
+      findOpener={PANEL_BUTTON.settings}
+    >
       <div className={styles.body}>
         <div className={styles.field}>
           <label htmlFor={motionId}>Motion</label>

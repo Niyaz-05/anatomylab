@@ -1,0 +1,699 @@
+{
+  "key": "bone.frontal-bone",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [
+    {
+      "name": "Forehead bone",
+      "language": "en"
+    }
+  ],
+  "description": {
+    "summary": "The frontal bone is the single bone of the forehead. It closes the braincase at the front and forms the roofs of the two orbits.",
+    "quickFacts": {
+      "location": "Front of the skull, above the orbits",
+      "boneType": "Flat bone",
+      "keyFeatures": [
+        "Squamous, orbital and nasal parts",
+        "Supraorbital margins",
+        "Zygomatic processes",
+        "Frontal crest"
+      ],
+      "articulatesWith": [
+        "Parietal bones",
+        "Sphenoid",
+        "Ethmoid",
+        "Nasal bones",
+        "Lacrimal bones",
+        "Maxillae",
+        "Zygomatic bones"
+      ],
+      "arterialSupply": "Branches of the middle meningeal, supraorbital and supratrochlear arteries"
+    },
+    "sections": [
+      {
+        "heading": "Structure",
+        "paragraphs": [
+          "The large curved plate of the forehead, the squamous part, ends below at the upper margins of the orbits. From there two thin plates run backwards, one over each orbit; between them lies the ethmoid. A short piece in the midline points down to the nasal bones.",
+          "On the inner side a ridge rises in the midline, the frontal crest. Inside the bone, above the root of the nose, lie the two frontal sinuses; they are not part of this model."
+        ]
+      },
+      {
+        "heading": "Development",
+        "paragraphs": [
+          "The bone is laid down in two halves. The suture between them usually closes in early childhood; in some adults it stays open."
+        ]
+      }
+    ],
+    "references": [
+      {
+        "citation": "Moore KL, Dalley AF, Agur AMR. Clinically Oriented Anatomy. 8th ed. Wolters Kluwer; 2018."
+      },
+      {
+        "citation": "FIPAT. Terminologia Anatomica. 2nd ed. Federative International Programme for Anatomical Terminology; 2019.",
+        "url": "https://fipat.library.dal.ca/ta2/"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "key": "nasal-part",
+      "name": "Nasal Part of Frontal Bone",
+      "latinName": "Pars nasalis",
+      "summary": "Short piece in the midline between the orbits, which meets the nasal bones.",
+      "area": {
+        "type": "box",
+        "min": [0.385, -1, 0.6],
+        "max": [0.615, 0.165, 2]
+      }
+    },
+    {
+      "key": "orbital-part-left",
+      "name": "Orbital Part of Frontal Bone (Left)",
+      "latinName": "Pars orbitalis",
+      "summary": "Thin plate over the orbit. Its lower side is the roof of the orbit, its upper side carries the frontal lobe of the brain.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "side",
+            "point": [0.5, 0.19, 0.9],
+            "toward": [0, -0.945, -0.328]
+          },
+          {
+            "type": "side",
+            "point": [0.834, 0.17, 0.758],
+            "toward": [-0.684, 0, -0.73]
+          },
+          {
+            "type": "box",
+            "min": [0.5, -1, -1],
+            "max": [0.9, 1, 0.9]
+          }
+        ]
+      }
+    },
+    {
+      "key": "orbital-part-right",
+      "name": "Orbital Part of Frontal Bone (Right)",
+      "latinName": "Pars orbitalis",
+      "summary": "Thin plate over the orbit. Its lower side is the roof of the orbit, its upper side carries the frontal lobe of the brain.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "side",
+            "point": [0.5, 0.19, 0.9],
+            "toward": [0, -0.945, -0.328]
+          },
+          {
+            "type": "side",
+            "point": [0.166, 0.17, 0.758],
+            "toward": [0.684, 0, -0.73]
+          },
+          {
+            "type": "box",
+            "min": [0.1, -1, -1],
+            "max": [0.5, 1, 0.9]
+          }
+        ]
+      }
+    },
+    {
+      "key": "squamous-part",
+      "name": "Squamous Part of Frontal Bone",
+      "latinName": "Squama frontalis",
+      "summary": "Large curved plate of the forehead, with the zygomatic process at each side.",
+      "area": {
+        "type": "rest"
+      }
+    }
+  ],
+  "surfaces": [
+    {
+      "key": "external-surface",
+      "name": "External Surface of Squamous Part",
+      "latinName": "Facies externa",
+      "summary": "The outer side of the forehead, under the skin and the frontalis muscle.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "facing-out",
+            "from": "group.bones-of-neurocranium"
+          },
+          {
+            "type": "not",
+            "of": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "side",
+                  "point": [0.5, 0.19, 0.9],
+                  "toward": [0, -0.945, -0.328]
+                },
+                {
+                  "type": "side",
+                  "point": [0.834, 0.17, 0.758],
+                  "toward": [-0.684, 0, -0.73]
+                },
+                {
+                  "type": "box",
+                  "min": [0.5, -1, -1],
+                  "max": [0.9, 1, 0.9]
+                }
+              ]
+            }
+          },
+          {
+            "type": "not",
+            "of": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "side",
+                  "point": [0.5, 0.19, 0.9],
+                  "toward": [0, -0.945, -0.328]
+                },
+                {
+                  "type": "side",
+                  "point": [0.166, 0.17, 0.758],
+                  "toward": [0.684, 0, -0.73]
+                },
+                {
+                  "type": "box",
+                  "min": [0.1, -1, -1],
+                  "max": [0.5, 1, 0.9]
+                }
+              ]
+            }
+          },
+          {
+            "type": "not",
+            "of": {
+              "type": "box",
+              "min": [0.385, -1, 0.6],
+              "max": [0.615, 0.165, 2]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "internal-surface",
+      "name": "Internal Surface of Squamous Part",
+      "latinName": "Facies interna",
+      "summary": "The hollow inner side, towards the brain.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "facing-out",
+            "from": "group.bones-of-neurocranium",
+            "inward": true
+          },
+          {
+            "type": "not",
+            "of": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "side",
+                  "point": [0.5, 0.19, 0.9],
+                  "toward": [0, -0.945, -0.328]
+                },
+                {
+                  "type": "side",
+                  "point": [0.834, 0.17, 0.758],
+                  "toward": [-0.684, 0, -0.73]
+                },
+                {
+                  "type": "box",
+                  "min": [0.5, -1, -1],
+                  "max": [0.9, 1, 0.9]
+                }
+              ]
+            }
+          },
+          {
+            "type": "not",
+            "of": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "side",
+                  "point": [0.5, 0.19, 0.9],
+                  "toward": [0, -0.945, -0.328]
+                },
+                {
+                  "type": "side",
+                  "point": [0.166, 0.17, 0.758],
+                  "toward": [0.684, 0, -0.73]
+                },
+                {
+                  "type": "box",
+                  "min": [0.1, -1, -1],
+                  "max": [0.5, 1, 0.9]
+                }
+              ]
+            }
+          },
+          {
+            "type": "not",
+            "of": {
+              "type": "box",
+              "min": [0.385, -1, 0.6],
+              "max": [0.615, 0.165, 2]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "orbital-surface-left",
+      "name": "Orbital Surface of Frontal Bone (Left)",
+      "latinName": "Facies orbitalis",
+      "summary": "Smooth, hollow lower side of the orbital part: the roof of the orbit.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "all",
+            "of": [
+              {
+                "type": "side",
+                "point": [0.5, 0.19, 0.9],
+                "toward": [0, -0.945, -0.328]
+              },
+              {
+                "type": "side",
+                "point": [0.834, 0.17, 0.758],
+                "toward": [-0.684, 0, -0.73]
+              },
+              {
+                "type": "box",
+                "min": [0.5, -1, -1],
+                "max": [0.9, 1, 0.9]
+              }
+            ]
+          },
+          {
+            "type": "facing",
+            "toward": [0, -1, 0],
+            "least": 0.35
+          }
+        ]
+      }
+    },
+    {
+      "key": "orbital-surface-right",
+      "name": "Orbital Surface of Frontal Bone (Right)",
+      "latinName": "Facies orbitalis",
+      "summary": "Smooth, hollow lower side of the orbital part: the roof of the orbit.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "all",
+            "of": [
+              {
+                "type": "side",
+                "point": [0.5, 0.19, 0.9],
+                "toward": [0, -0.945, -0.328]
+              },
+              {
+                "type": "side",
+                "point": [0.166, 0.17, 0.758],
+                "toward": [0.684, 0, -0.73]
+              },
+              {
+                "type": "box",
+                "min": [0.1, -1, -1],
+                "max": [0.5, 1, 0.9]
+              }
+            ]
+          },
+          {
+            "type": "facing",
+            "toward": [0, -1, 0],
+            "least": 0.35
+          }
+        ]
+      }
+    }
+  ],
+  "landmarks": [
+    {
+      "key": "supraorbital-margin-left",
+      "name": "Supraorbital Margin (Left)",
+      "latinName": "Margo supraorbitalis",
+      "summary": "Sharp upper border of the opening of the orbit; it can be felt under the eyebrow.",
+      "area": {
+        "type": "any",
+        "of": [
+          {
+            "type": "tube",
+            "from": [0.649, 0.174, 0.903],
+            "to": [0.709, 0.201, 0.878],
+            "radiusMm": 3
+          },
+          {
+            "type": "tube",
+            "from": [0.709, 0.201, 0.878],
+            "to": [0.787, 0.186, 0.835],
+            "radiusMm": 3
+          },
+          {
+            "type": "tube",
+            "from": [0.787, 0.186, 0.835],
+            "to": [0.85, 0.154, 0.766],
+            "radiusMm": 3
+          }
+        ]
+      }
+    },
+    {
+      "key": "supraorbital-margin-right",
+      "name": "Supraorbital Margin (Right)",
+      "latinName": "Margo supraorbitalis",
+      "summary": "Sharp upper border of the opening of the orbit; it can be felt under the eyebrow.",
+      "area": {
+        "type": "any",
+        "of": [
+          {
+            "type": "tube",
+            "from": [0.351, 0.174, 0.903],
+            "to": [0.291, 0.201, 0.878],
+            "radiusMm": 3
+          },
+          {
+            "type": "tube",
+            "from": [0.291, 0.201, 0.878],
+            "to": [0.213, 0.186, 0.835],
+            "radiusMm": 3
+          },
+          {
+            "type": "tube",
+            "from": [0.213, 0.186, 0.835],
+            "to": [0.15, 0.154, 0.766],
+            "radiusMm": 3
+          }
+        ]
+      }
+    },
+    {
+      "key": "zygomatic-process-left",
+      "name": "Zygomatic Process of Frontal Bone (Left)",
+      "latinName": "Processus zygomaticus",
+      "summary": "Strong outer end of the margin of the orbit, which meets the zygomatic bone.",
+      "area": {
+        "type": "ball",
+        "centre": [0.879, 0.123, 0.65],
+        "radiusMm": 9
+      }
+    },
+    {
+      "key": "zygomatic-process-right",
+      "name": "Zygomatic Process of Frontal Bone (Right)",
+      "latinName": "Processus zygomaticus",
+      "summary": "Strong outer end of the margin of the orbit, which meets the zygomatic bone.",
+      "area": {
+        "type": "ball",
+        "centre": [0.121, 0.123, 0.65],
+        "radiusMm": 9
+      }
+    },
+    {
+      "key": "superciliary-arch-left",
+      "name": "Superciliary Arch (Left)",
+      "latinName": "Arcus superciliaris",
+      "summary": "Low, rounded ridge above the inner part of the margin of the orbit.",
+      "area": {
+        "type": "tube",
+        "from": [0.565, 0.235, 0.99],
+        "to": [0.68, 0.275, 0.964],
+        "radiusMm": 4.5
+      }
+    },
+    {
+      "key": "superciliary-arch-right",
+      "name": "Superciliary Arch (Right)",
+      "latinName": "Arcus superciliaris",
+      "summary": "Low, rounded ridge above the inner part of the margin of the orbit.",
+      "area": {
+        "type": "tube",
+        "from": [0.435, 0.235, 0.99],
+        "to": [0.32, 0.275, 0.964],
+        "radiusMm": 4.5
+      }
+    },
+    {
+      "key": "fossa-for-lacrimal-gland-left",
+      "name": "Fossa for Lacrimal Gland (Left)",
+      "latinName": "Fossa glandulae lacrimalis",
+      "summary": "Shallow hollow in the outer front corner of the roof of the orbit, for the tear gland.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "ball",
+            "centre": [0.79, 0.215, 0.74],
+            "radiusMm": 7.5
+          },
+          {
+            "type": "facing",
+            "toward": [0, -1, 0],
+            "least": 0.2
+          }
+        ]
+      }
+    },
+    {
+      "key": "fossa-for-lacrimal-gland-right",
+      "name": "Fossa for Lacrimal Gland (Right)",
+      "latinName": "Fossa glandulae lacrimalis",
+      "summary": "Shallow hollow in the outer front corner of the roof of the orbit, for the tear gland.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "ball",
+            "centre": [0.21, 0.215, 0.74],
+            "radiusMm": 7.5
+          },
+          {
+            "type": "facing",
+            "toward": [0, -1, 0],
+            "least": 0.2
+          }
+        ]
+      }
+    },
+    {
+      "key": "frontal-crest",
+      "name": "Frontal Crest",
+      "latinName": "Crista frontalis",
+      "summary": "Ridge in the midline of the inner side, to which the fold of the dura between the halves of the brain is attached.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "tube",
+                "from": [0.497, 0.21, 0.765],
+                "to": [0.495, 0.4, 0.869],
+                "radiusMm": 3.5
+              },
+              {
+                "type": "tube",
+                "from": [0.495, 0.4, 0.869],
+                "to": [0.49, 0.52, 0.86],
+                "radiusMm": 3
+              }
+            ]
+          },
+          {
+            "type": "facing-out",
+            "from": "group.bones-of-neurocranium",
+            "inward": true
+          }
+        ]
+      }
+    }
+  ],
+  "sutures": [
+    {
+      "key": "coronal-suture",
+      "name": "Coronal Suture (Frontal Part)",
+      "latinName": "Sutura coronalis",
+      "between": ["Frontal Bone", "Parietal Bones"],
+      "with": ["bone.parietal-bone"],
+      "withinMm": 2.5,
+      "summary": "Runs from side to side across the top of the skull; here the back border of the frontal bone."
+    },
+    {
+      "key": "frontoethmoidal-suture",
+      "name": "Frontoethmoidal Suture (Frontal Part)",
+      "latinName": "Sutura frontoethmoidalis",
+      "between": ["Frontal Bone", "Ethmoid Bone"],
+      "with": ["bone.ethmoid-bone"],
+      "withinMm": 2,
+      "summary": "Between the two orbital parts, where the ethmoid fits in."
+    },
+    {
+      "key": "frontolacrimal-suture-left",
+      "name": "Frontolacrimal Suture (Frontal Part; Left)",
+      "latinName": "Sutura frontolacrimalis",
+      "between": ["Frontal Bone", "Lacrimal Bone (Left)"],
+      "with": ["bone.lacrimal-bone.left"],
+      "withinMm": 2.5,
+      "summary": "Short suture at the inner wall of the orbit."
+    },
+    {
+      "key": "frontolacrimal-suture-right",
+      "name": "Frontolacrimal Suture (Frontal Part; Right)",
+      "latinName": "Sutura frontolacrimalis",
+      "between": ["Frontal Bone", "Lacrimal Bone (Right)"],
+      "with": ["bone.lacrimal-bone.right"],
+      "withinMm": 2.5,
+      "summary": "Short suture at the inner wall of the orbit."
+    },
+    {
+      "key": "frontomaxillary-suture-left",
+      "name": "Frontomaxillary Suture (Frontal Part; Left)",
+      "latinName": "Sutura frontomaxillaris",
+      "between": ["Frontal Bone", "Maxilla (Left)"],
+      "with": ["bone.maxilla.left"],
+      "withinMm": 2,
+      "summary": "Beside the root of the nose, where the frontal process of the maxilla meets the frontal bone."
+    },
+    {
+      "key": "frontomaxillary-suture-right",
+      "name": "Frontomaxillary Suture (Frontal Part; Right)",
+      "latinName": "Sutura frontomaxillaris",
+      "between": ["Frontal Bone", "Maxilla (Right)"],
+      "with": ["bone.maxilla.right"],
+      "withinMm": 2,
+      "summary": "Beside the root of the nose, where the frontal process of the maxilla meets the frontal bone."
+    },
+    {
+      "key": "frontonasal-suture",
+      "name": "Frontonasal Suture (Frontal Part)",
+      "latinName": "Sutura frontonasalis",
+      "between": ["Frontal Bone", "Nasal Bones"],
+      "with": ["bone.nasal-bone"],
+      "withinMm": 2,
+      "summary": "At the root of the nose."
+    },
+    {
+      "key": "frontozygomatic-suture-left",
+      "name": "Frontozygomatic Suture (Frontal Part; Left)",
+      "latinName": "Sutura frontozygomatica",
+      "between": ["Frontal Bone", "Zygomatic Bone (Left)"],
+      "with": ["bone.zygomatic-bone.left"],
+      "withinMm": 2.5,
+      "summary": "At the outer margin of the orbit; it can be felt there."
+    },
+    {
+      "key": "frontozygomatic-suture-right",
+      "name": "Frontozygomatic Suture (Frontal Part; Right)",
+      "latinName": "Sutura frontozygomatica",
+      "between": ["Frontal Bone", "Zygomatic Bone (Right)"],
+      "with": ["bone.zygomatic-bone.right"],
+      "withinMm": 2.5,
+      "summary": "At the outer margin of the orbit; it can be felt there."
+    },
+    {
+      "key": "sphenofrontal-suture",
+      "name": "Sphenofrontal Suture (Frontal Part)",
+      "latinName": "Sutura sphenofrontalis",
+      "between": ["Sphenoid Bone", "Frontal Bone"],
+      "with": ["bone.sphenoid-bone"],
+      "withinMm": 2,
+      "summary": "Runs along the back border of the orbital parts and up the side of the skull."
+    }
+  ],
+  "craniometricPoints": [
+    {
+      "key": "bregma",
+      "name": "Bregma (Frontal Part)",
+      "definition": "Meeting point of the coronal and sagittal sutures.",
+      "place": {
+        "type": "meeting",
+        "structures": ["bone.parietal-bone.left", "bone.parietal-bone.right"]
+      }
+    },
+    {
+      "key": "nasion",
+      "name": "Nasion (Frontal Part)",
+      "definition": "Midpoint of the frontonasal suture, at the root of the nose.",
+      "place": {
+        "type": "meeting",
+        "structures": ["bone.nasal-bone.left", "bone.nasal-bone.right"]
+      }
+    },
+    {
+      "key": "glabella",
+      "name": "Glabella",
+      "definition": "Most forward point of the forehead in the midline, between the superciliary arches.",
+      "place": {
+        "type": "extreme",
+        "toward": [0, 0, 1],
+        "within": {
+          "type": "box",
+          "min": [0.46, 0.15, 0.5],
+          "max": [0.54, 0.3, 2]
+        }
+      }
+    },
+    {
+      "key": "dacryon-left",
+      "name": "Dacryon (Frontal Part; Left)",
+      "definition": "Meeting point of the frontal bone, the lacrimal bone and the maxilla, at the inner margin of the orbit.",
+      "place": {
+        "type": "meeting",
+        "structures": ["bone.lacrimal-bone.left", "bone.maxilla.left"]
+      }
+    },
+    {
+      "key": "dacryon-right",
+      "name": "Dacryon (Frontal Part; Right)",
+      "definition": "Meeting point of the frontal bone, the lacrimal bone and the maxilla, at the inner margin of the orbit.",
+      "place": {
+        "type": "meeting",
+        "structures": ["bone.lacrimal-bone.right", "bone.maxilla.right"]
+      }
+    },
+    {
+      "key": "pterion-left",
+      "name": "Pterion (Frontal Part; Left)",
+      "definition": "Region at the side of the skull where the frontal, parietal, temporal and sphenoid bones come together; here the corner of the frontal bone that reaches it.",
+      "place": {
+        "type": "meeting",
+        "structures": ["bone.parietal-bone.left", "bone.sphenoid-bone"]
+      }
+    },
+    {
+      "key": "pterion-right",
+      "name": "Pterion (Frontal Part; Right)",
+      "definition": "Region at the side of the skull where the frontal, parietal, temporal and sphenoid bones come together; here the corner of the frontal bone that reaches it.",
+      "place": {
+        "type": "meeting",
+        "structures": ["bone.parietal-bone.right", "bone.sphenoid-bone"]
+      }
+    }
+  ],
+  "relatedModels": [],
+  "media": [],
+  "quizzes": [],
+  "treatments": [],
+  "conditions": [],
+  "exercises": [],
+  "stretches": []
+}

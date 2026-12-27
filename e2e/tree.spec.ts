@@ -576,6 +576,25 @@ test.describe('rows of the anatomy tree', () => {
 });
 
 test.describe('selection sheet and path', () => {
+  test('leave the tree room for its rows in a small window', async ({ page }) => {
+    // The window the reference was recorded in (ADD-56), with a section of the
+    // selection open: the sheet gives way, and the tree can still be used.
+    await page.setViewportSize({ width: 882, height: 693 });
+    await openModel(page);
+    const tree = await openTree(page, ['Skeletal System']);
+    await clickRow(row(tree, 'Skeletal System'));
+    await page.getByRole('tab', { name: 'Description', exact: true }).click();
+    const sheet = page.getByRole('region', { name: 'Skeletal System' });
+    await expect(sheet).toBeVisible();
+    await openTree(page, ['Axial Skeleton', 'Bones of Head']);
+    const panel = await page.getByRole('region', { name: 'Anatomy Tree' }).boundingBox();
+    const below = await sheet.boundingBox();
+    if (!panel || !below) throw new Error('No tree or no sheet');
+    expect(panel.y + panel.height).toBeLessThanOrEqual(below.y);
+    expect(below.y + below.height).toBeLessThanOrEqual(693.5);
+    expect(below.height).toBeGreaterThan(250);
+  });
+
   test('show the other names of a structure, and a click on empty space closes them with the selection', async ({
     page,
   }) => {

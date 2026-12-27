@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
+import { stepBackFromStudy } from '@/features/study/open';
 import { actions } from '@/stores/actions';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
+import { useStudyStore } from '@/stores/study';
 import { useUiStore } from '@/stores/ui';
 import { type FocusPlace, focusPlace, keepFocusAfter } from './keepFocus';
 
@@ -21,6 +23,10 @@ import { type FocusPlace, focusPlace, keepFocusAfter } from './keepFocus';
  *
  * The rule holds only while the model is the page in view. The model stays
  * mounted under the other pages, and a key pressed there must not reach it.
+ *
+ * In a study mode (Isolate and the viewers that go with it) Escape is one step
+ * back out of the mode, and the selection behind it is left alone. Our design:
+ * the reference was only seen to leave a mode by its cross.
  */
 export function useEscapeRule(enabled: boolean): void {
   useEffect(() => {
@@ -39,6 +45,10 @@ export function useEscapeRule(enabled: boolean): void {
       // A dialog that stays open (the key went to a message above it, say)
       // still keeps everything behind it as it is.
       if (document.querySelector('[data-modal]')) return;
+      if (useStudyStore.getState().mode !== null) {
+        stepBackFromStudy();
+        return;
+      }
       // The focus may have been in what closes now: in the sheet of the
       // selection, or in a menu that hung from one of its buttons.
       keepFocusAfter(() => {

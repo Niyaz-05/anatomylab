@@ -154,12 +154,15 @@ test.describe('model view', () => {
     await expect(panel).toContainText('Sample text written for development');
     expect((await sheet.boundingBox())!.height).toBeGreaterThan(compactHeight * 2);
 
-    // The tab row is a tab list: arrow keys move, Enter opens.
+    // The tab row is a tab list: arrow keys move, Enter opens. (The second tab,
+    // Isolate, opens a mode of its own: e2e/study.spec.ts.)
     await sheet.getByRole('tab', { name: 'Description' }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(sheet.getByRole('tab', { name: 'Isolate' })).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(sheet.getByRole('tab', { name: 'Stretches' })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(sheet.getByRole('tabpanel')).toContainText('Planned · Phase 4');
+    await expect(sheet.getByRole('tabpanel')).toContainText('Planned · Phase 6');
 
     await sheet.getByRole('button', { name: 'Make panel smaller' }).click();
     await expect(sheet.getByRole('tabpanel')).toHaveCount(0);

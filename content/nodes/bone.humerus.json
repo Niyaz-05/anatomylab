@@ -6,8 +6,16 @@
     "holder": "AnatomyLab project",
     "attribution": "Placeholder text written for development."
   },
-  "alternativeNames": [{ "name": "Arm bone", "language": "en" }],
-  "pronunciation": { "ipa": "ˈhjuːmərəs", "respelling": "HYOO-muh-rus" },
+  "alternativeNames": [
+    {
+      "name": "Arm bone",
+      "language": "en"
+    }
+  ],
+  "pronunciation": {
+    "ipa": "ˈhjuːmərəs",
+    "respelling": "HYOO-muh-rus"
+  },
   "description": {
     "summary": "The humerus is the bone of the arm. It runs from the shoulder, where its head meets the scapula, to the elbow, where it meets the radius and the ulna.",
     "quickFacts": {
@@ -45,50 +53,151 @@
     ]
   },
   "parts": [
-    { "key": "head", "name": "Head", "latinName": "Caput humeri" },
-    { "key": "anatomical-neck", "name": "Anatomical Neck", "latinName": "Collum anatomicum" },
-    { "key": "surgical-neck", "name": "Surgical Neck", "latinName": "Collum chirurgicum" },
-    { "key": "shaft", "name": "Shaft", "latinName": "Corpus humeri" },
-    { "key": "condyle", "name": "Condyle", "latinName": "Condylus humeri" }
-  ],
-  "surfaces": [
     {
-      "key": "anteromedial-surface",
-      "name": "Anteromedial Surface",
-      "latinName": "Facies anteromedialis"
+      "key": "head",
+      "name": "Head of Humerus",
+      "latinName": "Caput humeri",
+      "summary": "Half of a ball that faces inwards, upwards and backwards and meets the socket of the scapula.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "side",
+            "point": [0.2566, 0.9242, 0.5446],
+            "toward": [-0.806, 0.387, -0.447]
+          },
+          {
+            "type": "ball",
+            "centre": [0.2153, 0.9307, 0.498],
+            "radiusMm": 24
+          }
+        ]
+      }
     },
     {
-      "key": "anterolateral-surface",
-      "name": "Anterolateral Surface",
-      "latinName": "Facies anterolateralis"
+      "key": "condyle",
+      "name": "Condyle of Humerus",
+      "latinName": "Condylus humeri",
+      "summary": "Broad lower end, which carries the joint surfaces of the elbow and the two epicondyles.",
+      "area": {
+        "type": "box",
+        "min": [-1, -1, -1],
+        "max": [2, 0.13, 2]
+      }
     },
-    { "key": "posterior-surface", "name": "Posterior Surface", "latinName": "Facies posterior" }
+    {
+      "key": "shaft",
+      "name": "Shaft of Humerus",
+      "latinName": "Corpus humeri",
+      "summary": "Body of the bone. In this division it carries the two tubercles at its upper end.",
+      "area": {
+        "type": "rest"
+      }
+    }
   ],
+  "surfaces": [],
   "landmarks": [
-    { "key": "greater-tubercle", "name": "Greater Tubercle", "latinName": "Tuberculum majus" },
-    { "key": "lesser-tubercle", "name": "Lesser Tubercle", "latinName": "Tuberculum minus" },
     {
-      "key": "deltoid-tuberosity",
-      "name": "Deltoid Tuberosity",
-      "latinName": "Tuberositas deltoidea"
+      "key": "capitulum",
+      "name": "Capitulum of Humerus",
+      "latinName": "Capitulum humeri",
+      "summary": "Rounded joint surface at the outer side of the lower end, for the head of the radius.",
+      "area": {
+        "type": "joint-surface",
+        "structure": "feature.humerus.capitulum"
+      }
     },
-    { "key": "capitulum", "name": "Capitulum", "latinName": "Capitulum humeri" },
-    { "key": "trochlea", "name": "Trochlea", "latinName": "Trochlea humeri" },
+    {
+      "key": "trochlea",
+      "name": "Trochlea of Humerus",
+      "latinName": "Trochlea humeri",
+      "summary": "Pulley-shaped joint surface at the inner side of the lower end, for the ulna.",
+      "area": {
+        "type": "joint-surface",
+        "structure": "feature.humerus.trochlea"
+      }
+    },
     {
       "key": "medial-epicondyle",
       "name": "Medial Epicondyle",
-      "latinName": "Epicondylus medialis"
+      "latinName": "Epicondylus medialis",
+      "summary": "Prominence at the inner side of the elbow.",
+      "area": {
+        "type": "ball",
+        "centre": [0.373, 0.061, 0.327],
+        "radiusMm": 9
+      }
     },
     {
       "key": "lateral-epicondyle",
       "name": "Lateral Epicondyle",
-      "latinName": "Epicondylus lateralis"
+      "latinName": "Epicondylus lateralis",
+      "summary": "Smaller prominence at the outer side of the elbow.",
+      "area": {
+        "type": "ball",
+        "centre": [1.0, 0.081, 0.209],
+        "radiusMm": 9
+      }
     },
-    { "key": "olecranon-fossa", "name": "Olecranon Fossa", "latinName": "Fossa olecrani" }
+    {
+      "key": "greater-tubercle",
+      "name": "Greater Tubercle",
+      "latinName": "Tuberculum majus",
+      "summary": "Prominence at the outer side of the upper end, beside the head.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "ball",
+            "centre": [0.47, 0.945, 0.6],
+            "radiusMm": 14
+          },
+          {
+            "type": "not",
+            "of": {
+              "type": "side",
+              "point": [0.2566, 0.9242, 0.5446],
+              "toward": [-0.806, 0.387, -0.447]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "lesser-tubercle",
+      "name": "Lesser Tubercle",
+      "latinName": "Tuberculum minus",
+      "summary": "Smaller prominence at the front of the upper end.",
+      "area": {
+        "type": "ball",
+        "centre": [0.254, 0.927, 1.0],
+        "radiusMm": 9
+      }
+    },
+    {
+      "key": "olecranon-fossa",
+      "name": "Olecranon Fossa",
+      "latinName": "Fossa olecrani",
+      "summary": "Hollow at the back of the lower end, which takes the tip of the ulna when the elbow is straight.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "ball",
+            "centre": [0.665, 0.085, 0.29],
+            "radiusMm": 10
+          },
+          {
+            "type": "facing",
+            "toward": [0, 0, -1],
+            "least": 0
+          }
+        ]
+      }
+    }
   ],
   "sutures": [],
   "craniometricPoints": [],
-  "slices": [],
   "relatedModels": [],
   "media": [],
   "quizzes": [],

@@ -6,8 +6,16 @@
     "holder": "AnatomyLab project",
     "attribution": "Placeholder text written for development."
   },
-  "alternativeNames": [{ "name": "Breastbone", "language": "en" }],
-  "pronunciation": { "ipa": "ˈstɜːrnəm", "respelling": "STUR-num" },
+  "alternativeNames": [
+    {
+      "name": "Breastbone",
+      "language": "en"
+    }
+  ],
+  "pronunciation": {
+    "ipa": "ˈstɜːrnəm",
+    "respelling": "STUR-num"
+  },
   "description": {
     "summary": "The sternum is the flat bone at the front of the chest. With the ribs and their cartilages it closes the thoracic cage and protects the heart and the great vessels behind it.",
     "quickFacts": {
@@ -41,56 +49,124 @@
   "parts": [
     {
       "key": "manubrium",
-      "name": "Manubrium",
+      "name": "Manubrium of Sternum",
       "latinName": "Manubrium sterni",
-      "summary": "Broad upper piece."
-    },
-    {
-      "key": "body",
-      "name": "Body",
-      "latinName": "Corpus sterni",
-      "summary": "Long middle piece."
+      "summary": "Broad upper piece. It carries the notches for the clavicles and for the first pair of ribs.",
+      "area": {
+        "type": "side",
+        "point": [0.499, 0.727, 0.576],
+        "toward": [0, 0.9045, -0.4264]
+      }
     },
     {
       "key": "xiphoid-process",
       "name": "Xiphoid Process",
       "latinName": "Processus xiphoideus",
-      "summary": "Small lower tip, cartilage in the young."
+      "summary": "Small lower tip, cartilage in the young.",
+      "area": {
+        "type": "side",
+        "point": [0.494, 0.113, 0.894],
+        "toward": [0, -0.9995, -0.0325]
+      }
+    },
+    {
+      "key": "body",
+      "name": "Body of Sternum",
+      "latinName": "Corpus sterni",
+      "summary": "Long middle piece, to which the second to seventh ribs are joined by their cartilages.",
+      "area": {
+        "type": "rest"
+      }
     }
   ],
   "surfaces": [
-    { "key": "anterior-surface", "name": "Anterior Surface", "latinName": "Facies anterior" },
-    { "key": "posterior-surface", "name": "Posterior Surface", "latinName": "Facies posterior" }
+    {
+      "key": "anterior-surface",
+      "name": "Anterior Surface of Sternum",
+      "latinName": "Facies anterior",
+      "summary": "The front of the bone, under the skin of the chest.",
+      "area": {
+        "type": "facing",
+        "toward": [0, 0, 1]
+      }
+    },
+    {
+      "key": "posterior-surface",
+      "name": "Posterior Surface of Sternum",
+      "latinName": "Facies posterior",
+      "summary": "The back of the bone, towards the heart and the great vessels.",
+      "area": {
+        "type": "facing",
+        "toward": [0, 0, -1]
+      }
+    }
   ],
   "landmarks": [
     {
       "key": "jugular-notch",
       "name": "Jugular Notch",
       "latinName": "Incisura jugularis",
-      "summary": "Hollow at the top edge, between the clavicles."
+      "summary": "Hollow in the middle of the upper border, between the clavicles.",
+      "area": {
+        "type": "ball",
+        "centre": [0.5, 0.977, 0.164],
+        "radiusMm": 7
+      }
     },
     {
       "key": "clavicular-notch",
-      "name": "Clavicular Notch",
-      "latinName": "Incisura clavicularis",
-      "summary": "Shallow socket for the clavicle on each side."
+      "name": "Clavicular Notches",
+      "latinName": "Incisurae claviculares",
+      "summary": "Shallow socket for the clavicle on each side of the upper border.",
+      "area": {
+        "type": "near",
+        "structures": ["bone.clavicle"],
+        "withinMm": 2.5
+      }
     },
     {
       "key": "sternal-angle",
       "name": "Sternal Angle",
       "latinName": "Angulus sterni",
-      "summary": "Ridge where the manubrium meets the body."
+      "summary": "Ridge where the manubrium meets the body; the second rib is joined at its level.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "side",
+            "point": [0.499, 0.7095, 0.5951],
+            "toward": [0, 0.9045, -0.4264]
+          },
+          {
+            "type": "side",
+            "point": [0.499, 0.7453, 0.5569],
+            "toward": [0, -0.9045, 0.4264]
+          }
+        ]
+      }
     },
     {
       "key": "costal-notches",
       "name": "Costal Notches",
       "latinName": "Incisurae costales",
-      "summary": "Notches along the sides for the costal cartilages."
+      "summary": "Notches along the sides for the cartilages of the first seven ribs.",
+      "area": {
+        "type": "near",
+        "structures": [
+          "cartilage.costal-cartilage-1",
+          "cartilage.costal-cartilage-2",
+          "cartilage.costal-cartilage-3",
+          "cartilage.costal-cartilage-4",
+          "cartilage.costal-cartilage-5",
+          "cartilage.costal-cartilage-6",
+          "cartilage.costal-cartilage-7"
+        ],
+        "withinMm": 2
+      }
     }
   ],
   "sutures": [],
   "craniometricPoints": [],
-  "slices": [],
   "relatedModels": [],
   "media": [],
   "quizzes": [],

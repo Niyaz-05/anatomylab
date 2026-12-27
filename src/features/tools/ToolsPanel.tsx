@@ -13,6 +13,7 @@ import {
 import { type ReactNode, useId } from 'react';
 import { IconButton, Panel } from '@/design-system';
 import { PlannedNote } from '@/features/shared/PlannedNote';
+import { PANEL_BUTTON } from '@/features/sidebar/panelRegion';
 import { useUiStore } from '@/stores/ui';
 import styles from './ToolsPanel.module.css';
 
@@ -54,7 +55,7 @@ export function ToolsPanel() {
   const close = useUiStore((state) => state.closePanel);
   const headingId = useId();
   return (
-    <Panel title="Tools" onClose={close} closeOnEscape={false}>
+    <Panel title="Tools" onClose={close} closeOnEscape={false} findOpener={PANEL_BUTTON.tools}>
       <div className={styles.body}>
         <PlannedNote phase={5}>
           The tools are not built yet. This is the list that is planned.

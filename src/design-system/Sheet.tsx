@@ -26,6 +26,12 @@ export interface SheetProps {
    */
   initialFocusRef?: RefObject<HTMLElement | null> | undefined;
   /**
+   * With `takesFocus`: finds the control the focus goes to when the sheet
+   * closes and where the focus was before is not known, or is gone. A sheet
+   * that comes back with a whole screen has not been opened by a control.
+   */
+  findOpener?: (() => HTMLElement | null) | undefined;
+  /**
    * Escape closes the sheet. Default: true. Switch it off where a screen has
    * its own rule for Escape and closes the sheet itself.
    */
@@ -56,6 +62,7 @@ export function Sheet({
   resizable = true,
   takesFocus = false,
   initialFocusRef,
+  findOpener,
   closeOnEscape = true,
   headerActions,
   aside,
@@ -75,16 +82,22 @@ export function Sheet({
   useEffect(() => {
     const element = container.current;
     if (!takesFocus || !element) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const { activeElement } = document;
+    const opener =
+      activeElement instanceof HTMLElement && activeElement !== document.body
+        ? activeElement
+        : null;
     (initialFocusRef?.current ?? element).focus({ preventScroll: true });
     return () => {
       // Give the focus back only if it was still here (it is on the body once
       // the focused control has been removed). The user may have moved on.
       const active = document.activeElement;
       const lost = active === null || active === document.body || element.contains(active);
-      if (lost && opener?.isConnected) opener.focus({ preventScroll: true });
+      if (!lost) return;
+      const target = opener?.isConnected ? opener : findOpener?.();
+      target?.focus({ preventScroll: true });
     };
-  }, [takesFocus, initialFocusRef]);
+  }, [takesFocus, initialFocusRef, findOpener]);
 
   return (
     // A region landmark that handles Escape for everything inside it.

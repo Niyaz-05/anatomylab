@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { actions } from '@/stores/actions';
+import { useStudyStore } from '@/stores/study';
 import { keepFocusAfter } from './keepFocus';
 
 const isTextField = (target: EventTarget | null): boolean =>
@@ -12,7 +13,8 @@ const isTextField = (target: EventTarget | null): boolean =>
 /**
  * Undo and redo from the keyboard. Our design (not observed in the research):
  * Ctrl/Cmd+Z undoes, Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z redoes. Text fields keep
- * their own undo.
+ * their own undo. A study mode has no history of its own, and the main view
+ * behind it is not changed while it is open, so the keys rest there.
  */
 export function useGlobalShortcuts(enabled: boolean): void {
   useEffect(() => {
@@ -23,6 +25,7 @@ export function useGlobalShortcuts(enabled: boolean): void {
       const undo = key === 'z' && !event.shiftKey;
       const redo = key === 'y' || (key === 'z' && event.shiftKey);
       if (!undo && !redo) return;
+      if (useStudyStore.getState().mode !== null) return;
       // The step may take away the button that has the focus: "Show hidden",
       // say, or anything in the sheet of a selection that goes.
       keepFocusAfter(() => {

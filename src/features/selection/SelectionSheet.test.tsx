@@ -47,7 +47,11 @@ describe('selection panel of a wide window', () => {
 
     // Another section takes the place of the first.
     await user.click(within(list).getByRole('tab', { name: 'Parts' }));
-    expect(within(panel).getByRole('tabpanel')).toHaveTextContent('Planned · Phase 4');
+    expect(
+      await within(within(panel).getByRole('tabpanel')).findByRole('list', {
+        name: 'Parts of Femur (Left)',
+      }),
+    ).toBeInTheDocument();
 
     // The arrow closes the column and hands the keyboard focus back to the tab.
     await user.click(within(panel).getByRole('button', { name: 'Back to the list of sections' }));

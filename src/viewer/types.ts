@@ -1,4 +1,9 @@
 import type { BufferGeometry } from 'three';
+import type { PaintArea } from './regions/areas';
+import type { PaintPlace } from './regions/places';
+import type { SectionOutline } from './section';
+
+export type { PaintArea, PaintPlace, SectionOutline };
 
 /**
  * The viewer knows meshes, not anatomy. Everything it is told about a mesh is
@@ -25,6 +30,83 @@ export type Vec3Tuple = readonly [number, number, number];
 export interface ViewPose {
   readonly position: Vec3Tuple;
   readonly target: Vec3Tuple;
+}
+
+/**
+ * A direction to look from, as the two angles of the camera (cameraMath.ts).
+ * `theta` turns round the vertical axis: 0 looks from the front, a quarter
+ * turn from the left side of the model. `phi` is measured from straight above:
+ * a quarter turn is a level view.
+ */
+export interface ViewDirection {
+  readonly theta: number;
+  readonly phi: number;
+}
+
+/**
+ * A part of the model that is shown by itself. The view frames it from the
+ * front when it comes, turns about its middle and measures the limits of
+ * zooming against it. When it goes, the view of the whole model is as it was.
+ */
+export interface Stage {
+  /** Changes when the stage is about something else: the view then starts anew. */
+  readonly key: string;
+  readonly meshIds: readonly string[];
+}
+
+/** Sends the view of a stage to a direction; raise `request` to send it again. */
+export interface StageTurn {
+  readonly direction: ViewDirection;
+  readonly request: number;
+}
+
+/**
+ * The canvas of a page, as far as this file has to know it. It is written out
+ * because the file is also read by scripts, which know nothing of a page.
+ */
+export interface PictureCanvas {
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * What is painted on the model while the places of one list of a bone are
+ * shown (see regions/): areas on the mesh of the bone, surface patches in a
+ * colour of their own, and single points shown as small patches.
+ */
+export interface StagePaint {
+  /** Changes when anything of the paint changes. */
+  readonly key: string;
+  /** The mesh the places lie on. */
+  readonly meshId: string;
+  /** True for a mesh of the right side of the body (see `AreaFrame`). */
+  readonly mirrored: boolean;
+  /** Painted in this order: where two overlap, the first shows. */
+  readonly areas: readonly {
+    readonly area: PaintArea;
+    readonly colour: string;
+    /** The chosen place shows whole, also where a surface patch lies over it. */
+    readonly chosen: boolean;
+  }[];
+  readonly patches: readonly { readonly meshId: string; readonly colour: string }[];
+  readonly points: readonly {
+    readonly place: PaintPlace;
+    readonly colour: string;
+    readonly chosen: boolean;
+  }[];
+}
+
+/** A small picture of some meshes by themselves, seen from one direction. */
+export interface SnapshotRequest {
+  readonly meshIds: readonly string[];
+  readonly direction: ViewDirection;
+  /** Places to paint for the picture; without it the meshes are drawn plain. */
+  readonly paint?: StagePaint | undefined;
+  /**
+   * The canvas element the picture is drawn on, at the size that canvas has.
+   * Its background stays clear.
+   */
+  readonly into: PictureCanvas;
 }
 
 export interface LoadedGeometries {
@@ -96,6 +178,16 @@ export interface ViewerHandle {
    * has a shape. Nothing moves: the application decides what to do with it.
    */
   frame(meshIds: readonly string[], request: FrameRequest): FrameResult | null;
+  /**
+   * Draws a small picture of the given meshes, alone and unmarked. What the
+   * view itself shows is not changed. False when the picture could not be
+   * drawn (no such mesh, no size); the canvas is then left as it was.
+   */
+  snapshot(request: SnapshotRequest): boolean;
+  /** The box round the given meshes, in metres; null when none of them has a shape. */
+  bounds(meshIds: readonly string[]): { min: Vec3Tuple; max: Vec3Tuple } | null;
+  /** The lines in which every solid mesh of the model crosses a height (see section.ts). */
+  section(level: number): SectionOutline[];
 }
 
 /** Hooks for automated tests and debugging. Not used by the app itself. */
@@ -125,10 +217,18 @@ export interface ViewerDebugApi {
   meshAt(x: number, y: number): string | null;
   /** How the mesh is drawn at the moment: plain, see-through or not at all. Null for an unknown mesh. */
   displayOf(meshId: string): MeshDisplayState | null;
+  /** Whether the mesh is drawn in the colour of the selection at the moment. */
+  marked(meshId: string): boolean;
   /** Where a point of the model is drawn (CSS pixels from the top-left corner of the canvas); null behind the eye. */
   project(point: Vec3Tuple): { x: number; y: number } | null;
   /** The box round the given meshes. */
   boundsOf(meshIds: readonly string[]): { min: Vec3Tuple; max: Vec3Tuple } | null;
   /** The middle of the whole model. */
   centre(): Vec3Tuple;
+  /** The key of the stage the view is about, or null while it shows the whole model. */
+  stage(): string | null;
+  /** The key of the paint that is on the model, or null. */
+  paint(): string | null;
+  /** The share of a painted mesh that carries a tint, 0 to 1; null for a mesh that is not painted. */
+  tintedShare(meshId: string): number | null;
 }

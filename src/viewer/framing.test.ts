@@ -8,6 +8,7 @@ import {
   frameDistance,
   type FrameView,
   sideFor,
+  STAGE_MIN_HEIGHT,
 } from './framing';
 import type { ViewPose } from './types';
 
@@ -92,6 +93,46 @@ describe('framing a structure', () => {
     expect(seen.x).toBeCloseTo(114 / 600, 9);
     expect(seen.y).toBeCloseTo(0, 9);
     expect(seen.depth).toBeCloseTo(after.distance, 9);
+  });
+
+  it('looks from any direction it is given: from the left, from above', () => {
+    const centre = FEMUR.getCenter(new Vector3());
+    const fromLeft = frameBox(FEMUR, VIEW, {
+      side: { theta: Math.PI / 2, phi: Math.PI / 2 },
+      from: FRONT,
+    });
+    // The left of the model lies on +X.
+    expect(fromLeft.pose.position[0]).toBeGreaterThan(centre.x + 0.3);
+    expect(fromLeft.pose.position[1]).toBeCloseTo(centre.y, 6);
+    expect(fromLeft.pose.position[2]).toBeCloseTo(centre.z, 6);
+    expect(fromLeft.centre).toEqual([centre.x, centre.y, centre.z]);
+
+    const fromAbove = frameBox(PATELLA, VIEW, { side: { theta: Math.PI, phi: 0 }, from: FRONT });
+    expect(fromAbove.pose.position[1]).toBeGreaterThan(PATELLA.max.y + 0.3);
+    // Never straight down: the camera does not flip over (ADD-22).
+    expect(stateOf(fromAbove.pose).phi).toBeGreaterThan(0);
+  });
+
+  it('comes closer to a small structure that is shown by itself (ADD-79)', () => {
+    const usual = frameBox(PATELLA, VIEW, { side: 'front', from: FRONT });
+    const alone = frameBox(PATELLA, VIEW, {
+      side: 'front',
+      from: FRONT,
+      minHeight: STAGE_MIN_HEIGHT,
+    });
+    expect(STAGE_MIN_HEIGHT).toBeLessThan(FRAME_MIN_HEIGHT);
+    expect(stateOf(alone.pose).distance / stateOf(usual.pose).distance).toBeCloseTo(
+      STAGE_MIN_HEIGHT / FRAME_MIN_HEIGHT,
+      6,
+    );
+    // A long bone is framed by its length either way.
+    const femur = frameBox(FEMUR, VIEW, { side: 'front', from: FRONT });
+    const femurAlone = frameBox(FEMUR, VIEW, {
+      side: 'front',
+      from: FRONT,
+      minHeight: STAGE_MIN_HEIGHT,
+    });
+    expect(stateOf(femurAlone.pose).distance).toBeCloseTo(stateOf(femur.pose).distance, 9);
   });
 
   it('never goes further away than it is allowed to', () => {

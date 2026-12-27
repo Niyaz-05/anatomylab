@@ -14,6 +14,8 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { positionsOf } from './regions/arrays';
+import { closeOutline, cutAtLevel, type SectionOutline } from './section';
 import { createSurfaceMaterial } from './surfaceMaterial';
 import type {
   LoadedGeometries,
@@ -88,6 +90,10 @@ interface MaterialSet {
   readonly alone: LitMaterials;
   readonly faded: Readonly<Record<Surface, Material>>;
   readonly selectedFaded: Material;
+  /** For a bone with places painted on it (see regions/paint.ts). It stands alone then. */
+  readonly painted: Material;
+  /** The same for a surface patch, which lies a hair above its bone. */
+  readonly paintedPatch: Material;
 }
 
 function createMaterials(theme: ViewerTheme): MaterialSet {
@@ -166,6 +172,24 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
       patch: ghost(theme.jointCartilage, theme.fadedOpacity, true),
     },
     selectedFaded: ghost(theme.selection, Math.min(1, theme.fadedOpacity * 2.5), true),
+    painted: createSurfaceMaterial({
+      color: theme.bone,
+      roughness: 0.58,
+      shade,
+      variation: 1,
+      sceneLight: false,
+      tinted: true,
+    }),
+    paintedPatch: createSurfaceMaterial({
+      color: theme.jointCartilage,
+      roughness: 0.38,
+      shade,
+      variation: 0.3,
+      lifted: true,
+      occlusion: PATCH_OCCLUSION,
+      sceneLight: false,
+      tinted: true,
+    }),
   };
 }
 
@@ -216,6 +240,14 @@ export class Model {
   private readonly coarse = new Map<string, BufferGeometry>();
   private readonly detailed = new Map<string, BufferGeometry>();
   private readonly materials: MaterialSet;
+  private readonly theme: ViewerTheme;
+  /** Meshes drawn as a painted copy, with the geometry each copy was made from. */
+  private readonly paints = new Map<string, { painted: BufferGeometry; from: BufferGeometry }>();
+  /** Surface patches drawn in a colour of their own, and the materials for those colours. */
+  private readonly patchColours = new Map<string, string>();
+  private readonly colourMaterials = new Map<string, Material>();
+  private shownStates: ReadonlyMap<string, MeshDisplayState> = new Map();
+  private shownSelection: ReadonlySet<string> = new Set();
   private readonly raycaster = new Raycaster();
   private readonly pointer = new Vector2();
   private readonly scratch = new Vector3();
@@ -226,6 +258,7 @@ export class Model {
     theme: ViewerTheme,
   ) {
     this.materials = createMaterials(theme);
+    this.theme = theme;
     this.missing = loaded.missing;
     let triangles = 0;
     for (const descriptor of descriptors) {
@@ -303,7 +336,94 @@ export class Model {
   /** Whether a mesh is drawn with its detailed geometry at the moment. */
   usesDetail(meshId: string): boolean {
     const detailed = this.detailed.get(meshId);
-    return detailed !== undefined && this.meshes.get(meshId)?.geometry === detailed;
+    if (detailed === undefined) return false;
+    // A painted copy counts as the level it was made from.
+    const paint = this.paints.get(meshId);
+    return (paint ? paint.from : this.meshes.get(meshId)?.geometry) === detailed;
+  }
+
+  /** The geometry of a mesh at its best: the detailed one once it has arrived. */
+  sourceGeometry(meshId: string): BufferGeometry | undefined {
+    return this.detailed.get(meshId) ?? this.coarse.get(meshId);
+  }
+
+  /** The geometry of a mesh at its first level: enough for a small picture. */
+  coarseGeometry(meshId: string): BufferGeometry | undefined {
+    return this.coarse.get(meshId);
+  }
+
+  /**
+   * Draws a mesh as a painted copy of itself (see regions/paint.ts), made
+   * from `from`; null gives the mesh its own geometry back. The copy belongs
+   * to the caller. Call `repaint` when everything is set.
+   */
+  paintMesh(meshId: string, painted: BufferGeometry | null, from?: BufferGeometry): void {
+    const mesh = this.meshes.get(meshId);
+    if (!mesh) return;
+    const before = this.paints.get(meshId);
+    if (painted && from) {
+      this.paints.set(meshId, { painted, from });
+    } else if (before) {
+      this.paints.delete(meshId);
+      // The level it was painted at is the level it was looked at with.
+      mesh.geometry = before.from;
+    }
+  }
+
+  /** Whether a painted copy is on the model at the moment. */
+  isPaintedWith(painted: BufferGeometry): boolean {
+    for (const paint of this.paints.values()) if (paint.painted === painted) return true;
+    return false;
+  }
+
+  /** Draws a surface patch in a colour of its own; null gives it back the colour of joint cartilage. */
+  colourPatch(meshId: string, colour: string | null): void {
+    if (colour === null) this.patchColours.delete(meshId);
+    else if (this.patches.has(meshId)) this.patchColours.set(meshId, colour);
+  }
+
+  /**
+   * Draws the given meshes at their first level, for a small picture. A bone
+   * and the surface patches on it were cut from the same level and must be
+   * drawn at the same one. A painted copy stays as it is. Returns how to give
+   * every mesh its own level back.
+   */
+  lendCoarse(meshIds: Iterable<string>): () => void {
+    const lent: { mesh: Mesh; geometry: BufferGeometry }[] = [];
+    for (const meshId of meshIds) {
+      const mesh = this.meshes.get(meshId);
+      const coarse = this.coarse.get(meshId);
+      if (!mesh || !coarse || this.paints.has(meshId) || mesh.geometry === coarse) continue;
+      lent.push({ mesh, geometry: mesh.geometry });
+      mesh.geometry = coarse;
+    }
+    return () => {
+      for (const { mesh, geometry } of lent) mesh.geometry = geometry;
+    };
+  }
+
+  /** Draws the model again as it was last told to, with the paint as it is now. */
+  repaint(): void {
+    this.apply(this.shownStates, this.shownSelection);
+  }
+
+  /**
+   * The lines in which every solid mesh crosses a level (see section.ts).
+   * Surface patches lie on their bones and are left out: they enclose nothing.
+   */
+  sectionAt(level: number): SectionOutline[] {
+    const outlines: SectionOutline[] = [];
+    for (const meshId of this.meshes.keys()) {
+      if (this.patches.has(meshId)) continue;
+      const geometry = this.sourceGeometry(meshId);
+      const box = geometry?.boundingBox;
+      if (!geometry || !box || level < box.min.y || level > box.max.y) continue;
+      const segments = closeOutline(
+        cutAtLevel(positionsOf(geometry), geometry.getIndex()?.array ?? null, level),
+      );
+      if (segments.length > 0) outlines.push({ meshId, segments });
+    }
+    return outlines;
   }
 
   /**
@@ -319,7 +439,8 @@ export class Model {
     for (const [meshId, detailed] of this.detailed) {
       const mesh = this.meshes.get(meshId);
       const sphere = this.coarse.get(meshId)?.boundingSphere;
-      if (!mesh || !sphere || this.patches.has(meshId)) continue;
+      // A painted mesh keeps the copy it was given (see `paintMesh`).
+      if (!mesh || !sphere || this.patches.has(meshId) || this.paints.has(meshId)) continue;
       // Distance to the nearest point the mesh can have.
       const distance = Math.max(
         0,
@@ -341,7 +462,7 @@ export class Model {
       const mesh = this.meshes.get(meshId);
       const detailed = this.detailed.get(meshId);
       const coarse = this.coarse.get(meshId);
-      if (!mesh || !detailed || !coarse) continue;
+      if (!mesh || !detailed || !coarse || this.paints.has(meshId)) continue;
       const wanted = hostMeshId !== undefined && this.usesDetail(hostMeshId) ? detailed : coarse;
       if (mesh.geometry !== wanted) {
         mesh.geometry = wanted;
@@ -366,6 +487,17 @@ export class Model {
     if (!mesh.visible) return 'hidden';
     const { material } = mesh;
     return !Array.isArray(material) && material.transparent ? 'faded' : 'visible';
+  }
+
+  /** Whether a mesh is drawn in the colour of the selection at the moment. */
+  isMarked(meshId: string): boolean {
+    const material = this.meshes.get(meshId)?.material;
+    return (
+      material === this.materials.selectedFaded ||
+      [this.materials.among, this.materials.alone].some(
+        (lit) => material === lit.selected || material === lit.selectedPatch,
+      )
+    );
   }
 
   /** The mesh ID of something a ray hit, if it belongs to this model. */
@@ -423,8 +555,18 @@ export class Model {
     return undefined;
   }
 
+  /** The display states that show the given meshes and nothing else. */
+  statesShowingOnly(meshIds: Iterable<string>): Map<string, MeshDisplayState> {
+    const shown = new Set(meshIds);
+    const states = new Map<string, MeshDisplayState>();
+    for (const meshId of this.meshes.keys()) if (!shown.has(meshId)) states.set(meshId, 'hidden');
+    return states;
+  }
+
   /** Shows the given display states and selection. Meshes without an entry are visible. */
   apply(states: ReadonlyMap<string, MeshDisplayState>, selected: ReadonlySet<string>): void {
+    this.shownStates = states;
+    this.shownSelection = selected;
     // The places of everything that is hidden or faded (see NEIGHBOUR_REACH).
     const gone: Box3[] = [];
     for (const [meshId, state] of states) {
@@ -458,7 +600,34 @@ export class Model {
           : lit.selected
         : lit.base[isPatch ? 'patch' : role];
       mesh.renderOrder = 0;
+      // Places painted on a mesh, and a patch in a colour of its own, come last.
+      const paint = this.paints.get(meshId);
+      const colour = this.patchColours.get(meshId);
+      if (paint) {
+        mesh.geometry = paint.painted;
+        mesh.material = isPatch ? this.materials.paintedPatch : this.materials.painted;
+      } else if (colour !== undefined) {
+        mesh.material = this.colourMaterial(colour);
+      }
     }
+  }
+
+  /** The material of a surface patch that is drawn in a colour of its own. */
+  private colourMaterial(colour: string): Material {
+    let material = this.colourMaterials.get(colour);
+    if (!material) {
+      material = createSurfaceMaterial({
+        color: colour,
+        roughness: 0.38,
+        shade: this.theme.shade,
+        variation: 0.3,
+        lifted: true,
+        occlusion: PATCH_OCCLUSION,
+        sceneLight: false,
+      });
+      this.colourMaterials.set(colour, material);
+    }
+    return material;
   }
 
   dispose(): void {
@@ -473,6 +642,12 @@ export class Model {
     for (const material of [...Object.values(this.materials.faded), this.materials.selectedFaded]) {
       material.dispose();
     }
+    this.materials.painted.dispose();
+    this.materials.paintedPatch.dispose();
+    for (const material of this.colourMaterials.values()) material.dispose();
+    this.colourMaterials.clear();
+    this.paints.clear();
+    this.patchColours.clear();
     this.group.clear();
     this.meshes.clear();
     this.coarse.clear();

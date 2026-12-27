@@ -6,6 +6,9 @@ import { TAB_LABELS, type TabId } from '@/domain/content/tabs';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { tabsOf } from '@/features/anatomy/anatomy';
 import { PlannedNote } from '@/features/shared/PlannedNote';
+import { openStudy, tabNamed } from '@/features/study/open';
+import { RegionList } from '@/features/study/RegionList';
+import { SliceList } from '@/features/study/SliceList';
 import { actions } from '@/stores/actions';
 import { DEFAULT_TAB, useUiStore } from '@/stores/ui';
 import { DescriptionTab } from './DescriptionTab';
@@ -14,15 +17,14 @@ import { SelectionActions } from './SelectionActions';
 import styles from './Selection.module.css';
 import { TAB_ICONS } from './tabIcons';
 
+/** The sections that list places on the bone (F-16 to F-20). */
+const REGION_TABS = ['parts', 'surfaces', 'landmarks', 'sutures', 'craniometrics'] as const;
+type RegionTab = (typeof REGION_TABS)[number];
+const isRegionTab = (tab: TabId): tab is RegionTab =>
+  (REGION_TABS as readonly string[]).includes(tab);
+
 /** Roadmap phase that builds each tab that has no view yet. */
 const TAB_PHASE: Readonly<Partial<Record<TabId, number>>> = {
-  isolate: 4,
-  parts: 4,
-  surfaces: 4,
-  landmarks: 4,
-  sutures: 4,
-  craniometrics: 4,
-  slices: 4,
   models: 6,
   treatments: 6,
   conditions: 6,
@@ -76,6 +78,12 @@ export function SelectionSheet({ node, placement }: SelectionSheetProps) {
   const value = expanded ? shown : '';
 
   const openSection = (id: string): void => {
+    // Isolate is not a section of the sheet: its tab opens the mode, and the
+    // sheet is found as it was when the mode is left (INT-052, ADD-77).
+    if (id === 'isolate') {
+      openStudy({ kind: 'isolate', nodeId: node.id }, tabNamed(TAB_LABELS.isolate));
+      return;
+    }
     setActiveTab(id);
     setSize('expanded');
   };
@@ -92,7 +100,11 @@ export function SelectionSheet({ node, placement }: SelectionSheetProps) {
 
   const section = expanded ? (
     <TabPanel id={shown} className={styles.panel}>
-      {phase === undefined ? (
+      {isRegionTab(shown) ? (
+        <RegionList node={node} family={shown} />
+      ) : shown === 'slices' ? (
+        <SliceList node={node} />
+      ) : phase === undefined ? (
         <DescriptionTab node={node} />
       ) : (
         <PlannedNote phase={phase}>

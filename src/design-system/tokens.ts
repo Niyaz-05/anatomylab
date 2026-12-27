@@ -19,9 +19,45 @@ export const viewportTokens = {
   shade: '#3b2d25',
   /** Opacity of a faded structure. */
   fadedOpacity: 0.16,
+  /**
+   * The places of a bone (its parts, surfaces, landmarks, sutures and
+   * measuring points). The chosen place has the colour of the selection, as
+   * the selected thing has everywhere. The other places of a list are a burnt
+   * orange, which differs from that colour in hue and in lightness and from
+   * bone in lightness. Our own values (hard rule 4).
+   */
+  regionChosen: '#4aa8ff',
+  regionOther: '#cf7d33',
+  /** The parts of a bone divide it between them: a pale tint for each, none of them blue. */
+  partTints: ['#b5cfa8', '#e0c477', '#e0a8a0', '#bfb0dc', '#9fd0c8', '#e8b98f'],
 } as const;
 
 export type ViewportTokens = typeof viewportTokens;
+
+/** How the cut of a structure is drawn in Slices. */
+export interface CutLook {
+  readonly inside: string;
+  /** The dense outer layer: compact bone, or the enamel of a tooth. */
+  readonly rim: string;
+  /** The pores of a spongy inside; without it the inside is plain. */
+  readonly pores?: string | undefined;
+}
+
+/**
+ * The colours of a cut through the model. Our own values (hard rule 4). The
+ * marked structure has the colour of the selection.
+ */
+export const cutTokens: Readonly<
+  Record<'bone' | 'marked' | 'tooth' | 'cartilage', CutLook> & { line: string }
+> = {
+  bone: { inside: '#dcc9a6', rim: '#efe8d9', pores: '#6f5030' },
+  /** `inside` is the same value as --color-selection. */
+  marked: { inside: '#4aa8ff', rim: '#9ad0ff', pores: '#0a3f78' },
+  tooth: { inside: '#e8dab6', rim: '#f8f6f0' },
+  cartilage: { inside: '#c3cfd6', rim: '#dbe3e7' },
+  /** Between structures that touch. */
+  line: '#2b211b',
+};
 
 /** Width at which the layout switches from the bottom sheet to the side panel. */
 export const WIDE_LAYOUT_MIN_WIDTH = 1280;

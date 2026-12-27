@@ -7,8 +7,14 @@
     "attribution": "Placeholder text written for development."
   },
   "alternativeNames": [
-    { "name": "Wrist bones", "language": "en" },
-    { "name": "Carpus", "language": "la" }
+    {
+      "name": "Wrist bones",
+      "language": "en"
+    },
+    {
+      "name": "Carpus",
+      "language": "la"
+    }
   ],
   "description": {
     "summary": "The carpal bones are the eight small bones of the wrist. They are arranged in two rows of four and link the forearm to the hand.",
@@ -31,7 +37,6 @@
   "landmarks": [],
   "sutures": [],
   "craniometricPoints": [],
-  "slices": [],
   "relatedModels": [],
   "media": [],
   "quizzes": [],

@@ -1,15 +1,15 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearToasts } from '@/design-system';
 import { structureNodes } from '@/features/anatomy/anatomy';
 import { othersPlanOf, structureIdsOf, visibilityIdsOf } from '@/features/anatomy/visibility';
-import { actions, resetModelState, setCameraFramer } from '@/stores/actions';
+import { actions, setCameraFramer } from '@/stores/actions';
 import { useCameraStore } from '@/stores/camera';
-import { DEFAULT_PREFERENCES, usePreferencesStore } from '@/stores/preferences';
+import { usePreferencesStore } from '@/stores/preferences';
 import { useSelectionStore } from '@/stores/selection';
-import { DEFAULT_TAB, useUiStore } from '@/stores/ui';
+import { useUiStore } from '@/stores/ui';
 import { useVisibilityStore } from '@/stores/visibility';
+import { renderApp, resetApp, selectFemur } from '@/test/renderApp';
 import { App } from './App';
 
 // The 3D view needs WebGL, which jsdom does not have. The shell is tested
@@ -28,36 +28,6 @@ const FEMUR_PATH = [
   'group.bones-of-thigh-and-leg.left',
   'group.femur.left',
 ];
-
-function resetApp(): void {
-  resetModelState();
-  setCameraFramer(null);
-  useUiStore.setState({
-    openPanel: null,
-    sheetSize: 'compact',
-    activeTab: DEFAULT_TAB,
-    expandedTreeIds: {},
-    treeQuery: '',
-  });
-  usePreferencesStore.setState({ preferences: DEFAULT_PREFERENCES, loaded: false });
-  clearToasts();
-  window.localStorage.clear();
-  delete document.documentElement.dataset.reducedMotion;
-  window.history.pushState({}, '', '/');
-}
-
-async function renderApp(): Promise<ReturnType<typeof userEvent.setup>> {
-  const user = userEvent.setup();
-  render(<App />);
-  await screen.findByTestId('viewport-stub');
-  return user;
-}
-
-const selectFemur = (): void => {
-  act(() => {
-    actions.select('bone.femur.left', 'Femur (Left)');
-  });
-};
 
 beforeEach(resetApp);
 afterEach(resetApp);
@@ -320,8 +290,8 @@ describe('app shell', () => {
     expect(within(panel).getByText(/Sample text written for development/)).toBeInTheDocument();
 
     // A section that has no view yet says in which phase it comes.
-    await user.click(within(sheet).getByRole('tab', { name: 'Parts' }));
-    expect(within(sheet).getByRole('tabpanel')).toHaveTextContent('Planned · Phase 4');
+    await user.click(within(sheet).getByRole('tab', { name: 'Models' }));
+    expect(within(sheet).getByRole('tabpanel')).toHaveTextContent('Planned · Phase 6');
 
     await user.click(within(sheet).getByRole('button', { name: 'Make panel smaller' }));
     expect(within(sheet).queryByRole('tabpanel')).toBeNull();
@@ -337,7 +307,9 @@ describe('app shell', () => {
       within(sheet)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['Description', 'Isolate']);
+      // Nothing is written about the tibia, but the model has its joint
+      // surfaces and can be cut for its slices (D-70, D-71).
+    ).toEqual(['Description', 'Isolate', 'Surfaces', 'Slices']);
     await user.click(within(sheet).getByRole('tab', { name: 'Description' }));
     expect(await within(sheet).findByText(/No description has been written/)).toBeInTheDocument();
   });

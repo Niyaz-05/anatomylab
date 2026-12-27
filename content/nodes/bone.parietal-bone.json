@@ -7,7 +7,10 @@
     "attribution": "Placeholder text written for development."
   },
   "alternativeNames": [],
-  "pronunciation": { "ipa": "pəˈraɪətəl", "respelling": "puh-RYE-uh-tul" },
+  "pronunciation": {
+    "ipa": "pəˈraɪətəl",
+    "respelling": "puh-RYE-uh-tul"
+  },
   "description": {
     "summary": "The two parietal bones form most of the roof and the upper sides of the skull. Each is a curved, four-sided plate that meets its partner in the midline.",
     "quickFacts": {
@@ -44,76 +47,126 @@
   },
   "parts": [],
   "surfaces": [
-    { "key": "external-surface", "name": "External Surface", "latinName": "Facies externa" },
-    { "key": "internal-surface", "name": "Internal Surface", "latinName": "Facies interna" }
+    {
+      "key": "external-surface",
+      "name": "External Surface of Parietal Bone",
+      "latinName": "Facies externa",
+      "summary": "The outer, convex side of the bone, under the scalp.",
+      "area": {
+        "type": "facing-out",
+        "from": "group.bones-of-neurocranium"
+      }
+    },
+    {
+      "key": "internal-surface",
+      "name": "Internal Surface of Parietal Bone",
+      "latinName": "Facies interna",
+      "summary": "The inner, hollow side of the bone, towards the brain.",
+      "area": {
+        "type": "facing-out",
+        "from": "group.bones-of-neurocranium",
+        "inward": true
+      }
+    }
   ],
   "landmarks": [
-    { "key": "parietal-eminence", "name": "Parietal Eminence", "latinName": "Tuber parietale" },
     {
-      "key": "superior-temporal-line",
-      "name": "Superior Temporal Line",
-      "latinName": "Linea temporalis superior"
-    },
-    {
-      "key": "inferior-temporal-line",
-      "name": "Inferior Temporal Line",
-      "latinName": "Linea temporalis inferior"
-    },
-    { "key": "parietal-foramen", "name": "Parietal Foramen", "latinName": "Foramen parietale" }
+      "key": "parietal-eminence",
+      "name": "Parietal Eminence",
+      "latinName": "Tuber parietale",
+      "summary": "The most prominent part of the outer surface, where the skull is widest.",
+      "area": {
+        "type": "all",
+        "of": [
+          {
+            "type": "ball",
+            "centre": [1.0, 0.359, 0.543],
+            "radiusMm": 13
+          },
+          {
+            "type": "facing-out",
+            "from": "group.bones-of-neurocranium"
+          }
+        ]
+      }
+    }
   ],
   "sutures": [
     {
       "key": "coronal-suture",
-      "name": "Coronal Suture",
+      "name": "Coronal Suture (Parietal Part)",
       "latinName": "Sutura coronalis",
       "between": ["Frontal Bone", "Parietal Bones"],
-      "summary": "Runs from side to side across the top of the skull."
+      "with": ["bone.frontal-bone"],
+      "withinMm": 2.5,
+      "summary": "Runs from side to side across the top of the skull; here the front border of the parietal bone."
     },
     {
       "key": "sagittal-suture",
-      "name": "Sagittal Suture",
+      "name": "Sagittal Suture (Parietal Part)",
       "latinName": "Sutura sagittalis",
       "between": ["Parietal Bone (Left)", "Parietal Bone (Right)"],
-      "summary": "Runs front to back in the midline."
+      "with": ["bone.parietal-bone"],
+      "withinMm": 2.5,
+      "summary": "Runs front to back in the midline, between the two parietal bones."
     },
     {
       "key": "lambdoid-suture",
-      "name": "Lambdoid Suture",
+      "name": "Lambdoid Suture (Parietal Part)",
       "latinName": "Sutura lambdoidea",
       "between": ["Parietal Bones", "Occipital Bone"],
-      "summary": "Shaped like an upside-down V at the back of the skull."
+      "with": ["bone.occipital-bone"],
+      "withinMm": 2.5,
+      "summary": "Shaped like an upside-down V at the back of the skull; here the back border of the parietal bone."
     },
     {
       "key": "squamous-suture",
-      "name": "Squamous Suture",
+      "name": "Squamous Suture (Parietal Part)",
       "latinName": "Sutura squamosa",
       "between": ["Parietal Bone", "Temporal Bone"],
-      "summary": "Curved, overlapping joint at the side of the skull."
+      "with": ["bone.temporal-bone"],
+      "withinMm": 3,
+      "summary": "Curved, overlapping joint at the side of the skull; here the lower border of the parietal bone."
     }
   ],
   "craniometricPoints": [
     {
       "key": "bregma",
-      "name": "Bregma",
-      "definition": "Meeting point of the coronal and sagittal sutures."
+      "name": "Bregma (Parietal Part)",
+      "definition": "Meeting point of the coronal and sagittal sutures.",
+      "place": {
+        "type": "meeting",
+        "structures": ["bone.frontal-bone", "bone.parietal-bone"]
+      }
     },
     {
       "key": "lambda",
-      "name": "Lambda",
-      "definition": "Meeting point of the sagittal and lambdoid sutures."
+      "name": "Lambda (Parietal Part)",
+      "definition": "Meeting point of the sagittal and lambdoid sutures.",
+      "place": {
+        "type": "meeting",
+        "structures": ["bone.occipital-bone", "bone.parietal-bone"]
+      }
     },
     {
       "key": "pterion",
-      "name": "Pterion",
-      "definition": "Region at the side of the skull where the frontal, parietal, temporal and sphenoid bones come together."
+      "name": "Pterion (Parietal Part)",
+      "definition": "Region at the side of the skull where the frontal, parietal, temporal and sphenoid bones come together; here the corner of the parietal bone that reaches it.",
+      "place": {
+        "type": "meeting",
+        "structures": ["bone.frontal-bone", "bone.sphenoid-bone"]
+      }
     },
     {
       "key": "asterion",
-      "name": "Asterion",
-      "definition": "Meeting point of the lambdoid, parietomastoid and occipitomastoid sutures."
+      "name": "Asterion (Parietal Part)",
+      "definition": "Meeting point of the lambdoid, parietomastoid and occipitomastoid sutures.",
+      "place": {
+        "type": "meeting",
+        "structures": ["bone.occipital-bone", "bone.temporal-bone"]
+      }
     }
   ],
-  "slices": [],
   "relatedModels": [],
   "media": [],
   "quizzes": [],

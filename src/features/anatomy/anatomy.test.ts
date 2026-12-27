@@ -30,8 +30,26 @@ describe('anatomy data of the app', () => {
       'exercises',
       'stretches',
     ]);
-    // No content yet: the names and the isolated view are still offered.
-    expect(tabsOf(table.require('bone.tibia.left'))).toEqual(['description', 'isolate']);
+    // No content yet: the names and the isolated view are still offered, and
+    // what the model gives by itself: its joint surfaces and its slices.
+    expect(tabsOf(table.require('bone.tibia.left'))).toEqual([
+      'description',
+      'isolate',
+      'surfaces',
+      'slices',
+    ]);
+    // A bone without a joint surface of its own has no surfaces to list.
+    expect(tabsOf(table.require('bone.vomer'))).toEqual(['description', 'isolate', 'slices']);
+    // The bones the rules for slices name have none (D-71).
+    for (const id of [
+      'bone.coccyx',
+      'bone.scaphoid-bone.left',
+      'bone.inferior-nasal-concha.right',
+    ]) {
+      expect(tabsOf(table.require(id)), id).not.toContain('slices');
+    }
+    // A group has neither: in the reference it shows Description, Isolate and Models.
+    expect(tabsOf(table.require('group.tibia.left'))).toEqual(['description', 'isolate']);
     // Left and right share one content file.
     expect(tabsOf(table.require('bone.femur.right'))).toEqual(
       tabsOf(table.require('bone.femur.left')),

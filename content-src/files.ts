@@ -15,6 +15,7 @@ export const PATHS = {
   media: join(ROOT, 'content', 'media'),
   models: join(ROOT, 'content', 'models'),
   quizzes: join(ROOT, 'content', 'quizzes'),
+  sections: join(ROOT, 'content', 'sections.json'),
   public: join(ROOT, 'public'),
   assetManifest: join(ROOT, 'public', 'assets', 'manifest.json'),
 } as const;

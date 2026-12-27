@@ -5,17 +5,26 @@ import {
   DirectionalLight,
   type PerspectiveCamera,
   PMREMGenerator,
+  type Scene as ThreeScene,
+  Vector2,
   Vector3,
+  Vector4,
+  type WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CameraController, type ClickPoint } from './cameraController';
-import { stateOf } from './cameraMath';
+import { orientationOf, stateOf } from './cameraMath';
 import { CrossFade } from './crossFade';
 import { sameDisplayStates } from './displayStates';
-import { frameBox, sideFor } from './framing';
+import { frameBox, type FrameOptions, type Framing, sideFor, STAGE_MIN_HEIGHT } from './framing';
 import type { Model } from './model';
+import { Painter } from './regions/painter';
 import type {
   MeshDisplayState,
+  SnapshotRequest,
+  Stage,
+  StagePaint,
+  StageTurn,
   Vec3Tuple,
   ViewerDebugApi,
   ViewerHandle,
@@ -49,6 +58,23 @@ export interface ViewerCanvasProps {
    * lies beside the view that the picture is meant to run under.
    */
   beside?: { readonly left: number; readonly right: number } | undefined;
+  /**
+   * A part of the model shown by itself (Isolate and the viewers that go with
+   * it). While there is one, `pose` and `moveRequest` rest: the view frames
+   * the stage and is moved by the user and by `stageTurn` alone. What the
+   * stage shows is still said by `displayStates`.
+   */
+  stage?: Stage | undefined;
+  /** With a stage: turns its view to a direction. */
+  stageTurn?: StageTurn | undefined;
+  /**
+   * With a stage: how much of the canvas, from its left edge, lies under a
+   * column of text, in CSS pixels. The stage is shown in the middle of what
+   * is left free.
+   */
+  covered?: number | undefined;
+  /** Places to paint on the model: the places of one list of a bone (see `StagePaint`). */
+  paint?: StagePaint | undefined;
   /** No inertia and no animated moves. */
   reducedMotion: boolean;
   /** Upper limit of the device pixel ratio used for rendering. */
@@ -78,6 +104,8 @@ const KEPT_PICTURE_STYLE = {
   opacity: 0,
   pointerEvents: 'none',
 } as const;
+
+const NO_MESHES: ReadonlySet<string> = new Set();
 
 /** The WebGL view of the model. It renders only when something has changed. */
 export function ViewerCanvas(props: ViewerCanvasProps) {
@@ -194,6 +222,147 @@ function Lighting() {
   return null;
 }
 
+/** What the view was last made to show and to be about. */
+interface Shown {
+  readonly model: Model | null;
+  readonly states: ReadonlyMap<string, MeshDisplayState>;
+  readonly selected: ReadonlySet<string>;
+  readonly stageKey: string | undefined;
+  readonly turn: number | undefined;
+  readonly paintKey: string | undefined;
+  /** The part of the canvas a stage was framed in (see `freeSizeOf`). */
+  readonly free: string;
+}
+
+/**
+ * The part of the canvas that is left free for a stage. Asked of the box the
+ * canvas stands in: when a bar beside the view goes or comes, that box has its
+ * new size at once and the canvas follows only a moment later.
+ */
+function freeSizeOf(element: HTMLElement, covered: number): { width: number; height: number } {
+  const box = element.parentElement ?? element;
+  // A canvas that has no size yet is taken as a square one.
+  const width = Math.max(box.clientWidth - covered, 0) || 1;
+  return { width, height: box.clientHeight || width };
+}
+
+/** The share of the corners of a painted mesh that carry a tint. */
+function tintedShare(model: Model, meshId: string): number | null {
+  const tint = model.mesh(meshId)?.geometry.getAttribute('tint');
+  if (!tint) return null;
+  let tinted = 0;
+  for (let i = 0; i < tint.count; i += 1) if (tint.getW(i) > 0) tinted += 1;
+  return tint.count === 0 ? 0 : tinted / tint.count;
+}
+
+/**
+ * The view that shows a stage from one side, in the part of the canvas that
+ * is left free. Null when none of its meshes has a shape.
+ */
+function frameStage(
+  model: Model,
+  stage: Stage,
+  element: HTMLElement,
+  camera: PerspectiveCamera,
+  covered: number,
+  side: FrameOptions['side'],
+  from: ViewPose,
+): Framing | null {
+  const box = model.boundsOf(stage.meshIds);
+  if (!box) return null;
+  return frameBox(
+    box,
+    { ...freeSizeOf(element, covered), tanHalfFov: Math.tan((camera.fov * Math.PI) / 360) },
+    { side, from, minHeight: STAGE_MIN_HEIGHT },
+  );
+}
+
+/**
+ * Draws a small picture of some meshes by themselves with the renderer of the
+ * view, and leaves the view as it found it. The camera of the view is lent to
+ * the picture, because the lamps travel with it: the small picture is lit as
+ * the large one is.
+ */
+function drawSnapshot(
+  request: SnapshotRequest,
+  view: {
+    readonly model: Model;
+    readonly shown: Shown;
+    readonly renderer: WebGLRenderer;
+    readonly scene: ThreeScene;
+    readonly camera: PerspectiveCamera;
+    readonly controller: CameraController;
+    readonly from: ViewPose;
+    readonly painter: Painter;
+    /** The paint the view itself shows, which is put back afterwards. */
+    readonly paint: StagePaint | null;
+  },
+): boolean {
+  const { model, renderer, scene, camera } = view;
+  const { into } = request;
+  if (!(into instanceof HTMLCanvasElement)) return false;
+  const context = into.getContext('2d');
+  const box = model.boundsOf(request.meshIds);
+  const buffer = renderer.getDrawingBufferSize(new Vector2());
+  const { width, height } = into;
+  if (!context || !box || width === 0 || height === 0) return false;
+  // The picture is drawn in a corner of the canvas of the view and copied from there.
+  if (buffer.x < width || buffer.y < height) return false;
+
+  const framing = frameBox(
+    box,
+    { width, height, tanHalfFov: Math.tan((camera.fov * Math.PI) / 360) },
+    // No least size: a small structure fills its small picture too.
+    { side: request.direction, from: view.from, minHeight: 0 },
+  );
+  const ratio = renderer.getPixelRatio();
+  const viewport = renderer.getViewport(new Vector4());
+  const scissor = renderer.getScissor(new Vector4());
+  const scissorTest = renderer.getScissorTest();
+  const clearAlpha = renderer.getClearAlpha();
+  const { background } = scene;
+  const { near } = camera;
+
+  model.apply(model.statesShowingOnly(request.meshIds), NO_MESHES);
+  // The first level of the geometry is enough for a small picture.
+  view.painter.apply(request.paint ?? null, true);
+  const takeBack = model.lendCoarse(request.meshIds);
+  const pictured = stateOf(framing.pose);
+  camera.position.copy(pictured.eye);
+  orientationOf(pictured, camera.quaternion);
+  camera.clearViewOffset();
+  camera.aspect = width / height;
+  // A bone of the ear fills its picture from a few millimetres away: nearer
+  // than the view itself ever draws anything.
+  camera.near = Math.min(near, pictured.distance / 10);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld(true);
+  // A clear background: the picture is laid on whatever the list has behind it.
+  scene.background = null;
+  renderer.setClearAlpha(0);
+  renderer.setViewport(0, 0, width / ratio, height / ratio);
+  renderer.setScissor(0, 0, width / ratio, height / ratio);
+  renderer.setScissorTest(true);
+  renderer.render(scene, camera);
+  context.clearRect(0, 0, width, height);
+  // The corner the picture was drawn in is the lower left one.
+  context.drawImage(renderer.domElement, 0, buffer.y - height, width, height, 0, 0, width, height);
+
+  renderer.setScissorTest(scissorTest);
+  renderer.setScissor(scissor);
+  renderer.setViewport(viewport);
+  renderer.setClearAlpha(clearAlpha);
+  scene.background = background;
+  camera.near = near;
+  takeBack();
+  if (view.shown.model === model) model.apply(view.shown.states, view.shown.selected);
+  view.painter.apply(view.paint);
+  // The camera goes back to the view, and the view is drawn again before the
+  // browser shows the canvas: the corner is never seen.
+  view.controller.refresh();
+  return true;
+}
+
 function Scene({
   model,
   displayStates,
@@ -203,6 +372,10 @@ function Scene({
   pivot,
   homePose,
   beside,
+  stage,
+  stageTurn,
+  covered,
+  paint,
   reducedMotion,
   onPick,
   onPickTwice,
@@ -226,8 +399,27 @@ function Scene({
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const frames = useRef(0);
-  // What the model was last told to show.
-  const shownStatesRef = useRef(displayStates);
+  // What the model was last told to show, and what the view was last about.
+  const shownRef = useRef<Shown>({
+    model: null,
+    states: displayStates,
+    selected: selectedMeshIds,
+    stageKey: undefined,
+    turn: undefined,
+    paintKey: undefined,
+    free: '',
+  });
+  // What the main view turned about when a stage took its place (ADD-77).
+  const mainPivotRef = useRef<Vec3Tuple | null>(null);
+  // The painter belongs to one model; it is made when a paint is first asked for.
+  const painterRef = useRef<{ model: Model; painter: Painter } | null>(null);
+  const painterOf = (shown: Model): Painter => {
+    if (painterRef.current?.model !== shown) {
+      painterRef.current?.painter.dispose();
+      painterRef.current = { model: shown, painter: new Painter(shown) };
+    }
+    return painterRef.current.painter;
+  };
   // What the long-lived callbacks below must see: always the values of the last render.
   const current = {
     model,
@@ -236,6 +428,9 @@ function Scene({
     pivot,
     homePose,
     beside,
+    stage,
+    covered: covered ?? 0,
+    paint: paint ?? null,
     reducedMotion,
     onPick,
     onPickTwice,
@@ -245,16 +440,101 @@ function Scene({
   };
   const latest = useRef(current);
 
-  // Keeps the controller in step with the props. Declared before the effect
-  // that creates the controller, so on the first run there is nothing to do.
+  // Keeps the view in step with the props, in this order: the picture as it
+  // was is kept for the fade, then the camera is told what it is about, then
+  // the model is told what to show. Declared before the effect that creates
+  // the controller, so on the first run only the model has something to do.
   useEffect(() => {
     const previous = latest.current;
     latest.current = current;
+    const was = shownRef.current;
     const active = controllerRef.current;
-    if (!active) return;
-    active.setDamping(!current.reducedMotion);
-    active.setBeside(current.beside?.left ?? 0, current.beside?.right ?? 0);
-    if (current.moveRequest !== previous.moveRequest) active.moveTo(current.pose, current.pivot);
+
+    // A change of what is shown is a short fade from the picture as it was to
+    // the new one (ADD-74). A change of the selection alone is not, and neither
+    // is a list of states that was made anew with nothing different in it
+    // (closing a selection that has "Hide others" in force).
+    const overlay = keptPictureRef.current;
+    const changed = was.model === model && !sameDisplayStates(was.states, displayStates);
+    if (changed && overlay && !reducedMotion) {
+      fadeRef.current ??= new CrossFade(overlay);
+      // The picture as it was: drawn now, because a canvas keeps what it shows
+      // only until the browser has put it on the screen.
+      renderer.render(scene, camera);
+      fadeRef.current.begin(renderer.domElement);
+    }
+
+    let stageKey = was.stageKey;
+    const freeSize = freeSizeOf(element, current.covered);
+    const free = `${freeSize.width}x${freeSize.height}`;
+    /** The stage from the side it was last sent to. */
+    const reframe = (): Framing | null =>
+      stage
+        ? frameStage(
+            model,
+            stage,
+            element,
+            camera,
+            current.covered,
+            stageTurn?.direction ?? 'front',
+            pose,
+          )
+        : null;
+    if (active) {
+      active.setDamping(!reducedMotion);
+      // What covers the left of the canvas counts like a picture that goes on
+      // at the right by as much: the middle of both is the middle of what is free.
+      active.setBeside(beside?.left ?? 0, (beside?.right ?? 0) + (stage ? current.covered : 0));
+      if (was.stageKey !== stage?.key) {
+        // Something else is shown: the view takes its place at once, under the fade.
+        if (stage) {
+          if (was.stageKey === undefined) mainPivotRef.current = active.turnsAbout();
+          const framing = frameStage(model, stage, element, camera, current.covered, 'front', pose);
+          if (framing)
+            active.setScope({ home: framing.pose, centre: framing.centre }, framing.pose);
+        } else {
+          // The whole model again, as it was left (ADD-77).
+          active.setScope({ home: homePose, centre: model.centre }, pose, mainPivotRef.current);
+        }
+        stageKey = stage?.key;
+      } else if (stage) {
+        if (stageTurn && stageTurn.request !== was.turn) {
+          const framing = reframe();
+          if (framing) active.moveTo(framing.pose, framing.centre);
+        } else if (free !== was.free) {
+          // The window has another shape, or the text beside the picture went
+          // or came: the structure is fitted to the room there is now, unless
+          // the user has chosen a view of their own.
+          const framing = reframe();
+          const setup = framing ? { home: framing.pose, centre: framing.centre } : null;
+          if (framing && setup) {
+            if (active.movedByUser) active.setLimits(setup);
+            else active.setScope(setup, framing.pose);
+          }
+        }
+      } else if (moveRequest !== previous.moveRequest) {
+        active.moveTo(pose, pivot);
+      }
+    }
+
+    if (was.model !== model || was.states !== displayStates || was.selected !== selectedMeshIds) {
+      model.apply(displayStates, selectedMeshIds);
+      invalidate();
+    }
+    // The places of a list are painted at once, without a fade: only colours change.
+    if (was.model !== model || was.paintKey !== paint?.key) {
+      if (paint || painterRef.current) painterOf(model).apply(paint ?? null);
+      invalidate();
+    }
+    shownRef.current = {
+      model,
+      states: displayStates,
+      selected: selectedMeshIds,
+      stageKey,
+      turn: stageTurn?.request,
+      paintKey: paint?.key,
+      free,
+    };
   });
 
   useEffect(() => {
@@ -294,7 +574,24 @@ function Scene({
       if (meshId !== undefined) latest.current.onPickTwice?.(meshId);
     };
     created.setDamping(!start.reducedMotion);
-    created.setBeside(start.beside?.left ?? 0, start.beside?.right ?? 0);
+    created.setBeside(
+      start.beside?.left ?? 0,
+      (start.beside?.right ?? 0) + (start.stage ? start.covered : 0),
+    );
+    // A view that begins with a stage (the page was built with one open) frames it now.
+    if (start.stage) {
+      const framing = frameStage(
+        start.model,
+        start.stage,
+        element,
+        camera,
+        start.covered,
+        'front',
+        start.pose,
+      );
+      if (framing) created.setScope({ home: framing.pose, centre: framing.centre }, framing.pose);
+      shownRef.current = { ...shownRef.current, stageKey: start.stage.key };
+    }
     controllerRef.current = created;
     onReady?.({
       flushGesture: () => {
@@ -322,56 +619,51 @@ function Scene({
           },
         );
       },
+      snapshot: (request) => {
+        const drawn = drawSnapshot(request, {
+          model: latest.current.model,
+          shown: shownRef.current,
+          renderer,
+          scene,
+          camera,
+          controller: created,
+          from: latest.current.pose,
+          painter: painterOf(latest.current.model),
+          paint: latest.current.paint,
+        });
+        if (drawn) invalidate();
+        return drawn;
+      },
+      bounds: (meshIds) => {
+        const box = latest.current.model.boundsOf(meshIds);
+        return box ? { min: box.min.toArray(), max: box.max.toArray() } : null;
+      },
+      section: (level) => latest.current.model.sectionAt(level),
     });
     return () => {
       onReady?.(null);
       created.dispose();
       controllerRef.current = null;
     };
-  }, [camera, element, invalidate, onReady, controllerRef]);
+  }, [camera, element, invalidate, onReady, controllerRef, renderer, scene]);
 
-  useEffect(() => {
-    // A change of what is shown is a short fade from the picture as it was to
-    // the new one (ADD-74). A change of the selection alone is not, and neither
-    // is a list of states that was made anew with nothing different in it
-    // (closing a selection that has "Hide others" in force).
-    const changed = !sameDisplayStates(shownStatesRef.current, displayStates);
-    shownStatesRef.current = displayStates;
-    const overlay = keptPictureRef.current;
-    if (changed && overlay && !latest.current.reducedMotion) {
-      fadeRef.current ??= new CrossFade(overlay);
-      // The picture as it was: drawn now, because a canvas keeps what it shows
-      // only until the browser has put it on the screen.
-      renderer.render(scene, camera);
-      fadeRef.current.begin(renderer.domElement);
-    }
-    model.apply(displayStates, selectedMeshIds);
-    invalidate();
-  }, [
-    model,
-    displayStates,
-    selectedMeshIds,
-    invalidate,
-    renderer,
-    scene,
-    camera,
-    keptPictureRef,
-    fadeRef,
-  ]);
-
-  // A fade that is still running goes with the view.
+  // A fade that is still running goes with the view, and so does the paint.
   useEffect(
     () => () => {
       fadeRef.current?.end();
       fadeRef.current = null;
+      painterRef.current?.painter.dispose();
+      painterRef.current = null;
     },
     [fadeRef],
   );
 
-  // The model tells the view when it has changed by itself (a detailed level arrived).
+  // The model tells the view when it has changed by itself (a detailed level
+  // arrived): what is painted on it is painted on the new geometry.
   useEffect(
     () =>
       model.subscribe(() => {
+        painterRef.current?.painter.refresh();
         invalidate();
       }),
     [model, invalidate],
@@ -406,6 +698,7 @@ function Scene({
       meshAt: (x, y) =>
         model.hit(camera, (x / size.width) * 2 - 1, 1 - (y / size.height) * 2)?.meshId ?? null,
       displayOf: (meshId) => model.displayOf(meshId) ?? null,
+      marked: (meshId) => model.isMarked(meshId),
       project: (point) => {
         camera.updateMatrixWorld();
         const seen = new Vector3(...point).project(camera);
@@ -417,6 +710,9 @@ function Scene({
         return box ? { min: box.min.toArray(), max: box.max.toArray() } : null;
       },
       centre: () => model.centre,
+      stage: () => shownRef.current.stageKey ?? null,
+      paint: () => painterRef.current?.painter.shown?.key ?? null,
+      tintedShare: (meshId) => tintedShare(model, meshId),
     });
     return () => {
       onDebugApi(null);

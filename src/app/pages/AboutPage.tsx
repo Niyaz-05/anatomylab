@@ -107,6 +107,13 @@ export function AboutPage() {
             </dd>
           </div>
           <div>
+            <dt>Study one structure</dt>
+            <dd>
+              Isolate shows it by itself. Parts, Surfaces, Landmarks, Sutures and Craniometrics mark
+              places on it, and Slices cuts through it. The cross, Back or Escape leads out again.
+            </dd>
+          </div>
+          <div>
             <dt>Keyboard</dt>
             <dd>
               Press Tab until the 3D view has a ring around it. The arrow keys turn it; plus and
@@ -147,6 +154,13 @@ export function AboutPage() {
                 that the app generates itself; it is not anatomically exact.
               </p>
             )}
+            {state.credits.models.length > 0 ? (
+              <p>
+                Some of what you see is worked out by {APP_NAME} from the shape of the model and is
+                approximate: the joint surfaces, where the parts, landmarks and sutures of a bone
+                lie, and the cuts in Slices. The spongy inside of a bone in a cut is a drawing.
+              </p>
+            ) : null}
             <h3>Anatomy text and media</h3>
             {state.credits.content.length > 0 ? (
               <LicenceList uses={state.credits.content} />

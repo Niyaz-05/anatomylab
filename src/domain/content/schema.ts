@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { regionAreaSchema, regionPlaceSchema } from './areas';
 
 /**
  * Schemas for everything a content author supplies as JSON (docs/CONTENT_SPEC.md).
@@ -74,12 +75,17 @@ export const pronunciationSchema = z.strictObject({
 /**
  * A named region of a structure (part, surface or landmark). The matching
  * hierarchy node is `<kind>.<structure-slug>.<key>[.left|.right]`.
+ *
+ * `area` says where the region lies (see areas.ts). The parts of a structure
+ * divide it between them: where two overlap, the one listed first has the
+ * spot, and the last one usually takes "the rest".
  */
 export const regionEntrySchema = z.strictObject({
   key: slugSchema,
   name: z.string().min(1),
   latinName: z.string().min(1).optional(),
   summary: z.string().min(1).optional(),
+  area: regionAreaSchema,
 });
 export type RegionEntry = z.infer<typeof regionEntrySchema>;
 
@@ -89,6 +95,13 @@ export const sutureSchema = z.strictObject({
   latinName: z.string().min(1).optional(),
   /** Display names of the bones the suture joins. */
   between: z.array(z.string().min(1)).min(2),
+  /**
+   * The structures this bone meets at the suture, named as in an area of the
+   * kind "near" (areas.ts). The suture is shown as the border of the bone
+   * that lies within `withinMm` of them.
+   */
+  with: z.array(z.string().min(1)).min(1),
+  withinMm: z.number().positive(),
   summary: z.string().min(1).optional(),
 });
 
@@ -96,27 +109,8 @@ export const craniometricPointSchema = z.strictObject({
   key: slugSchema,
   name: z.string().min(1),
   definition: z.string().min(1),
-});
-
-export const sliceSetSchema = z.strictObject({
-  key: slugSchema,
-  title: z.string().min(1),
-  plane: z.enum(['axial', 'coronal', 'sagittal']),
-  modality: z.enum(['illustration', 'ct', 'mri', 'cryosection']),
-  /** Name of the structure outlined in every image of the set. */
-  highlightedStructure: z.string().min(1),
-  images: z
-    .array(
-      z.strictObject({
-        src: assetPathSchema,
-        alt: z.string().min(1),
-        /** Position along the slicing axis, 0 (first) to 1 (last). */
-        position: z.number().min(0).max(1),
-        /** Outline of the highlighted structure as a polygon in 0..1 image coordinates. */
-        highlight: z.array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)])).min(3),
-      }),
-    )
-    .min(1),
+  /** Where the point lies on this bone (see areas.ts). */
+  place: regionPlaceSchema,
 });
 
 export const clinicalEntrySchema = z.strictObject({
@@ -141,7 +135,6 @@ export const nodeContentSchema = z.strictObject({
   landmarks: z.array(regionEntrySchema),
   sutures: z.array(sutureSchema),
   craniometricPoints: z.array(craniometricPointSchema),
-  slices: z.array(sliceSetSchema),
   /** IDs of files in content/models. */
   relatedModels: z.array(z.string().min(1)),
   /** IDs of files in content/media. */

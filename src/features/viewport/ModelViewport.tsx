@@ -2,10 +2,12 @@ import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from 
 import { Button, viewportTokens } from '@/design-system';
 import { table } from '@/features/anatomy/anatomy';
 import { useReducedMotion } from '@/features/settings/useReducedMotion';
+import { useStudyStage } from '@/features/study/useStudyStage';
 import { actions, setCameraFramer, setCameraGestureFlusher } from '@/stores/actions';
 import { CAMERA_FOV, DEFAULT_CAMERA_POSE, useCameraStore } from '@/stores/camera';
 import { usePreferencesStore } from '@/stores/preferences';
 import { useSelectionStore } from '@/stores/selection';
+import { useStudyStore } from '@/stores/study';
 import { useVisibilityStore } from '@/stores/visibility';
 import {
   createGlbSource,
@@ -19,11 +21,17 @@ import {
 } from '@/viewer';
 import { ViewerCanvas } from '@/viewer/ViewerCanvas';
 import { AllOffNote } from './AllOffNote';
-import { createDisplayStates, createMeshDescriptors, selectedMeshIdsOf } from './descriptors';
+import {
+  createDisplayStates,
+  createMeshDescriptors,
+  selectedMeshIdsOf,
+  stageDisplayStates,
+} from './descriptors';
 import { frameNodes } from './framing';
 import { MODEL_SYSTEM_ID, planModel, wantsLightModel } from './modelFiles';
 import styles from './ModelViewport.module.css';
 import { useBeside } from './useBeside';
+import { noteModelChanged, setViewerHandle, setViewerUnavailable } from './viewerAccess';
 
 const DESCRIPTORS = createMeshDescriptors();
 const PIXEL_RATIO = { low: 1, auto: 1.5, high: 2 } as const;
@@ -106,7 +114,10 @@ function useModel(light: boolean): { state: LoadState; cancel: () => void; retry
           { signal },
         );
         if (unmounted) for (const geometry of detail.geometries.values()) geometry.dispose();
-        else model.addDetail(detail);
+        else {
+          model.addDetail(detail);
+          noteModelChanged();
+        }
       } catch (error) {
         // The view works without the detailed level; say so and carry on.
         if (!signal.aborted) console.warn('The detailed model could not be loaded.', error);
@@ -136,21 +147,33 @@ function useModel(light: boolean): { state: LoadState; cancel: () => void; retry
   };
 }
 
+/**
+ * While a study mode is open the view shows its stage. The selection and the
+ * camera of the main view rest then: a click selects nothing, and a move of
+ * the view is not a step for Undo. Our reading: in the reference nothing was
+ * clicked inside a mode.
+ */
+const inStudy = (): boolean => useStudyStore.getState().mode !== null;
+
 // A click selects and leaves the camera alone (ADD-28).
 const pick = (meshId: string): void => {
+  if (inStudy()) return;
   const node = table.nodeForMesh(meshId);
   if (node) actions.select(node.id, node.name);
 };
 // A double-click also goes to the structure, without turning the view (ADD-30).
 const pickTwice = (meshId: string): void => {
+  if (inStudy()) return;
   const node = table.nodeForMesh(meshId);
   if (node) actions.select(node.id, node.name, { frame: 'keep' });
 };
 const miss = (): void => {
-  actions.clearSelection();
+  if (!inStudy()) actions.clearSelection();
 };
 const commit = (pose: ViewPose): void => {
-  actions.commitCameraGesture(pose);
+  // In a mode the view is no longer the one a preset stands for.
+  if (inStudy()) useStudyStore.getState().clearPreset();
+  else actions.commitCameraGesture(pose);
 };
 // Lets an action ask for a camera gesture that has just ended to be recorded
 // first, and for the view that shows a structure.
@@ -163,7 +186,13 @@ const connect = (handle: ViewerHandle | null): void => {
       : null,
   );
   setCameraFramer(handle ? (nodeIds, style) => frameNodes(handle, nodeIds, style) : null);
+  setViewerHandle(handle);
 };
+
+const MAIN_LABEL =
+  '3D model of the human skeleton. Arrow keys turn the view, plus and minus zoom. Use the Anatomy Tree or Search to choose a structure with the keyboard.';
+const STAGE_LABEL =
+  '3D model of the structure shown by itself. Arrow keys turn the view, plus and minus zoom.';
 // Test hook: lets end-to-end tests find a structure on screen. Not in production builds.
 const exposeDebugApi =
   import.meta.env.MODE === 'production'
@@ -186,14 +215,35 @@ export default function ModelViewport() {
   const moveRequest = useCameraStore((store) => store.moveRequest);
   const pivot = useCameraStore((store) => store.pivot);
   const reducedMotion = useReducedMotion();
+  // A study mode shows one part of the model by itself: its stage.
+  const mode = useStudyStore((store) => store.mode);
+  const turn = useStudyStore((store) => store.turn);
+  const covered = useStudyStore((store) => (store.enlarged ? 0 : store.covered));
+  const stage = useStudyStage(mode);
+  const stageTurn = useMemo(
+    () =>
+      turn ? { direction: { theta: turn.theta, phi: turn.phi }, request: turn.request } : undefined,
+    [turn],
+  );
   // The frame of the 3D view, once it is on the page.
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const beside = useBeside(frame);
   const displayStates = useMemo(
-    () => createDisplayStates({ overrides, systems, others }),
-    [overrides, systems, others],
+    () =>
+      stage
+        ? stageDisplayStates(stage.meshIds)
+        : createDisplayStates({ overrides, systems, others }),
+    [stage, overrides, systems, others],
   );
-  const selectedMeshIds = useMemo(() => selectedMeshIdsOf(selectedIds), [selectedIds]);
+  const selectedMeshIds = useMemo(
+    () => (stage ? new Set(stage.markedMeshIds) : selectedMeshIdsOf(selectedIds)),
+    [stage, selectedIds],
+  );
+
+  const unavailable = state.phase === 'error' || state.phase === 'cancelled';
+  useEffect(() => {
+    setViewerUnavailable(unavailable);
+  }, [unavailable]);
 
   if (state.phase === 'loading') {
     const percent = Math.round(state.progress * 100);
@@ -239,7 +289,7 @@ export default function ModelViewport() {
         <ViewerCanvas
           model={state.model}
           theme={viewportTokens}
-          label="3D model of the human skeleton. Arrow keys turn the view, plus and minus zoom. Use the Anatomy Tree or Search to choose a structure with the keyboard."
+          label={stage ? STAGE_LABEL : MAIN_LABEL}
           fieldOfView={CAMERA_FOV}
           displayStates={displayStates}
           selectedMeshIds={selectedMeshIds}
@@ -248,6 +298,10 @@ export default function ModelViewport() {
           pivot={pivot}
           homePose={DEFAULT_CAMERA_POSE}
           beside={beside}
+          stage={stage ?? undefined}
+          stageTurn={stageTurn}
+          covered={covered}
+          paint={stage?.paint}
           reducedMotion={reducedMotion}
           maxPixelRatio={PIXEL_RATIO[quality]}
           onPick={pick}
@@ -258,7 +312,8 @@ export default function ModelViewport() {
           onDebugApi={exposeDebugApi}
         />
       </ViewportErrorBoundary>
-      <AllOffNote />
+      {/* The note of the empty view speaks of the main view, which a mode replaces. */}
+      {mode ? null : <AllOffNote />}
     </div>
   );
 }
