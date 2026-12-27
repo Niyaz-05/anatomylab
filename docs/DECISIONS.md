@@ -1376,6 +1376,102 @@ Ours:
   the scaphoid; the rule behind that is not known.
 - The sample drawings of Phase 0 and the image sets of the content format are gone.
 
+## Tools (Phase 5)
+
+Seen in the reference on 2026-12-28: ADD-85 to ADD-98. Four tools of the reference are not
+built: Pain, Growth, Spurs and Fracture (see the questions in `docs/PHASE_5_REPORT.md`).
+
+### D-72 A tool changes the frame of the window
+
+- **As in the reference (ADD-85)**: a coloured banner across the whole width with the
+  instruction, DONE at the right and the clearing words at the left, which are there only
+  while there is something to clear. The list of the tools takes the place of the side bar
+  and stays, with the tool in use in bold. The bar of the systems, the path and the sheet of
+  the selection are away. Undo and Redo stay. The ways of a tool are round buttons at the
+  bottom, with a control that enlarges the picture.
+- **The 3D view does not move** when a tool is taken or left: the picture keeps its place, so
+  that a structure somebody is about to click does not jump away.
+- **Escape leaves the tool**, also with the overlay of the pen open (ADD-94).
+- **Ours**: the main button of the mouse belongs to the tool (ADD-91 saw no turning), and
+  the view is still moved with the wheel, the right button, two fingers and the arrow keys.
+  In the reference it was not tried.
+- Every change a tool makes is one step for Undo, also after DONE.
+
+### D-73 Labels
+
+- **As in the reference (ADD-86, ADD-90, ADD-91)**: two round buttons choose the side the
+  card stands on; the card stands about 110 pixels to the left of the point or 150 to its
+  right, and about 130 above it. The last label is bright, with a coloured line and a cross.
+  It stays after DONE. It belongs to the view it was made in: when the view turns, the cards
+  stay where they are, very dim and without their lines, and a click on one brings its view
+  back. Three dots open the description in the card.
+- **The name** is the structure's name with its Latin name in brackets under it.
+- **What is written over the view keeps clear of the list of the tools**, with a tool and
+  without one, so that nothing is hidden under the list and nothing moves at DONE (ours).
+- **Ours**: Enter puts a label on the structure in the middle of the view, so that the tool
+  works from the keyboard. Which label is bright is not a step for Undo; the move of the view
+  back to a label is one.
+
+### D-74 Cut
+
+- **As in the reference (ADD-87, ADD-92, ADD-93)**: a line, two lines, or a loop; one
+  structure or everything the line crosses. After a line, a pair of scissors on each side of
+  it takes that side away. Two lines take away what lies between them, a loop what is inside
+  it, through everything behind. The face of the cut is closed, flat, darker and redder than
+  bone. Cuts stay after DONE and count as something hidden: the badge of the system, "Show
+  hidden", "Clear all cuts".
+- **One structure**: the reference tinted the last bone the line crossed. We take the last
+  one along the line that is in front.
+- **A loop with one structure** takes the front-most one under its middle (ours; the loop was
+  seen with everything only).
+- **How it is drawn**: a cut is a piece of space, kept as planes, or as an eye and an outline.
+  Every pixel of a cut structure is asked whether it lies in that piece, and the inside of
+  the bone is painted in one flat colour, which looks like a closed face. No new shape is
+  computed, so a cut is there at once and Undo costs nothing. The price: the face shows the
+  outer shell of the bone filled in, not spongy bone.
+- **Clicks** go through what was cut away.
+- **Ours**: a line that waits for its scissors is dropped when the view moves. The study modes
+  show the whole bone, without its cuts. A cut has no way from the keyboard.
+
+### D-75 Pen
+
+- **As in the reference (ADD-88, ADD-94)**: 2D or 3D, 2D first. A round swatch opens an
+  overlay with six colours, four widths and a slider. A 2D line stays on the screen, a 3D
+  line lies on the bone and turns with it. Both stay after DONE. "Clear 2D pen" and "Clear 3D
+  pen" name the way in use.
+- **Our reading**: the slider is how strongly the line covers what is under it. In the
+  reference its effect was not seen.
+- **A 3D line** is a thin tube along the points of the surface under the pointer, a little
+  above the bone. Where the pointer leaves the bone the line ends, and a new one begins where
+  it comes back. A stroke that sets out beside a bone begins where the pen first meets it
+  (ours: in the first browser test such a stroke drew nothing at all).
+- The colours are our own.
+- Drawing has no way from the keyboard.
+
+### D-76 Textbox and Sketch
+
+- **As in the reference (ADD-95, ADD-96)**: choosing the tool puts an empty box, or a dark
+  pad, on the view at once, with a grip at each corner and a bin. The banner of the text
+  holds its formats. An empty box says that a double click starts writing; a double click
+  opens the tool again on that box.
+- **Ours**: an empty box or pad that is there already is used again instead of a second one
+  on top of it. A handle at the top moves the box. One visit to a box is one step for Undo.
+- **What is kept** is a list of paragraphs with their formats, never HTML. Text that is pasted
+  comes in without the formats of the page it was copied from.
+
+### D-77 Import
+
+- **Ours**: in the reference nothing could be seen (ADD-98), and its sign may mean a picture.
+  The brief asks for the user's own GLB or OBJ file.
+- The file is read in the browser and goes nowhere. It is not kept: after a reload it is gone.
+- It stands beside the body, with a slider for its size, one for its turn, and a bin. A file
+  between 2 cm and 60 cm keeps its size, because it may be a bone; any other is brought to
+  40 cm, so that it is neither a speck nor hidden behind the list of the tools (millimetres
+  are often taken for metres).
+- A GLB that asks for files from an address is refused, because the app makes no requests to
+  anybody. The limit is 60 MB.
+- It can be looked at, not selected, hidden or cut.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
@@ -1449,9 +1545,19 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-68 | **A structure in a study mode is fitted again** when the window changes, unless the user has moved the view                                       | Not seen                                                                                                            |
 | D-69 | **The size of the patch that marks a measuring point**: 5 mm round it                                                                             | Seen as small patches, not measured (ADD-110)                                                                       |
 | D-71 | **The cut shows only what the model has, within 6 cm of the bone; five or seven slices; every bone but the ones named**                           | The rules of the reference are not known; its other systems come with later phases                                  |
+| D-72 | **In a tool the wheel, the right button, two fingers and the arrow keys still move the view**                                                     | The main button belongs to the tool (ADD-91); the others were not tried in the reference                            |
+| D-72 | **The view does not move when a tool is taken or left**                                                                                           | What is about to be clicked must not jump away                                                                      |
+| D-73 | **Enter labels the structure in the middle of the view**                                                                                          | Needed for keyboard use (DR-41)                                                                                     |
+| D-73 | **Labels, text boxes and pads keep clear of the list of the tools**                                                                               | Our window can be smaller than the one the reference was seen in                                                    |
+| D-74 | **A loop with one structure takes the front-most one under its middle**                                                                           | The loop was seen with everything only (ADD-92)                                                                     |
+| D-74 | **A line that waits for its scissors goes when the view moves; the study modes show the whole bone**                                              | Not seen                                                                                                            |
+| D-75 | **The slider of the pen is how strongly the line covers**                                                                                         | It was seen (ADD-94), its effect was not                                                                            |
+| D-75 | **A 3D stroke that sets out beside a bone begins where the pen first meets it**                                                                   | Not seen                                                                                                            |
+| D-76 | **A handle moves a box; an empty box is used again; text comes in without its old formats**                                                       | Not seen                                                                                                            |
+| D-77 | **Import as a whole**: GLB or OBJ, up to 60 MB, shown beside the body, never kept                                                                 | The brief asks for it; the reference showed nothing (ADD-98)                                                        |
 
 ## Open questions
 
 Collected in the section "Questions for you" of each report: `docs/PHASE_0_REPORT.md`,
 `docs/SKELETON_MODEL_REPORT.md`, `docs/PHASE_1_REPORT.md`, `docs/PHASE_2_REPORT.md`,
-`docs/PHASE_3_REPORT.md` and `docs/PHASE_4_REPORT.md`.
+`docs/PHASE_3_REPORT.md`, `docs/PHASE_4_REPORT.md` and `docs/PHASE_5_REPORT.md`.

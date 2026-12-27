@@ -11,10 +11,11 @@ the open **BodyParts3D** data set (© The Database Center for Life Science, CC B
 
 **Status:** Phase 0 (foundation), Phase 1 (viewer and camera), Phase 2 (Anatomy Tree,
 search, path and selection sheet), Phase 3 (hide, fade, the others, system layers and Undo
-for all of it) and Phase 4 (Isolate, the places of a bone, Slices) are built, and the
-placeholder skeleton has been replaced by a real model. See `docs/PHASE_0_REPORT.md`,
-`docs/SKELETON_MODEL_REPORT.md`, `docs/PHASE_1_REPORT.md`, `docs/PHASE_2_REPORT.md`,
-`docs/PHASE_3_REPORT.md` and `docs/PHASE_4_REPORT.md`.
+for all of it), Phase 4 (Isolate, the places of a bone, Slices) and Phase 5 (labels, cut,
+pen, text box, sketch, import) are built, and the placeholder skeleton has been replaced by
+a real model. See `docs/PHASE_0_REPORT.md`, `docs/SKELETON_MODEL_REPORT.md`,
+`docs/PHASE_1_REPORT.md`, `docs/PHASE_2_REPORT.md`, `docs/PHASE_3_REPORT.md`,
+`docs/PHASE_4_REPORT.md` and `docs/PHASE_5_REPORT.md`.
 
 ## Run it
 

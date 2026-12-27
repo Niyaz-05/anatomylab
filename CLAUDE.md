@@ -92,6 +92,11 @@ site, without asking again.
 - A study mode (Isolate, the viewer of the places of a bone, Slices) shares the one 3D view:
   it gives the view a `stage`, and nothing in it is a step for Undo (D-67). Where a place lies
   on a bone is a rule in its content file, worked out on the mesh (D-69, `docs/CONTENT_SPEC.md`).
+- A tool (Labels, Cut, Pen, Textbox, Sketch, Import) takes the frame of the window
+  (`features/tools/ToolFrame.tsx`, D-72). What it leaves on the view is in
+  `stores/annotations.ts` and drawn by `features/annotations`; a cut is part of what is shown
+  (`stores/visibility.ts`) and drawn by the shader (`viewer/cut.ts`). Each change is one step
+  for Undo.
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on
@@ -126,6 +131,8 @@ site, without asking again.
   line or a hint up by all of it: `Femur (Left) Thigh Bone`, `Muscular System Planned`.
 - `scripts/places.test.ts` applies every place of the content files to the real model and
   fails when one comes out empty or covers its bone: run it after changing an area.
+- Keys for the 3D view go to `getByRole('application', { name: /^3D model/ })`; the canvas
+  itself cannot take the focus. While the pointer is held down `settledPose` never settles.
 - `picture()` counts colours in a picture of the page without its text: the edges of letters
   are drawn in colour and were once counted as a selected bone.
 
