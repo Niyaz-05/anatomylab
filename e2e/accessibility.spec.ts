@@ -1,6 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
-import { clickStructure, expect, MESH_COUNT, openModel, test } from './support.ts';
+import type { Locator, Page } from '@playwright/test';
+import {
+  boxOf,
+  clickStructure,
+  drag,
+  drawnAt,
+  expect,
+  MESH_COUNT,
+  openModel,
+  test,
+} from './support.ts';
 
 /** WCAG 2.0, 2.1 and 2.2, levels A and AA. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -13,6 +22,12 @@ async function expectNoViolations(page: Page, what: string): Promise<void> {
     where: violation.nodes.map((node) => node.target.join(' ')),
   }));
   expect(found, `accessibility problems: ${what}`).toEqual([]);
+}
+
+/** Drags a line across the middle of a structure. */
+async function dragAcross(page: Page, meshId: string): Promise<void> {
+  const { x, y } = await drawnAt(page, (await boxOf(page, [meshId])).middle);
+  await drag(page, { x: x - 30, y }, { x: x + 30, y });
 }
 
 test.describe('accessibility checks', () => {
@@ -125,6 +140,48 @@ test.describe('accessibility checks', () => {
     await page.getByRole('button', { name: 'Slice 3' }).click();
     await expect(page.getByRole('region', { name: 'Slices Mode: Femur (Left)' })).toBeVisible();
     await expectNoViolations(page, 'Slices Mode');
+  });
+
+  test('the tools: labels, cuts, pen, text, sketch and import', async ({ page }) => {
+    test.setTimeout(300_000);
+    await openModel(page);
+    const take = async (name: string): Promise<Locator> => {
+      await page.getByRole('region', { name: 'Tools' }).getByRole('button', { name }).click();
+      const frame = page.getByRole('region', { name, exact: true });
+      await expect(frame).toBeVisible();
+      return frame;
+    };
+    await page.getByRole('button', { name: 'Tools', exact: true }).click();
+    await take('Labels');
+    await clickStructure(page, 'bone.femur.left');
+    await expect(page.getByRole('group', { name: 'Label: Femur (Left)' })).toBeVisible();
+    await expectNoViolations(page, 'Labels, one placed');
+
+    await take('Cut');
+    await dragAcross(page, 'bone.tibia.left');
+    await expect(page.getByRole('button', { name: /above the line/ })).toBeVisible();
+    await expectNoViolations(page, 'Cut, a line waiting');
+
+    const pen = await take('Pen');
+    await pen.getByRole('button', { name: /^Colour/ }).click();
+    await expect(page.getByRole('group', { name: 'Width' })).toBeVisible();
+    await expectNoViolations(page, 'Pen, choosing a colour');
+
+    await take('Textbox');
+    await expect(page.getByRole('textbox', { name: 'Text' })).toBeFocused();
+    await page.keyboard.type('Thigh bone');
+    await expectNoViolations(page, 'Textbox');
+
+    await take('Sketch');
+    await expect(page.getByRole('img', { name: /^Drawing with/ })).toBeVisible();
+    await expectNoViolations(page, 'Sketch');
+
+    const last = await take('Import');
+    await expectNoViolations(page, 'Import');
+    await last.getByRole('button', { name: 'Done' }).click();
+    // What the tools have left on the view of the main screen.
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expectNoViolations(page, 'main screen with a label and a text');
   });
 
   test('side panels', async ({ page }) => {

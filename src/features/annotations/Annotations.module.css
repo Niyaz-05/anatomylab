@@ -1,0 +1,287 @@
+/* What is written and drawn over the 3D view. Presses go through to the view between the boxes. */
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.strokes,
+.leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The line of a label: in colour for the bright one, grey for the others (ADD-86). */
+.leaders polyline {
+  stroke: var(--color-text-subtle);
+  stroke-width: 1.5;
+}
+
+.leaders polyline[data-state='bright'] {
+  stroke: var(--color-accent);
+}
+
+.card {
+  position: absolute;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-surface-1) 90%, transparent);
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  pointer-events: auto;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.card[data-state='bright'] {
+  z-index: 1;
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+/* Made in another view: nothing it says is true of this one, so it steps back (ADD-91). */
+.card[data-state='dim']:not(:hover, :focus-within) {
+  opacity: 0.35;
+}
+
+.cardName {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  line-height: var(--leading-tight);
+  text-align: start;
+}
+
+.card[data-state='bright'] .cardName {
+  padding-inline-end: 2.75rem;
+}
+
+.cardName strong {
+  font-weight: var(--weight-semibold);
+}
+
+.cardClose,
+.cardMore {
+  position: absolute;
+  top: -0.625rem;
+  right: -0.625rem;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.cardMore {
+  top: var(--space-1);
+  right: var(--space-4);
+  border-color: transparent;
+  background: transparent;
+}
+
+.cardClose svg,
+.cardMore svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.cardText {
+  max-height: 10rem;
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-2);
+  color: var(--color-text-muted);
+  line-height: var(--leading-normal);
+  overflow-y: auto;
+}
+
+/* A text box, or a pad to draw on. */
+.box {
+  position: absolute;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-surface-1) 88%, transparent);
+  pointer-events: auto;
+}
+
+.box[data-editing='true'] {
+  z-index: 2;
+  border-color: var(--color-accent);
+}
+
+.textArea {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+}
+
+.text {
+  min-height: 100%;
+  padding: var(--space-3);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  line-height: 1.4;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+.text :where(h3, h4, p, ul, ol) {
+  margin: 0 0 0.35em;
+}
+
+.text h3 {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+}
+
+.text h4 {
+  font-size: var(--text-lg);
+  line-height: 1.3;
+}
+
+.text :where(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+
+/* The app's own lists have no signs in front of their entries; a written one has. */
+.text ul {
+  list-style: disc;
+}
+
+.text ol {
+  list-style: decimal;
+}
+
+.hint {
+  position: absolute;
+  inset: var(--space-3) var(--space-3) auto;
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-md);
+  pointer-events: none;
+}
+
+.pad {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.pad[data-editing='true'] {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* A larger target than what is seen of it. */
+.grip {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: none;
+}
+
+.grip::before {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-1);
+  content: '';
+}
+
+.grip[data-x='-1'] {
+  left: -0.875rem;
+}
+
+.grip[data-x='1'] {
+  right: -0.875rem;
+}
+
+.grip[data-y='-1'] {
+  top: -0.875rem;
+}
+
+.grip[data-y='1'] {
+  bottom: -0.875rem;
+}
+
+.grip[data-x='1'][data-y='1'],
+.grip[data-x='-1'][data-y='-1'] {
+  cursor: nwse-resize;
+}
+
+.grip[data-x='-1'][data-y='1'],
+.grip[data-x='1'][data-y='-1'] {
+  cursor: nesw-resize;
+}
+
+.boxTools {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: var(--space-3);
+  display: flex;
+  gap: var(--space-1);
+}
+
+.boxButton {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.boxButton svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.moves {
+  cursor: move;
+  touch-action: none;
+}
+
+/* For the keyboard: a box has no double click there. */
+.openBox {
+  position: absolute;
+  right: var(--space-1);
+  bottom: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-3);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+}
+
+.openBox:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

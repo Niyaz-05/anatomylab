@@ -76,8 +76,14 @@ function AvailableSystem({ entry }: { entry: SystemBarEntry }) {
     Math.min(entry.layers.length, stepOf(store.systems, entry.systemId)),
   );
   const hasOverrides = useVisibilityStore((store) =>
-    systemHasOverrides(entry.systemId, store.overrides, systemOf),
+    systemHasOverrides(entry.systemId, store, systemOf),
   );
+  const hasCuts = useVisibilityStore((store) =>
+    systemHasOverrides(entry.systemId, { overrides: {}, cuts: store.cuts }, systemOf),
+  );
+  const badgeText = hasCuts
+    ? 'some structures are hidden, faded or cut'
+    : 'some structures are hidden or faded';
   const stepLabel = (value: number): string =>
     value === 0 ? 'Off' : (entry.layers[value - 1]?.label ?? 'On');
   /** What a step is called in the history. */
@@ -104,7 +110,7 @@ function AvailableSystem({ entry }: { entry: SystemBarEntry }) {
           showLabel
           size="lg"
           icon={<SystemIcon name={entry.icon} />}
-          badge={hasOverrides ? 'some structures are hidden or faded' : undefined}
+          badge={hasOverrides ? badgeText : undefined}
           badgeIcon={<PartlyIcon />}
           className={step > 0 ? styles.on : undefined}
         />

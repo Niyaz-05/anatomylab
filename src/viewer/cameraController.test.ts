@@ -1239,3 +1239,65 @@ describe('camera controller: reporting and requested moves', () => {
     expectPose(controller.pose(), released);
   });
 });
+
+describe('a tool that has the main button', () => {
+  const log: string[] = [];
+  const tool = {
+    down: ({ x, y }: { x: number; y: number }) => log.push(`down ${x} ${y}`),
+    move: ({ x, y }: { x: number; y: number }) => log.push(`move ${x} ${y}`),
+    up: ({ x, y }: { x: number; y: number }) => log.push(`up ${x} ${y}`),
+    cancel: () => log.push('cancel'),
+  };
+  beforeEach(() => {
+    log.length = 0;
+    controller.setTool(tool);
+  });
+
+  it('gets the presses, and the view stays where it is', () => {
+    const before = controller.pose();
+    drag([
+      [100, 100],
+      [101, 100],
+      [150, 120],
+    ]);
+    // The tool hears of the smallest move: for a pen there is no slack.
+    expect(log).toEqual(['down 100 100', 'move 101 100', 'move 150 120', 'up 150 120']);
+    expect(controller.pose()).toEqual(before);
+    expect(clicks).toHaveLength(0);
+    expect(gestures).toHaveLength(0);
+  });
+
+  it('leaves the wheel and the right button to the view (our design)', () => {
+    const before = controller.pose();
+    drag(
+      [
+        [400, 300],
+        [440, 300],
+      ],
+      { button: 2 },
+    );
+    expect(log).toEqual([]);
+    expect(controller.pose()).not.toEqual(before);
+  });
+
+  it('loses the press to a second finger', () => {
+    fire('pointerdown', 100, 100, { pointerType: 'touch', pointerId: 1 });
+    fire('pointerdown', 200, 100, { pointerType: 'touch', pointerId: 2 });
+    expect(log).toEqual(['down 100 100', 'cancel']);
+    fire('pointermove', 260, 100, { pointerType: 'touch', pointerId: 2 });
+    fire('pointerup', 260, 100, { pointerType: 'touch', pointerId: 2 });
+    fire('pointerup', 100, 100, { pointerType: 'touch', pointerId: 1 });
+    expect(log).toHaveLength(2);
+  });
+
+  it('is told when it is taken away in the middle of a press, and hears no more', () => {
+    fire('pointerdown', 100, 100);
+    controller.setTool(null);
+    expect(log).toEqual(['down 100 100', 'cancel']);
+    drag([
+      [400, 300],
+      [440, 300],
+    ]);
+    expect(log).toHaveLength(2);
+  });
+});

@@ -7,6 +7,7 @@ import { setViewerHandle, setViewerUnavailable } from '@/features/viewport/viewe
 import { actions, resetModelState, setCameraFramer } from '@/stores/actions';
 import { DEFAULT_PREFERENCES, usePreferencesStore } from '@/stores/preferences';
 import { resetStudyState } from '@/stores/study';
+import { resetToolsState } from '@/stores/tools';
 import { DEFAULT_TAB, useUiStore } from '@/stores/ui';
 
 /**
@@ -25,6 +26,7 @@ export async function renderApp(): Promise<ReturnType<typeof userEvent.setup>> {
 export function resetApp(): void {
   resetModelState();
   resetStudyState();
+  resetToolsState();
   setCameraFramer(null);
   setViewerHandle(null);
   setViewerUnavailable(false);

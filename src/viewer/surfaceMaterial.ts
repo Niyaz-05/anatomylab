@@ -52,6 +52,14 @@ export interface SurfaceOptions {
    * it from bone.
    */
   readonly occlusion?: number;
+  /**
+   * For a mesh that was cut open (viewer/cut.ts): the colour of its inside.
+   * A mesh is a skin with nothing in it. Wherever the inner side of that skin
+   * is seen through a cut, one flat colour without light or shade is drawn, and
+   * the eye reads it as the face of the cut: a flat face has one colour all
+   * over, whatever lies behind it.
+   */
+  readonly cutColour?: string;
 }
 
 const DECLARATIONS = /* glsl */ `
@@ -143,6 +151,10 @@ reflectedLight.indirectSpecular *= bakedLight;
 reflectedLight.directSpecular *= mix(0.35, 1.0, bakedLight);
 `;
 
+const CUT_FACE = /* glsl */ `
+if (!gl_FrontFacing) outgoingLight = uCutColour;
+`;
+
 export function createSurfaceMaterial(options: SurfaceOptions): MeshPhysicalMaterial {
   const material = new MeshPhysicalMaterial({
     color: options.color,
@@ -166,12 +178,14 @@ export function createSurfaceMaterial(options: SurfaceOptions): MeshPhysicalMate
   }
   const shade = new Color(options.shade);
   const tinted = options.tinted === true;
+  const cut = options.cutColour === undefined ? null : new Color(options.cutColour);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSceneLight = { value: options.sceneLight === false ? 0 : 1 };
     shader.uniforms.uOcclusion = { value: options.occlusion ?? 1 };
     shader.uniforms.uShade = { value: shade };
     shader.uniforms.uVariation = { value: options.variation };
     shader.uniforms.uRelief = { value: options.relief ?? 1 };
+    if (cut) shader.uniforms.uCutColour = { value: cut };
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -184,13 +198,18 @@ export function createSurfaceMaterial(options: SurfaceOptions): MeshPhysicalMate
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\n${DECLARATIONS}${tinted ? '\nvarying vec4 vTint;' : ''}`,
+        `#include <common>\n${DECLARATIONS}${tinted ? '\nvarying vec4 vTint;' : ''}${
+          cut ? '\nuniform vec3 uCutColour;' : ''
+        }`,
       )
       .replace('#include <color_fragment>', tinted ? `${TINT}${COLOUR}` : COLOUR)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${RELIEF}`)
-      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${OCCLUDED_HIGHLIGHTS}`);
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${OCCLUDED_HIGHLIGHTS}`)
+      .replace('#include <opaque_fragment>', `${cut ? CUT_FACE : ''}#include <opaque_fragment>`);
   };
-  // All surface materials share one shader program; the tinted ones share a second.
-  material.customProgramCacheKey = () => (tinted ? 'anatomy-surface-3-tint' : 'anatomy-surface-3');
+  // All surface materials share one shader program; the tinted ones share a
+  // second, and those of a mesh that was cut open a third.
+  material.customProgramCacheKey = () =>
+    `anatomy-surface-4${tinted ? '-tint' : ''}${cut ? '-cut' : ''}`;
   return material;
 }

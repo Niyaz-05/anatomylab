@@ -1,3 +1,4 @@
+import { type Annotations, type Label, NO_ANNOTATIONS, useAnnotationsStore } from './annotations';
 import {
   type CameraPose,
   DEFAULT_CAMERA_POSE,
@@ -8,8 +9,10 @@ import {
 import { type Command, composeCommands, useHistoryStore } from './history';
 import { useSelectionStore } from './selection';
 import {
+  type Cut,
   DEFAULT_SYSTEMS,
   type EffectiveVisibility,
+  NO_CUTS,
   type OthersPlan,
   type Reveal,
   sameVisibility,
@@ -115,8 +118,8 @@ function framingCommand(label: string, framing: CameraFraming): Command {
 }
 
 const visibilityNow = (): VisibilitySnapshot => {
-  const { overrides, systems, others } = useVisibilityStore.getState();
-  return { overrides, systems, others };
+  const { overrides, systems, others, cuts } = useVisibilityStore.getState();
+  return { overrides, systems, others, cuts };
 };
 
 /**
@@ -136,6 +139,36 @@ function visibilityCommand(label: string, change: VisibilitySnapshot): Command |
     },
     revert: () => {
       useVisibilityStore.getState().replace(before);
+    },
+  };
+}
+
+/**
+ * A change of what is written and drawn on the view. `activeLabelId` is given
+ * where the change also decides which label is the bright one.
+ */
+function annotationCommand(
+  label: string,
+  change: Partial<Annotations>,
+  activeLabelId?: string | null,
+): Command {
+  const state = useAnnotationsStore.getState();
+  const before: Partial<Annotations> = Object.fromEntries(
+    (Object.keys(change) as (keyof Annotations)[]).map((key) => [key, state[key]]),
+  );
+  const activeBefore = state.activeLabelId;
+  const put = (what: Partial<Annotations>, active: string | null): void => {
+    const store = useAnnotationsStore.getState();
+    store.change(what);
+    if (activeLabelId !== undefined) store.setActiveLabel(active);
+  };
+  return {
+    label,
+    apply: () => {
+      put(change, activeLabelId ?? null);
+    },
+    revert: () => {
+      put(before, activeBefore);
     },
   };
 }
@@ -313,6 +346,56 @@ export const actions = {
     executeAll(steps, label);
   },
 
+  /** Takes a piece away from some structures (F-35, D-74). */
+  cut(cut: Cut, name: string): void {
+    flushCameraGesture();
+    if (cut.nodeIds.length === 0) return;
+    const now = visibilityNow();
+    const command = visibilityCommand(`Cut ${name}`, { ...now, cuts: [...now.cuts, cut] });
+    if (command) execute(command);
+  },
+
+  /** Makes everything that was cut whole again (ADD-93). */
+  clearCuts(): void {
+    flushCameraGesture();
+    const now = visibilityNow();
+    if (now.cuts.length === 0) return;
+    const command = visibilityCommand('Clear all cuts', { ...now, cuts: NO_CUTS });
+    if (command) execute(command);
+  },
+
+  /** Puts a label on the view; it is the bright one then (ADD-86). */
+  addLabel(label: Label, name: string): void {
+    flushCameraGesture();
+    const labels = [...useAnnotationsStore.getState().labels, label];
+    execute(annotationCommand(`Label ${name}`, { labels }, label.id));
+  },
+
+  removeLabel(labelId: string, name: string): void {
+    flushCameraGesture();
+    const labels = useAnnotationsStore.getState().labels.filter((label) => label.id !== labelId);
+    execute(annotationCommand(`Remove the label ${name}`, { labels }, null));
+  },
+
+  /**
+   * A click on a label: it becomes the bright one, and the view goes back to
+   * where the label was made (ADD-91). Only the move of the view is a step for
+   * Undo; which label is bright is not (our design).
+   */
+  chooseLabel(label: Label, name: string): void {
+    flushCameraGesture();
+    useAnnotationsStore.getState().setActiveLabel(label.id);
+    if (!posesEqual(label.pose, useCameraStore.getState().pose)) {
+      execute(cameraCommand(`Go to the label ${name}`, label.pose, false));
+    }
+  },
+
+  /** Any other change of what is written and drawn on the view, as one step for Undo. */
+  annotate(label: string, change: Partial<Annotations>): void {
+    flushCameraGesture();
+    execute(annotationCommand(label, change));
+  },
+
   undo(): void {
     flushCameraGesture();
     useHistoryStore.getState().undo();
@@ -335,6 +418,12 @@ export function resetModelState(): void {
     isDefault: true,
     pivot: null,
   });
-  useVisibilityStore.setState({ overrides: {}, systems: DEFAULT_SYSTEMS, others: null });
+  useVisibilityStore.setState({
+    overrides: {},
+    systems: DEFAULT_SYSTEMS,
+    others: null,
+    cuts: NO_CUTS,
+  });
+  useAnnotationsStore.setState({ ...NO_ANNOTATIONS, activeLabelId: null });
   useHistoryStore.getState().clear();
 }

@@ -3,12 +3,15 @@ import { Button, viewportTokens } from '@/design-system';
 import { table } from '@/features/anatomy/anatomy';
 import { useReducedMotion } from '@/features/settings/useReducedMotion';
 import { useStudyStage } from '@/features/study/useStudyStage';
+import { guestsOf, useImportedObjects } from '@/features/tools/importedObjects';
 import { actions, setCameraFramer, setCameraGestureFlusher } from '@/stores/actions';
+import { useAnnotationsStore } from '@/stores/annotations';
 import { CAMERA_FOV, DEFAULT_CAMERA_POSE, useCameraStore } from '@/stores/camera';
 import { usePreferencesStore } from '@/stores/preferences';
 import { useSelectionStore } from '@/stores/selection';
 import { useStudyStore } from '@/stores/study';
-import { useVisibilityStore } from '@/stores/visibility';
+import { useToolsStore } from '@/stores/tools';
+import { NO_CUTS, useVisibilityStore } from '@/stores/visibility';
 import {
   createGlbSource,
   isSoftwareRenderer,
@@ -24,6 +27,7 @@ import { AllOffNote } from './AllOffNote';
 import {
   createDisplayStates,
   createMeshDescriptors,
+  cutShapesOf,
   selectedMeshIdsOf,
   stageDisplayStates,
 } from './descriptors';
@@ -211,6 +215,13 @@ export default function ModelViewport() {
   const overrides = useVisibilityStore((store) => store.overrides);
   const systems = useVisibilityStore((store) => store.systems);
   const others = useVisibilityStore((store) => store.others);
+  const cuts = useVisibilityStore((store) => store.cuts);
+  // What a line of the Cut tool has crossed is marked in place of the selection.
+  const cutting = useToolsStore((store) => store.cutting);
+  const draft = useToolsStore((store) => store.draft);
+  const modelStrokes = useAnnotationsStore((store) => store.modelStrokes);
+  const imports = useAnnotationsStore((store) => store.imports);
+  const objects = useImportedObjects();
   const pose = useCameraStore((store) => store.pose);
   const moveRequest = useCameraStore((store) => store.moveRequest);
   const pivot = useCameraStore((store) => store.pivot);
@@ -236,8 +247,20 @@ export default function ModelViewport() {
     [stage, overrides, systems, others],
   );
   const selectedMeshIds = useMemo(
-    () => (stage ? new Set(stage.markedMeshIds) : selectedMeshIdsOf(selectedIds)),
-    [stage, selectedIds],
+    () => (stage ? new Set(stage.markedMeshIds) : selectedMeshIdsOf(cutting ?? selectedIds)),
+    [stage, cutting, selectedIds],
+  );
+  // A mode shows a structure whole and by itself (our reading: no tool was used
+  // in the reference before a mode was opened).
+  const cutShapes = useMemo(() => cutShapesOf(stage ? NO_CUTS : cuts), [stage, cuts]);
+  const strokes = useMemo(
+    () =>
+      stage ? [] : draft?.way === 'model' ? [...modelStrokes, draft.stroke] : [...modelStrokes],
+    [stage, draft, modelStrokes],
+  );
+  const guests = useMemo(
+    () => (stage ? [] : guestsOf(imports, objects)),
+    [stage, imports, objects],
   );
 
   const unavailable = state.phase === 'error' || state.phase === 'cancelled';
@@ -302,6 +325,9 @@ export default function ModelViewport() {
           stageTurn={stageTurn}
           covered={covered}
           paint={stage?.paint}
+          cuts={cutShapes}
+          strokes={strokes}
+          guests={guests}
           reducedMotion={reducedMotion}
           maxPixelRatio={PIXEL_RATIO[quality]}
           onPick={pick}

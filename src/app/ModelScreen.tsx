@@ -1,6 +1,7 @@
 import { type JSX, lazy, Suspense } from 'react';
 import { useMediaQuery, WIDE_LAYOUT_MIN_WIDTH } from '@/design-system';
 import { table } from '@/features/anatomy/anatomy';
+import { AnnotationLayer } from '@/features/annotations/AnnotationLayer';
 import { SearchPanel } from '@/features/search/SearchPanel';
 import { SelectionActions } from '@/features/selection/SelectionActions';
 import { SelectionSheet } from '@/features/selection/SelectionSheet';
@@ -9,11 +10,13 @@ import { PANEL_REGION_ID } from '@/features/sidebar/panelRegion';
 import { Sidebar } from '@/features/sidebar/Sidebar';
 import { StudyScreen } from '@/features/study/StudyScreen';
 import { SystemBar } from '@/features/system-bar/SystemBar';
+import { ToolScreen } from '@/features/tools/ToolScreen';
 import { ToolsPanel } from '@/features/tools/ToolsPanel';
 import { TopBar } from '@/features/topbar/TopBar';
 import { TreePanel } from '@/features/tree/TreePanel';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
 import { useStudyStore } from '@/stores/study';
+import { useToolsStore } from '@/stores/tools';
 import { type PanelId, useUiStore } from '@/stores/ui';
 import styles from './ModelScreen.module.css';
 
@@ -38,12 +41,19 @@ const PANELS: Readonly<Record<PanelId, () => JSX.Element>> = {
  * window instead: its screen lies over the same 3D view, and the bars and
  * panels of the main screen are away until it is left (`06_21`, `08_04`).
  * Slices is the exception: there the side bar stays, dimmed (`06_18`).
+ *
+ * A tool changes the frame as well (ADD-85): its banner and its list stand in
+ * place of the side bar, the panels and the bar of the systems. What the tools
+ * leave on the view is there with and without a tool, but not in a mode.
  */
 export function ModelScreen() {
   const wide = useMediaQuery(`(min-width: ${WIDE_LAYOUT_MIN_WIDTH}px)`);
   const selectedId = useSelectionStore(selectPrimaryId);
   const openPanel = useUiStore((state) => state.openPanel);
   const mode = useStudyStore((state) => state.mode);
+  const active = useToolsStore((state) => state.active);
+  // A mode is opened from the main screen only, where no tool is in use.
+  const tool = mode ? null : active;
   const node = selectedId === undefined ? undefined : table.get(selectedId);
   const OpenPanel = openPanel === null ? null : PANELS[openPanel];
 
@@ -51,9 +61,14 @@ export function ModelScreen() {
     <div className={styles.screen}>
       <h1 className="visually-hidden">3D model</h1>
       <div className={styles.stage}>
-        {mode ? null : <TopBar />}
+        {mode || tool ? null : <TopBar />}
         {/* A cut covers the view completely: nobody may turn what cannot be seen. */}
-        <main className={styles.viewport} aria-label="3D model" inert={mode?.kind === 'slices'}>
+        <main
+          className={styles.viewport}
+          aria-label="3D model"
+          data-tool={tool ?? undefined}
+          inert={mode?.kind === 'slices'}
+        >
           <Suspense
             fallback={
               <p className={styles.loading} role="status">
@@ -63,9 +78,12 @@ export function ModelScreen() {
           >
             <ModelViewport />
           </Suspense>
+          {mode ? null : <AnnotationLayer />}
         </main>
         {mode ? (
           <StudyScreen mode={mode} />
+        ) : tool ? (
+          <ToolScreen key={tool} tool={tool} />
         ) : (
           <>
             <div className={styles.middle}>
@@ -89,7 +107,7 @@ export function ModelScreen() {
           </>
         )}
       </div>
-      {mode === null ? <Sidebar /> : null}
+      {mode === null && tool === null ? <Sidebar /> : null}
       {mode?.kind === 'slices' ? (
         <div className={styles.resting} inert>
           <Sidebar />

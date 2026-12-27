@@ -20,6 +20,7 @@ const THEME: ViewerTheme = {
   jointCartilage: '#b0c0d0',
   tooth: '#f0f0e8',
   shade: '#403020',
+  cutFace: '#805040',
   fadedOpacity: 0.2,
 };
 
@@ -336,6 +337,58 @@ describe('the model in the 3D view', () => {
     expect(model.meshCount).toBe(2);
     expect(model.missing).toEqual(['bone.b']);
     expect(model.mesh('bone.b')).toBeUndefined();
+    model.dispose();
+  });
+});
+
+describe('cuts', () => {
+  /** Takes away what lies right of x = 0. */
+  const half = { type: 'planes', planes: [[1, 0, 0, 0]] } as const;
+  const right = (model: Model, meshId: string): number => {
+    const geometry = model.mesh(meshId)?.geometry;
+    geometry?.computeBoundingBox();
+    return geometry?.boundingBox?.max.x ?? Number.NaN;
+  };
+
+  it('take a piece of a bone and of the surface on it, and leave the others whole', () => {
+    const model = new Model(DESCRIPTORS, level(4), THEME);
+    const whole = model.mesh('bone.a')?.geometry;
+    const neighbour = model.mesh('bone.b')?.geometry;
+    model.setCuts([{ region: half, meshIds: ['bone.a'] }]);
+    model.apply(new Map(), new Set());
+    expect(right(model, 'bone.a')).toBeCloseTo(0);
+    expect(right(model, 'feature.a.facet')).toBeCloseTo(0);
+    expect(model.mesh('bone.b')?.geometry).toBe(neighbour);
+    expect(model.levelOf('bone.a')).toBe(whole);
+    // The place where the bone was is empty: a click there hits nothing.
+    const camera = new PerspectiveCamera(30, 1, 0.01, 10);
+    camera.position.set(0, 0, 0.2);
+    expect(model.hit(camera, 0.2, 0)).toBeUndefined();
+    expect(model.hit(camera, -0.2, 0)?.meshId).toBe('bone.a');
+
+    model.setCuts([]);
+    model.apply(new Map(), new Set());
+    expect(model.mesh('bone.a')?.geometry).toBe(whole);
+    model.dispose();
+  });
+
+  it('are made in the detailed level too, when the bone is looked at closely', () => {
+    const model = new Model(DESCRIPTORS, level(2), THEME);
+    model.addDetail(level(8));
+    model.setCuts([{ region: half, meshIds: ['bone.a'] }]);
+    model.apply(new Map(), new Set());
+    const coarse = model.mesh('bone.a')?.geometry;
+    const camera = new PerspectiveCamera(30, 1, 0.001, 10);
+    camera.position.set(0, 0, 0.05);
+    camera.updateMatrixWorld();
+    model.updateDetail(camera, 800);
+    expect(model.usesDetail('bone.a')).toBe(true);
+    expect(model.mesh('bone.a')?.geometry).not.toBe(coarse);
+    expect(right(model, 'bone.a')).toBeCloseTo(0);
+    camera.position.set(0, 0, 5);
+    camera.updateMatrixWorld();
+    model.updateDetail(camera, 800);
+    expect(model.mesh('bone.a')?.geometry).toBe(coarse);
     model.dispose();
   });
 });

@@ -12,6 +12,7 @@ const THEME: ViewerTheme = {
   jointCartilage: '#b0c0d0',
   tooth: '#f0f0e8',
   shade: '#403020',
+  cutFace: '#805040',
   fadedOpacity: 0.2,
 };
 const DESCRIPTORS: MeshDescriptor[] = [

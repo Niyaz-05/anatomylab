@@ -31,6 +31,11 @@
   inset: 0;
 }
 
+/* A tool that works where the pointer is: the pointer shows the exact place. */
+.viewport:is([data-tool='labels'], [data-tool='cut'], [data-tool='pen']) canvas {
+  cursor: crosshair;
+}
+
 .stage > :not(.viewport) {
   position: relative;
   z-index: var(--z-chrome);

@@ -1,9 +1,10 @@
-import type { BufferGeometry } from 'three';
+import type { BufferGeometry, Object3D } from 'three';
+import type { CutPlane, CutRegion, CutShape } from './cut';
 import type { PaintArea } from './regions/areas';
 import type { PaintPlace } from './regions/places';
 import type { SectionOutline } from './section';
 
-export type { PaintArea, PaintPlace, SectionOutline };
+export type { CutPlane, CutRegion, CutShape, PaintArea, PaintPlace, SectionOutline };
 
 /**
  * The viewer knows meshes, not anatomy. Everything it is told about a mesh is
@@ -109,6 +110,59 @@ export interface SnapshotRequest {
   readonly into: PictureCanvas;
 }
 
+/** A stroke that lies on the surface of the model (see strokes.ts). */
+export interface SurfaceStroke {
+  readonly id: string;
+  readonly colour: string;
+  readonly opacity: number;
+  /** Half its thickness, in metres. */
+  readonly radius: number;
+  /** The places it runs over; it has a gap between two lines. */
+  readonly lines: readonly (readonly Vec3Tuple[])[];
+}
+
+/** Something that is no part of the model and is shown beside it: a 3D file of the user's own. */
+export interface GuestObject {
+  readonly id: string;
+  readonly object: Object3D;
+  /** Where its middle is. */
+  readonly position: Vec3Tuple;
+  readonly scale: number;
+  /** Turned round its upright axis, in radians. */
+  readonly turn: number;
+}
+
+/** A place of the picture, in CSS pixels from the top left corner of the canvas. */
+export interface PicturePoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** What lies under a place of the picture. */
+export interface SurfacePoint {
+  readonly meshId: string;
+  /** The mesh itself or, for a surface patch, the bone it lies on. */
+  readonly hostMeshId: string;
+  readonly point: Vec3Tuple;
+  /** The direction the surface looks to there, always towards the eye. */
+  readonly normal: Vec3Tuple;
+  /** How much of the model one CSS pixel covers there, in metres. */
+  readonly metresPerPixel: number;
+}
+
+/**
+ * Takes the presses of the main button for itself while a tool is in use. The
+ * wheel, the other buttons, two fingers and the keys still move the view: our
+ * design, so that a place can be brought into view without leaving the tool.
+ */
+export interface PointerTool {
+  down: (at: PicturePoint) => void;
+  move: (at: PicturePoint) => void;
+  up: (at: PicturePoint) => void;
+  /** The press ended without a release: a second finger came, or the browser took it. */
+  cancel: () => void;
+}
+
 export interface LoadedGeometries {
   readonly geometries: ReadonlyMap<string, BufferGeometry>;
   /**
@@ -146,6 +200,8 @@ export interface ViewerTheme {
   readonly tooth: string;
   /** Colour that hollows and crevices of a surface tend to. */
   readonly shade: string;
+  /** The face of a cut through a bone (see viewer/cut.ts). */
+  readonly cutFace: string;
   readonly fadedOpacity: number;
 }
 
@@ -188,6 +244,27 @@ export interface ViewerHandle {
   bounds(meshIds: readonly string[]): { min: Vec3Tuple; max: Vec3Tuple } | null;
   /** The lines in which every solid mesh of the model crosses a height (see section.ts). */
   section(level: number): SectionOutline[];
+
+  /** Hands the main button to a tool, or gives it back to the view. */
+  setPointerTool(tool: PointerTool | null): void;
+  /** Where the view stands at this moment, also in the middle of a move. */
+  pose(): ViewPose;
+  /** The size of the picture, in CSS pixels. */
+  size(): { readonly width: number; readonly height: number };
+  /** Called after every frame in which the view or its size has changed. Returns how to stop that. */
+  onViewChange(listener: () => void): () => void;
+  /** Where a point of the model is drawn, with the view as it is or as it stands in `pose`; null behind the eye. */
+  project(point: Vec3Tuple, pose?: ViewPose): PicturePoint | null;
+  /** What is under a place of the picture; null for nothing. */
+  surfaceAt(at: PicturePoint): SurfacePoint | null;
+  /** The solid meshes in view that a line on the picture crosses, also those behind others. */
+  crossedBy(from: PicturePoint, to: PicturePoint): string[];
+  /** The solid meshes in view of which something lies inside an outline drawn on the picture. */
+  under(outline: readonly PicturePoint[]): string[];
+  /** The plane that a line on the picture stands for, positive on the side of `toward`. */
+  planeOf(from: PicturePoint, to: PicturePoint, toward: PicturePoint): CutPlane | null;
+  /** What the eye sees inside an outline drawn on the picture. */
+  tubeOf(outline: readonly PicturePoint[]): CutRegion | null;
 }
 
 /** Hooks for automated tests and debugging. Not used by the app itself. */
@@ -219,6 +296,8 @@ export interface ViewerDebugApi {
   displayOf(meshId: string): MeshDisplayState | null;
   /** Whether the mesh is drawn in the colour of the selection at the moment. */
   marked(meshId: string): boolean;
+  /** How much of a mesh is left after the cuts, 0 to 1, by the area of its surface. */
+  leftOf(meshId: string): number | null;
   /** Where a point of the model is drawn (CSS pixels from the top-left corner of the canvas); null behind the eye. */
   project(point: Vec3Tuple): { x: number; y: number } | null;
   /** The box round the given meshes. */

@@ -82,6 +82,8 @@
   --size-rail: 4.5rem;
   --size-system-bar: 4.75rem;
   --size-panel: 22.5rem;
+  /* The list of the tools while one is in use. */
+  --size-tool-list: 13.75rem;
   /* Wide layout: the list of sections of a selection, and the section beside it. */
   --size-list-column: 13.5rem;
   --size-section-column: 20rem;

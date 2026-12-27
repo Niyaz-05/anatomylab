@@ -14,9 +14,10 @@ import { trailEndFor } from './trail';
  * Home, Undo, Redo and the path of the selection. As in the research (UI
  * Inventory §1), each button is shown only while it can do something: Home
  * when the view is not the default one, Undo and Redo when there is a step.
- * The level of the path that is selected is marked.
+ * The level of the path that is selected is marked. While a tool is in use
+ * the path is away (ADD-85).
  */
-export function TopBar() {
+export function TopBar({ pathHidden = false }: { pathHidden?: boolean }) {
   const viewMoved = useCameraStore((state) => !state.isDefault);
   const undoLabel = useHistoryStore((state) => state.past.at(-1)?.label);
   const redoLabel = useHistoryStore((state) => state.future[0]?.label);
@@ -65,7 +66,7 @@ export function TopBar() {
           />
         ) : null}
       </div>
-      {crumbs.length > 0 ? (
+      {crumbs.length > 0 && !pathHidden ? (
         <Breadcrumb
           label="Location of the selection"
           items={crumbs}

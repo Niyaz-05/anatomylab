@@ -297,7 +297,9 @@ test.describe('side panels', () => {
     await nav.getByRole('button', { name: 'Tools' }).click();
     const tools = page.getByRole('region', { name: 'Tools', exact: true });
     await expect(tools.getByRole('button')).toHaveCount(11);
-    await expect(tools.getByRole('button', { name: 'Labels' })).toBeDisabled();
+    // What is built can be used; the four that wait for the owner are dimmed.
+    await expect(tools.getByRole('button', { name: 'Labels' })).toBeEnabled();
+    await expect(tools.getByRole('button', { name: 'Fracture' })).toBeDisabled();
     await expect(nav.getByRole('button', { name: 'Tools' })).toHaveAttribute(
       'aria-expanded',
       'true',

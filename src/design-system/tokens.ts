@@ -17,6 +17,8 @@ export const viewportTokens = {
   tooth: '#ebe6d8',
   /** Colour that hollows and crevices tend to: a warm dark brown, never black. */
   shade: '#3b2d25',
+  /** The face of a cut through a bone: flat, darker and redder than its outside (ADD-92). Our own value. */
+  cutFace: '#8a5a45',
   /** Opacity of a faded structure. */
   fadedOpacity: 0.16,
   /**

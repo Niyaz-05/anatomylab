@@ -14,7 +14,9 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { cutField, type CutRegion, type CutShape } from './cut';
 import { positionsOf } from './regions/arrays';
+import { paintGeometry } from './regions/paint';
 import { closeOutline, cutAtLevel, type SectionOutline } from './section';
 import { createSurfaceMaterial } from './surfaceMaterial';
 import type {
@@ -61,6 +63,8 @@ export interface Hit {
   readonly meshId: string;
   /** The point of the surface that was hit. */
   readonly point: Vector3;
+  /** The direction the triangle there looks to, if it is known. */
+  readonly normal: Vector3 | undefined;
   /** How far that point is from the eye. */
   readonly distance: number;
 }
@@ -94,6 +98,8 @@ interface MaterialSet {
   readonly painted: Material;
   /** The same for a surface patch, which lies a hair above its bone. */
   readonly paintedPatch: Material;
+  /** For a mesh that was cut open: it stands alone then, and its inside is the face of the cut. */
+  readonly cut: LitMaterials;
 }
 
 function createMaterials(theme: ViewerTheme): MaterialSet {
@@ -120,51 +126,60 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
     emissive: theme.selection,
     emissiveIntensity: 0.16,
   };
-  const lit = (sceneLight: boolean): LitMaterials => ({
-    base: {
-      bone: createSurfaceMaterial({
-        color: theme.bone,
-        roughness: 0.58,
-        shade,
-        variation: 1,
-        sceneLight,
-      }),
-      tooth: createSurfaceMaterial({
-        color: theme.tooth,
-        roughness: 0.3,
-        shade,
-        variation: 0.25,
-        clearcoat: 0.5,
-        sceneLight,
-      }),
-      cartilage: createSurfaceMaterial({
-        color: theme.cartilage,
-        roughness: 0.42,
-        shade,
-        variation: 0.45,
-        sceneLight,
-      }),
-      patch: createSurfaceMaterial({
-        color: theme.jointCartilage,
-        roughness: 0.38,
-        shade,
-        variation: 0.3,
+  const lit = (sceneLight: boolean, cutOpen = false): LitMaterials => {
+    const inside = cutOpen ? { cutColour: theme.cutFace } : {};
+    return {
+      base: {
+        bone: createSurfaceMaterial({
+          color: theme.bone,
+          roughness: 0.58,
+          shade,
+          variation: 1,
+          sceneLight,
+          ...inside,
+        }),
+        tooth: createSurfaceMaterial({
+          color: theme.tooth,
+          roughness: 0.3,
+          shade,
+          variation: 0.25,
+          clearcoat: 0.5,
+          sceneLight,
+          ...inside,
+        }),
+        cartilage: createSurfaceMaterial({
+          color: theme.cartilage,
+          roughness: 0.42,
+          shade,
+          variation: 0.45,
+          sceneLight,
+          ...inside,
+        }),
+        patch: createSurfaceMaterial({
+          color: theme.jointCartilage,
+          roughness: 0.38,
+          shade,
+          variation: 0.3,
+          lifted: true,
+          occlusion: PATCH_OCCLUSION,
+          sceneLight,
+          ...inside,
+        }),
+      },
+      selected: createSurfaceMaterial({ ...selection, sceneLight, ...inside }),
+      selectedPatch: createSurfaceMaterial({
+        ...selection,
         lifted: true,
         occlusion: PATCH_OCCLUSION,
         sceneLight,
+        ...inside,
       }),
-    },
-    selected: createSurfaceMaterial({ ...selection, sceneLight }),
-    selectedPatch: createSurfaceMaterial({
-      ...selection,
-      lifted: true,
-      occlusion: PATCH_OCCLUSION,
-      sceneLight,
-    }),
-  });
+    };
+  };
   return {
     among: lit(true),
     alone: lit(false),
+    cut: lit(false, true),
     faded: {
       bone: ghost(theme.bone, theme.fadedOpacity),
       tooth: ghost(theme.tooth, theme.fadedOpacity),
@@ -219,6 +234,12 @@ function withLight(geometry: BufferGeometry): BufferGeometry {
   return geometry;
 }
 
+/** What the cuts have left of one mesh. */
+interface CutMesh {
+  readonly regions: readonly CutRegion[];
+  readonly shapes: Map<BufferGeometry, BufferGeometry>;
+}
+
 /**
  * The 3D model: one mesh per mesh ID, all in one group. It is created outside
  * React and changed through `apply`, so a change of selection or visibility
@@ -246,6 +267,8 @@ export class Model {
   /** Surface patches drawn in a colour of their own, and the materials for those colours. */
   private readonly patchColours = new Map<string, string>();
   private readonly colourMaterials = new Map<string, Material>();
+  /** What was cut away from each mesh, with the shape it has left at each level, made when it is needed. */
+  private cuts = new Map<string, CutMesh>();
   private shownStates: ReadonlyMap<string, MeshDisplayState> = new Map();
   private shownSelection: ReadonlySet<string> = new Set();
   private readonly raycaster = new Raycaster();
@@ -337,9 +360,93 @@ export class Model {
   usesDetail(meshId: string): boolean {
     const detailed = this.detailed.get(meshId);
     if (detailed === undefined) return false;
-    // A painted copy counts as the level it was made from.
+    // A painted or cut copy counts as the level it was made from.
     const paint = this.paints.get(meshId);
-    return (paint ? paint.from : this.meshes.get(meshId)?.geometry) === detailed;
+    if (paint) return paint.from === detailed;
+    const shown = this.meshes.get(meshId)?.geometry;
+    return shown === detailed || shown === this.cuts.get(meshId)?.shapes.get(detailed);
+  }
+
+  /** A level of a mesh as it is to be drawn: with what was cut away left out. */
+  private cutShape(meshId: string, level: BufferGeometry): BufferGeometry {
+    const cut = this.cuts.get(meshId);
+    if (!cut) return level;
+    let shape = cut.shapes.get(level);
+    if (!shape) {
+      const positions = positionsOf(level);
+      shape = paintGeometry(
+        level,
+        cut.regions.map((region) => ({ field: cutField(region, positions), colour: null })),
+      );
+      cut.shapes.set(level, shape);
+    }
+    return shape;
+  }
+
+  /**
+   * Takes pieces away from meshes (the Cut tool, viewer/cut.ts), in place of
+   * what was taken away before. A surface patch goes with the bone it lies on.
+   * Call `repaint` or `apply` afterwards.
+   */
+  setCuts(cuts: readonly CutShape[]): void {
+    const regions = new Map<string, CutRegion[]>();
+    for (const { region, meshIds } of cuts) {
+      for (const meshId of meshIds) {
+        const list = regions.get(meshId);
+        if (list) list.push(region);
+        else regions.set(meshId, [region]);
+      }
+    }
+    for (const [meshId, host] of this.patches) {
+      const list = host === undefined ? undefined : regions.get(host);
+      if (list) regions.set(meshId, list);
+    }
+    const before = this.cuts;
+    this.cuts = new Map();
+    const touched = new Set([...before.keys(), ...regions.keys()]);
+    for (const meshId of touched) {
+      const mesh = this.meshes.get(meshId);
+      if (!mesh) continue;
+      const wasDetailed = this.levelIn(before, meshId) === this.detailed.get(meshId);
+      const old = before.get(meshId);
+      const wanted = regions.get(meshId);
+      if (wanted) {
+        const isSame =
+          old?.regions.length === wanted.length &&
+          old.regions.every((region, i) => region === wanted[i]);
+        this.cuts.set(meshId, isSame ? old : { regions: wanted, shapes: new Map() });
+        if (isSame) continue;
+      }
+      if (!this.paints.has(meshId)) {
+        const level = (wasDetailed ? this.detailed : this.coarse).get(meshId);
+        if (level) mesh.geometry = this.cutShape(meshId, level);
+      }
+      if (old) for (const shape of old.shapes.values()) shape.dispose();
+    }
+  }
+
+  /** The level a mesh is drawn at, looked up among the given cuts. */
+  private levelIn(cuts: ReadonlyMap<string, CutMesh>, meshId: string): BufferGeometry | undefined {
+    const shown = this.meshes.get(meshId)?.geometry;
+    for (const [level, shape] of cuts.get(meshId)?.shapes ?? []) if (shape === shown) return level;
+    return shown;
+  }
+
+  /** The level a mesh is drawn at, as it is without paint and without cuts. */
+  levelOf(meshId: string): BufferGeometry | undefined {
+    return this.paints.get(meshId)?.from ?? this.levelIn(this.cuts, meshId);
+  }
+
+  /** The solid meshes that are in view, faded ones among them. */
+  *solidMeshes(): Generator<readonly [string, Mesh]> {
+    for (const [meshId, mesh] of this.meshes) {
+      if (mesh.visible && !this.patches.has(meshId)) yield [meshId, mesh];
+    }
+  }
+
+  /** The bone a surface patch lies on; a solid mesh is its own. */
+  hostOf(meshId: string): string {
+    return this.patches.get(meshId) ?? meshId;
   }
 
   /** The geometry of a mesh at its best: the detailed one once it has arrived. */
@@ -366,7 +473,7 @@ export class Model {
     } else if (before) {
       this.paints.delete(meshId);
       // The level it was painted at is the level it was looked at with.
-      mesh.geometry = before.from;
+      mesh.geometry = this.cutShape(meshId, before.from);
     }
   }
 
@@ -447,12 +554,13 @@ export class Model {
         this.scratch.copy(sphere.center).distanceTo(camera.position) - sphere.radius,
       );
       const footprint = distance * spread;
-      const usesDetail = mesh.geometry === detailed;
+      const usesDetail = this.usesDetail(meshId);
       if (!usesDetail && footprint < DETAIL_ON) {
-        mesh.geometry = detailed;
+        mesh.geometry = this.cutShape(meshId, detailed);
         changed = true;
       } else if (usesDetail && footprint > DETAIL_OFF) {
-        mesh.geometry = this.coarse.get(meshId) ?? mesh.geometry;
+        const coarse = this.coarse.get(meshId);
+        if (coarse) mesh.geometry = this.cutShape(meshId, coarse);
         changed = true;
       }
     }
@@ -463,7 +571,10 @@ export class Model {
       const detailed = this.detailed.get(meshId);
       const coarse = this.coarse.get(meshId);
       if (!mesh || !detailed || !coarse || this.paints.has(meshId)) continue;
-      const wanted = hostMeshId !== undefined && this.usesDetail(hostMeshId) ? detailed : coarse;
+      const wanted = this.cutShape(
+        meshId,
+        hostMeshId !== undefined && this.usesDetail(hostMeshId) ? detailed : coarse,
+      );
       if (mesh.geometry !== wanted) {
         mesh.geometry = wanted;
         changed = true;
@@ -494,7 +605,7 @@ export class Model {
     const material = this.meshes.get(meshId)?.material;
     return (
       material === this.materials.selectedFaded ||
-      [this.materials.among, this.materials.alone].some(
+      [this.materials.among, this.materials.alone, this.materials.cut].some(
         (lit) => material === lit.selected || material === lit.selectedPatch,
       )
     );
@@ -517,7 +628,7 @@ export class Model {
     const [first] = this.raycaster.intersectObject(this.group, true);
     const meshId = first ? this.meshIdOf(first.object) : undefined;
     return first && meshId !== undefined
-      ? { meshId, point: first.point, distance: first.distance }
+      ? { meshId, point: first.point, normal: first.face?.normal, distance: first.distance }
       : undefined;
   }
 
@@ -573,6 +684,11 @@ export class Model {
       const box = state === 'visible' ? undefined : this.coarse.get(meshId)?.boundingBox;
       if (box) gone.push(box);
     }
+    // What was cut open no longer shades its neighbours as it did when it was whole.
+    for (const meshId of this.cuts.keys()) {
+      const box = this.coarse.get(meshId)?.boundingBox;
+      if (box) gone.push(box);
+    }
     for (const [meshId, mesh] of this.meshes) {
       const state = states.get(meshId) ?? 'visible';
       const role = this.roles.get(meshId) ?? 'bone';
@@ -590,8 +706,9 @@ export class Model {
         continue;
       }
       const own = this.coarse.get(meshId)?.boundingBox;
-      const lit =
-        own && gone.some((box) => distanceBetween(box, own) < NEIGHBOUR_REACH)
+      const lit = this.cuts.has(meshId)
+        ? this.materials.cut
+        : own && gone.some((box) => distanceBetween(box, own) < NEIGHBOUR_REACH)
           ? this.materials.alone
           : this.materials.among;
       mesh.material = isSelected
@@ -634,7 +751,9 @@ export class Model {
     this.listeners.clear();
     for (const geometry of this.coarse.values()) geometry.dispose();
     for (const geometry of this.detailed.values()) geometry.dispose();
-    for (const lit of [this.materials.among, this.materials.alone]) {
+    for (const cut of this.cuts.values()) for (const shape of cut.shapes.values()) shape.dispose();
+    this.cuts.clear();
+    for (const lit of [this.materials.among, this.materials.alone, this.materials.cut]) {
       for (const material of [...Object.values(lit.base), lit.selected, lit.selectedPatch]) {
         material.dispose();
       }

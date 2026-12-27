@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { viewportTokens } from '@/design-system';
 import { table } from '@/features/anatomy/anatomy';
 import { loadNodeContent } from '@/features/anatomy/content';
-import type { ViewerHandle } from '@/viewer';
+import { fakeViewerHandle } from '@/test/viewerHandle';
 import { meshesNamed } from './placeRules';
 import { poreAt } from './pores';
 import { paintOf, regionMeshIds, regionsOf } from './regions';
@@ -125,13 +125,11 @@ describe('what is painted for a list', () => {
 });
 
 describe('the slices of a bone', () => {
-  const handleFor = (height: number, section = vi.fn(() => [])): ViewerHandle => ({
-    flushGesture: () => undefined,
-    frame: () => null,
-    snapshot: () => false,
-    bounds: () => ({ min: [0, 1, 0], max: [0.1, 1 + height, 0.1] }),
-    section,
-  });
+  const handleFor = (height: number, section = vi.fn(() => [])) =>
+    fakeViewerHandle({
+      bounds: () => ({ min: [0, 1, 0], max: [0.1, 1 + height, 0.1] }),
+      section,
+    });
 
   it('are five for a short bone and seven for a long one, from the top down (D-71)', () => {
     const short = sliceLevelsOf(handleFor(0.1), node('bone.frontal-bone'));
@@ -139,7 +137,7 @@ describe('the slices of a bone', () => {
     expect(short[0]).toBeCloseTo(1.09, 9);
     expect(short[4]).toBeCloseTo(1.01, 9);
     expect(sliceLevelsOf(handleFor(0.35), node('bone.tibia.left'))).toHaveLength(7);
-    const nothing: ViewerHandle = { ...handleFor(0.1), bounds: () => null };
+    const nothing = { ...handleFor(0.1), bounds: () => null };
     expect(sliceLevelsOf(nothing, node('bone.tibia.left'))).toEqual([]);
   });
 

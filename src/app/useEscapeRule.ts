@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { stepBackFromStudy } from '@/features/study/open';
+import { closeTool } from '@/features/tools/open';
 import { actions } from '@/stores/actions';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
 import { useStudyStore } from '@/stores/study';
+import { useToolsStore } from '@/stores/tools';
 import { useUiStore } from '@/stores/ui';
 import { type FocusPlace, focusPlace, keepFocusAfter } from './keepFocus';
 
@@ -26,7 +28,8 @@ import { type FocusPlace, focusPlace, keepFocusAfter } from './keepFocus';
  *
  * In a study mode (Isolate and the viewers that go with it) Escape is one step
  * back out of the mode, and the selection behind it is left alone. Our design:
- * the reference was only seen to leave a mode by its cross.
+ * the reference was only seen to leave a mode by its cross. A tool is left as
+ * by its "Done", whatever is open in it (ADD-94), and the selection stays.
  */
 export function useEscapeRule(enabled: boolean): void {
   useEffect(() => {
@@ -47,6 +50,10 @@ export function useEscapeRule(enabled: boolean): void {
       if (document.querySelector('[data-modal]')) return;
       if (useStudyStore.getState().mode !== null) {
         stepBackFromStudy();
+        return;
+      }
+      if (useToolsStore.getState().active !== null) {
+        closeTool();
         return;
       }
       // The focus may have been in what closes now: in the sheet of the

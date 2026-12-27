@@ -85,6 +85,11 @@
   overflow-wrap: anywhere;
 }
 
+/* On a panel the title stands level with the button that closes it. */
+.side .title {
+  padding-top: var(--space-1);
+}
+
 /* The name of the selection leads the bottom sheet (User Interface Inventory, section 1). */
 .bottom .title {
   font-size: var(--text-xl);

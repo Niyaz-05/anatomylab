@@ -13,8 +13,11 @@ import { BufferAttribute, BufferGeometry } from 'three';
 export interface PaintLayer {
   /** The number of every vertex of the geometry: positive inside the place. */
   readonly field: Float32Array;
-  /** The colour of the place: red, green and blue as the renderer counts them (linear), 0 to 1. */
-  readonly colour: readonly [number, number, number];
+  /**
+   * The colour of the place: red, green and blue as the renderer counts them
+   * (linear), 0 to 1. Null takes the place away instead of painting it.
+   */
+  readonly colour: readonly [number, number, number] | null;
 }
 
 /** The three corners of a triangle as shares of themselves: the triangle before any cut. */
@@ -107,7 +110,9 @@ export function paintGeometry(
   const normals = new Column((size) => new Float32Array(size), room * 3);
   const lights = new Column((size) => new Uint8Array(size), room * 4);
   const tints = new Column((size) => new Uint8Array(size), room * 4);
-  const tintOf = layers.map(({ colour }) => colour.map((value) => Math.round(value * 255)));
+  const tintOf = layers.map(({ colour }) => colour?.map((value) => Math.round(value * 255)));
+  /** Where places are only taken away, the copy needs no tints. */
+  const withTints = layers.length === 0 || layers.some(({ colour }) => colour !== null);
   /** One of the four light values of a vertex, from 0 to 1, however the file stores them. */
   const lightAt = (vertex: number, part: number): number => {
     if (!light || part >= light.itemSize) return 1;
@@ -146,6 +151,7 @@ export function paintGeometry(
           lights.push(Math.round(value * 255));
         }
       }
+      if (!withTints) return;
       tints.push(tint?.[0] ?? 0);
       tints.push(tint?.[1] ?? 0);
       tints.push(tint?.[2] ?? 0);
@@ -164,7 +170,7 @@ export function paintGeometry(
     const v2 = index ? index.getX(triangle * 3 + 2) : triangle * 3 + 2;
     let rest: readonly number[] = WHOLE;
     for (let layer = 0; layer < layers.length && rest.length >= 9; layer += 1) {
-      const field = layers[layer]?.field;
+      const { field, colour } = layers[layer] ?? {};
       if (!field) continue;
       const a = field[v0] ?? 0;
       const b = field[v1] ?? 0;
@@ -172,12 +178,12 @@ export function paintGeometry(
       // Most triangles lie wholly on one side of an edge and need no cutting.
       if (a <= 0 && b <= 0 && c <= 0) continue;
       if (a > 0 && b > 0 && c > 0) {
-        emit(rest, v0, v1, v2, layer);
+        if (colour) emit(rest, v0, v1, v2, layer);
         rest = [];
         break;
       }
       const { inside, outside } = cutPolygon(rest, a, b, c);
-      if (inside.length >= 9) emit(inside, v0, v1, v2, layer);
+      if (colour && inside.length >= 9) emit(inside, v0, v1, v2, layer);
       rest = outside;
     }
     if (rest.length >= 9) emit(rest, v0, v1, v2, -1);
@@ -187,7 +193,7 @@ export function paintGeometry(
   painted.setAttribute('position', new BufferAttribute(positions.done(), 3));
   if (normal) painted.setAttribute('normal', new BufferAttribute(normals.done(), 3));
   if (light) painted.setAttribute('color', new BufferAttribute(lights.done(), 4, true));
-  painted.setAttribute('tint', new BufferAttribute(tints.done(), 4, true));
+  if (withTints) painted.setAttribute('tint', new BufferAttribute(tints.done(), 4, true));
   painted.boundingBox = source.boundingBox?.clone() ?? null;
   painted.boundingSphere = source.boundingSphere?.clone() ?? null;
   if (!painted.boundingBox) painted.computeBoundingBox();

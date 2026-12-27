@@ -5,7 +5,7 @@ import { useSelectionStore } from '@/stores/selection';
 import { useStudyStore } from '@/stores/study';
 import { useUiStore } from '@/stores/ui';
 import { renderApp, resetApp, select, selectFemur } from '@/test/renderApp';
-import type { ViewerHandle } from '@/viewer';
+import { fakeViewerHandle } from '@/test/viewerHandle';
 
 /**
  * The study modes as a user meets them: Isolate, the lists of a bone with
@@ -243,13 +243,9 @@ describe('the lists of a bone and their viewer', () => {
 
 describe('Slices', () => {
   /** A 3D view that knows how tall the tibia is and has nothing to cut. */
-  const handle: ViewerHandle = {
-    flushGesture: () => undefined,
-    frame: () => null,
-    snapshot: () => false,
+  const handle = fakeViewerHandle({
     bounds: () => ({ min: [0, 0.05, 0], max: [0.05, 0.4, 0.05] }),
-    section: () => [],
-  };
+  });
 
   it('lists the slices of a bone, shows one, and gives the list back (INT-051, INT-152)', async () => {
     // jsdom draws no pictures; the app carries on without them.

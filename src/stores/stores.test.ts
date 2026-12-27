@@ -7,6 +7,7 @@ import {
   setCameraFramer,
   setCameraGestureFlusher,
 } from './actions';
+import { useAnnotationsStore } from './annotations';
 import { type CameraPose, DEFAULT_CAMERA_POSE, posesEqual, useCameraStore } from './camera';
 import { composeCommands, HISTORY_LIMIT, useHistoryStore } from './history';
 import { DEFAULT_PREFERENCES, usePreferencesStore } from './preferences';
@@ -358,19 +359,20 @@ describe('visibility', () => {
     const systemOf = (id: string): string =>
       id.startsWith('bone.') ? 'system.skeletal' : 'system.other';
     const overrides = withOverrides({}, ['bone.femur.left'], 'hidden');
-    expect(systemHasOverrides('system.skeletal', overrides, systemOf)).toBe(true);
-    expect(systemHasOverrides('system.muscular', overrides, systemOf)).toBe(false);
+    expect(systemHasOverrides('system.skeletal', { overrides, cuts: [] }, systemOf)).toBe(true);
+    expect(systemHasOverrides('system.muscular', { overrides, cuts: [] }, systemOf)).toBe(false);
     // A structure that is only faded sets the badge as well (ADD-61).
-    expect(systemHasOverrides('system.skeletal', { 'bone.femur.left': 'faded' }, systemOf)).toBe(
+    const faded = { overrides: { 'bone.femur.left': 'faded' }, cuts: [] } as const;
+    expect(systemHasOverrides('system.skeletal', faded, systemOf)).toBe(true);
+    const shown = withOverrides(overrides, ['bone.femur.left'], 'visible');
+    expect(systemHasOverrides('system.skeletal', { overrides: shown, cuts: [] }, systemOf)).toBe(
+      false,
+    );
+    // A cut hides a part of a structure and counts like the whole (ADD-93).
+    const cut = { region: { type: 'planes', planes: [] }, nodeIds: ['bone.femur.left'] } as const;
+    expect(systemHasOverrides('system.skeletal', { overrides: {}, cuts: [cut] }, systemOf)).toBe(
       true,
     );
-    expect(
-      systemHasOverrides(
-        'system.skeletal',
-        withOverrides(overrides, ['bone.femur.left'], 'visible'),
-        systemOf,
-      ),
-    ).toBe(false);
   });
 
   it('shows a hidden structure that is chosen and leaves the rest hidden (ADD-66)', () => {
@@ -692,5 +694,91 @@ describe('preferences', () => {
     await adapter.set('preferences', 'ui', { quality: 'ultra', theme: 'light' });
     await usePreferencesStore.getState().hydrate(adapter);
     expect(usePreferencesStore.getState().preferences).toEqual(DEFAULT_PREFERENCES);
+  });
+});
+
+describe('cuts (F-35, D-74)', () => {
+  const region = { type: 'planes', planes: [[0, 1, 0, -1]] } as const;
+  const cuts = () => useVisibilityStore.getState().cuts;
+
+  it('are steps for Undo like every other change of what is shown', () => {
+    actions.cut({ region, nodeIds: ['bone.femur.left'] }, 'Femur (Left)');
+    actions.cut({ region, nodeIds: ['bone.femur.left', 'bone.tibia.left'] }, '2 structures');
+    expect(cuts()).toHaveLength(2);
+    expect(history().past.map((step) => step.label)).toEqual([
+      'Cut Femur (Left)',
+      'Cut 2 structures',
+    ]);
+    actions.undo();
+    expect(cuts()).toHaveLength(1);
+    actions.redo();
+    actions.clearCuts();
+    expect(cuts()).toHaveLength(0);
+    actions.undo();
+    expect(cuts()).toHaveLength(2);
+    // A cut that takes a piece of nothing is none.
+    actions.cut({ region, nodeIds: [] }, 'nothing');
+    expect(cuts()).toHaveLength(2);
+  });
+
+  it('are made whole by "Show hidden", and forgotten when the system is switched off (ADD-93)', () => {
+    actions.cut({ region, nodeIds: ['bone.femur.left', 'bone.tibia.left'] }, '2 structures');
+    actions.showHidden(['bone.femur.left']);
+    expect(cuts()).toEqual([{ region, nodeIds: ['bone.tibia.left'] }]);
+    actions.setSystemStep('system.skeletal', 0, 'Hide Skeletal', ['bone.tibia.left']);
+    expect(cuts()).toEqual([]);
+    actions.undo();
+    expect(cuts()).toHaveLength(1);
+  });
+});
+
+describe('what is written and drawn on the view', () => {
+  const label = (id: string) =>
+    ({
+      id,
+      nodeId: 'bone.femur.left',
+      point: [0.1, 0.6, 0],
+      side: 'left',
+      pose: DEFAULT_CAMERA_POSE,
+    }) as const;
+  const notes = () => useAnnotationsStore.getState();
+
+  it('makes the last label the bright one, and puts that back with Undo (ADD-86)', () => {
+    actions.addLabel(label('a'), 'Femur (Left)');
+    actions.addLabel(label('b'), 'Femur (Left)');
+    expect(notes().activeLabelId).toBe('b');
+    actions.undo();
+    expect(notes().activeLabelId).toBe('a');
+    actions.redo();
+    actions.removeLabel('b', 'Femur (Left)');
+    expect(notes().labels.map(({ id }) => id)).toEqual(['a']);
+    expect(notes().activeLabelId).toBeNull();
+  });
+
+  it('goes back to the view of a label that is chosen (ADD-91)', () => {
+    actions.addLabel(label('a'), 'Femur (Left)');
+    actions.addLabel(label('b'), 'Femur (Left)');
+    actions.commitCameraGesture(zoomed);
+    actions.chooseLabel(label('a'), 'Femur (Left)');
+    expect(useCameraStore.getState().pose).toEqual(DEFAULT_CAMERA_POSE);
+    expect(notes().activeLabelId).toBe('a');
+    actions.undo();
+    expect(useCameraStore.getState().pose).toEqual(zoomed);
+    // In the view it was made in, choosing a label moves nothing and records nothing.
+    actions.redo();
+    const steps = history().past.length;
+    actions.chooseLabel(label('b'), 'Femur (Left)');
+    expect(history().past).toHaveLength(steps);
+    expect(notes().activeLabelId).toBe('b');
+  });
+
+  it('changes one kind and leaves the others alone', () => {
+    actions.addLabel(label('a'), 'Femur (Left)');
+    const stroke = { id: 's', colour: '#fff', width: 4, opacity: 1, points: [[0, 0]] } as const;
+    actions.annotate('Draw on the screen', { screenStrokes: [stroke] });
+    actions.undo();
+    expect(notes().screenStrokes).toEqual([]);
+    expect(notes().labels).toHaveLength(1);
+    expect(notes().activeLabelId).toBe('a');
   });
 });

@@ -1,8 +1,10 @@
 import { applyProps, Canvas, useFrame, useThree } from '@react-three/fiber';
-import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
+import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import {
+  type BufferGeometry,
   type Camera,
   DirectionalLight,
+  type Object3D,
   type PerspectiveCamera,
   PMREMGenerator,
   type Scene as ThreeScene,
@@ -17,14 +19,29 @@ import { orientationOf, stateOf } from './cameraMath';
 import { CrossFade } from './crossFade';
 import { sameDisplayStates } from './displayStates';
 import { frameBox, type FrameOptions, type Framing, sideFor, STAGE_MIN_HEIGHT } from './framing';
+import { GuestLayer } from './guests';
 import type { Model } from './model';
+import {
+  meshesCrossed,
+  meshesUnder,
+  type Picture,
+  planeOfLine,
+  projectPoint,
+  surfaceUnder,
+  tubeOfOutline,
+} from './pictureQueries';
+import { positionsOf } from './regions/arrays';
 import { Painter } from './regions/painter';
+import { StrokeLayer } from './strokes';
 import type {
+  CutShape,
+  GuestObject,
   MeshDisplayState,
   SnapshotRequest,
   Stage,
   StagePaint,
   StageTurn,
+  SurfaceStroke,
   Vec3Tuple,
   ViewerDebugApi,
   ViewerHandle,
@@ -75,6 +92,12 @@ export interface ViewerCanvasProps {
   covered?: number | undefined;
   /** Places to paint on the model: the places of one list of a bone (see `StagePaint`). */
   paint?: StagePaint | undefined;
+  /** What was cut away from the model (see cut.ts). A new list is a change of what is shown. */
+  cuts?: readonly CutShape[] | undefined;
+  /** Lines drawn on the surface of the model. */
+  strokes?: readonly SurfaceStroke[] | undefined;
+  /** What is shown beside the model without being a part of it. */
+  guests?: readonly GuestObject[] | undefined;
   /** No inertia and no animated moves. */
   reducedMotion: boolean;
   /** Upper limit of the device pixel ratio used for rendering. */
@@ -106,6 +129,9 @@ const KEPT_PICTURE_STYLE = {
 } as const;
 
 const NO_MESHES: ReadonlySet<string> = new Set();
+const NO_CUTS: readonly CutShape[] = [];
+const NO_STROKES: readonly SurfaceStroke[] = [];
+const NO_GUESTS: readonly GuestObject[] = [];
 
 /** The WebGL view of the model. It renders only when something has changed. */
 export function ViewerCanvas(props: ViewerCanvasProps) {
@@ -230,6 +256,7 @@ interface Shown {
   readonly stageKey: string | undefined;
   readonly turn: number | undefined;
   readonly paintKey: string | undefined;
+  readonly cuts: readonly CutShape[];
   /** The part of the canvas a stage was framed in (see `freeSizeOf`). */
   readonly free: string;
 }
@@ -253,6 +280,38 @@ function tintedShare(model: Model, meshId: string): number | null {
   let tinted = 0;
   for (let i = 0; i < tint.count; i += 1) if (tint.getW(i) > 0) tinted += 1;
   return tint.count === 0 ? 0 : tinted / tint.count;
+}
+
+/** Tells one view from another: where the eye is, how it looks, and how large the picture is. */
+function viewKeyOf(camera: Camera, element: HTMLElement): string {
+  const numbers = [...camera.matrixWorld.elements, ...camera.projectionMatrix.elements];
+  return `${element.clientWidth}x${element.clientHeight} ${numbers.join(' ')}`;
+}
+
+/** The area of the surface of a geometry. */
+function areaOf(geometry: BufferGeometry): number {
+  const positions = positionsOf(geometry);
+  const index = geometry.getIndex();
+  const corners = index ? index.count : positions.length / 3;
+  const place = (corner: number): Vector3 =>
+    new Vector3().fromArray(positions, (index ? index.getX(corner) : corner) * 3);
+  let area = 0;
+  for (let corner = 0; corner + 2 < corners; corner += 3) {
+    const a = place(corner);
+    area +=
+      place(corner + 1)
+        .sub(a)
+        .cross(place(corner + 2).sub(a))
+        .length() / 2;
+  }
+  return area;
+}
+
+/** How much of a mesh the cuts have left, by the area of its surface. */
+function leftOf(model: Model, meshId: string): number | null {
+  const whole = model.levelOf(meshId);
+  const shown = model.mesh(meshId)?.geometry;
+  return whole && shown ? areaOf(shown) / areaOf(whole) : null;
 }
 
 /**
@@ -296,6 +355,8 @@ function drawSnapshot(
     readonly painter: Painter;
     /** The paint the view itself shows, which is put back afterwards. */
     readonly paint: StagePaint | null;
+    /** What stands beside the model or lies on it: no part of a small picture. */
+    readonly extras: readonly Object3D[];
   },
 ): boolean {
   const { model, renderer, scene, camera } = view;
@@ -339,6 +400,7 @@ function drawSnapshot(
   camera.updateMatrixWorld(true);
   // A clear background: the picture is laid on whatever the list has behind it.
   scene.background = null;
+  for (const extra of view.extras) extra.visible = false;
   renderer.setClearAlpha(0);
   renderer.setViewport(0, 0, width / ratio, height / ratio);
   renderer.setScissor(0, 0, width / ratio, height / ratio);
@@ -353,6 +415,7 @@ function drawSnapshot(
   renderer.setViewport(viewport);
   renderer.setClearAlpha(clearAlpha);
   scene.background = background;
+  for (const extra of view.extras) extra.visible = true;
   camera.near = near;
   takeBack();
   if (view.shown.model === model) model.apply(view.shown.states, view.shown.selected);
@@ -376,6 +439,9 @@ function Scene({
   stageTurn,
   covered,
   paint,
+  cuts = NO_CUTS,
+  strokes = NO_STROKES,
+  guests = NO_GUESTS,
   reducedMotion,
   onPick,
   onPickTwice,
@@ -407,6 +473,7 @@ function Scene({
     stageKey: undefined,
     turn: undefined,
     paintKey: undefined,
+    cuts: NO_CUTS,
     free: '',
   });
   // What the main view turned about when a stage took its place (ADD-77).
@@ -420,6 +487,11 @@ function Scene({
     }
     return painterRef.current.painter;
   };
+  const [strokeLayer] = useState(() => new StrokeLayer());
+  const [guestLayer] = useState(() => new GuestLayer());
+  // Who wants to know when the view has moved, and the view they were last told about.
+  const [viewListeners] = useState(() => new Set<() => void>());
+  const toldView = useRef('');
   // What the long-lived callbacks below must see: always the values of the last render.
   const current = {
     model,
@@ -455,7 +527,8 @@ function Scene({
     // is a list of states that was made anew with nothing different in it
     // (closing a selection that has "Hide others" in force).
     const overlay = keptPictureRef.current;
-    const changed = was.model === model && !sameDisplayStates(was.states, displayStates);
+    const changed =
+      was.model === model && (was.cuts !== cuts || !sameDisplayStates(was.states, displayStates));
     if (changed && overlay && !reducedMotion) {
       fadeRef.current ??= new CrossFade(overlay);
       // The picture as it was: drawn now, because a canvas keeps what it shows
@@ -517,7 +590,14 @@ function Scene({
       }
     }
 
-    if (was.model !== model || was.states !== displayStates || was.selected !== selectedMeshIds) {
+    const cutAnew = was.cuts !== cuts || (was.model !== model && cuts.length > 0);
+    if (cutAnew) model.setCuts(cuts);
+    if (
+      cutAnew ||
+      was.model !== model ||
+      was.states !== displayStates ||
+      was.selected !== selectedMeshIds
+    ) {
       model.apply(displayStates, selectedMeshIds);
       invalidate();
     }
@@ -533,6 +613,7 @@ function Scene({
       stageKey,
       turn: stageTurn?.request,
       paintKey: paint?.key,
+      cuts,
       free,
     };
   });
@@ -593,6 +674,12 @@ function Scene({
       shownRef.current = { ...shownRef.current, stageKey: start.stage.key };
     }
     controllerRef.current = created;
+    /** The picture the tools ask about, as it is at this moment. */
+    const picture = (): Picture => ({
+      camera,
+      width: element.clientWidth || 1,
+      height: element.clientHeight || 1,
+    });
     onReady?.({
       flushGesture: () => {
         created.flushGesture();
@@ -630,6 +717,7 @@ function Scene({
           from: latest.current.pose,
           painter: painterOf(latest.current.model),
           paint: latest.current.paint,
+          extras: [strokeLayer.group, guestLayer.group],
         });
         if (drawn) invalidate();
         return drawn;
@@ -639,13 +727,59 @@ function Scene({
         return box ? { min: box.min.toArray(), max: box.max.toArray() } : null;
       },
       section: (level) => latest.current.model.sectionAt(level),
+      setPointerTool: (tool) => {
+        created.setTool(tool);
+      },
+      pose: () => created.pose(),
+      size: () => ({ width: element.clientWidth, height: element.clientHeight }),
+      onViewChange: (listener) => {
+        // What the view was before anyone listened is no change.
+        if (viewListeners.size === 0) toldView.current = viewKeyOf(camera, element);
+        viewListeners.add(listener);
+        return () => {
+          viewListeners.delete(listener);
+        };
+      },
+      project: (point, from) => projectPoint(picture(), point, from),
+      surfaceAt: (at) => surfaceUnder(latest.current.model, picture(), at),
+      crossedBy: (from, to) => meshesCrossed(latest.current.model, picture(), from, to),
+      under: (outline) => meshesUnder(latest.current.model, picture(), outline),
+      planeOf: (from, to, toward) => planeOfLine(picture(), from, to, toward),
+      tubeOf: (outline) => tubeOfOutline(picture(), outline),
     });
     return () => {
       onReady?.(null);
       created.dispose();
       controllerRef.current = null;
     };
-  }, [camera, element, invalidate, onReady, controllerRef, renderer, scene]);
+  }, [
+    camera,
+    element,
+    invalidate,
+    onReady,
+    controllerRef,
+    renderer,
+    scene,
+    strokeLayer,
+    guestLayer,
+    viewListeners,
+  ]);
+
+  useEffect(() => {
+    strokeLayer.show(strokes);
+    invalidate();
+  }, [strokeLayer, strokes, invalidate]);
+  useEffect(() => {
+    guestLayer.show(guests);
+    invalidate();
+  }, [guestLayer, guests, invalidate]);
+  useEffect(
+    () => () => {
+      strokeLayer.dispose();
+      guestLayer.clear();
+    },
+    [strokeLayer, guestLayer],
+  );
 
   // A fade that is still running goes with the view, and so does the paint.
   useEffect(
@@ -674,6 +808,12 @@ function Scene({
     // Structures that are looked at closely get their detailed geometry.
     if (model.updateDetail(camera, renderer.domElement.height)) invalidate();
     frames.current += 1;
+    // What is laid over the view (labels, say) keeps to it in the same frame.
+    if (viewListeners.size === 0) return;
+    const view = viewKeyOf(camera, element);
+    if (view === toldView.current) return;
+    toldView.current = view;
+    for (const listener of viewListeners) listener();
   }, -1);
 
   useEffect(() => {
@@ -713,13 +853,20 @@ function Scene({
       stage: () => shownRef.current.stageKey ?? null,
       paint: () => painterRef.current?.painter.shown?.key ?? null,
       tintedShare: (meshId) => tintedShare(model, meshId),
+      leftOf: (meshId) => leftOf(model, meshId),
     });
     return () => {
       onDebugApi(null);
     };
   }, [model, camera, size, renderer, onDebugApi, controllerRef, fadeRef]);
 
-  return <primitive object={model.group} />;
+  return (
+    <>
+      <primitive object={model.group} />
+      <primitive object={strokeLayer.group} />
+      <primitive object={guestLayer.group} />
+    </>
+  );
 }
 
 /** Finds a point of the view where `meshId` is the front-most mesh, by trying points on its surface. */

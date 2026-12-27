@@ -13,7 +13,7 @@ import {
   type ViewState,
   zoomAbout,
 } from './cameraMath';
-import type { Vec3Tuple, ViewPose } from './types';
+import type { PicturePoint, PointerTool, Vec3Tuple, ViewPose } from './types';
 
 /** A gesture counts as finished when the view has been still for this long. */
 const SETTLE_MS = 220;
@@ -127,6 +127,8 @@ type Drag =
   | { readonly kind: 'turn'; readonly pivot: Vector3; readonly samples: Sample[] }
   | { readonly kind: 'slide'; readonly metresPerPixel: number }
   | { readonly kind: 'pinch'; readonly focus: Vector3; span: number; x: number; y: number }
+  /** The press belongs to a tool; the view stays where it is. */
+  | { readonly kind: 'tool'; readonly tool: PointerTool; readonly id: number }
   /** Left over from a two-finger gesture: nothing moves until every finger is up. */
   | { readonly kind: 'spent' };
 
@@ -185,6 +187,8 @@ export class CameraController {
    */
   surfaceAt: (ndcX: number, ndcY: number) => Vector3 | undefined = () => undefined;
 
+  /** Takes the presses of the main button while it is set (see `PointerTool`). */
+  private tool: PointerTool | null = null;
   private readonly camera: PerspectiveCamera;
   private readonly element: HTMLElement;
   private readonly invalidate: () => void;
@@ -289,6 +293,26 @@ export class CameraController {
   /** Whether the user has moved the view since it was last sent somewhere. */
   get movedByUser(): boolean {
     return this.moved;
+  }
+
+  /** Hands the main button to a tool, or gives it back to the view. */
+  setTool(tool: PointerTool | null): void {
+    if (this.drag?.kind === 'tool') this.dropTool();
+    this.tool = tool;
+  }
+
+  /** Takes a press away from the tool that has it. */
+  private dropTool(): void {
+    const { drag } = this;
+    if (drag?.kind !== 'tool') return;
+    this.drag = null;
+    drag.tool.cancel();
+  }
+
+  /** A place of the page as a place of the canvas, in CSS pixels from its top left corner. */
+  private canvasPlace(event: PointerEvent): PicturePoint {
+    const { left, top } = this.metrics();
+    return { x: event.clientX - left, y: event.clientY - top };
   }
 
   /**
@@ -697,7 +721,17 @@ export class CameraController {
       y: event.clientY,
       dragged: false,
     });
-    if (this.pointers.size < 2) return;
+    if (this.pointers.size < 2) {
+      if (this.tool && event.button === 0 && !this.move) {
+        // The tool is told at once: a pen makes a dot where it is pressed.
+        this.report();
+        this.drag = { kind: 'tool', tool: this.tool, id: event.pointerId };
+        this.tool.down(this.canvasPlace(event));
+      }
+      return;
+    }
+    // A second finger takes the press away from a tool: two fingers move the view.
+    this.dropTool();
     // A second finger makes it a gesture of two fingers, never a click.
     for (const pointer of this.pointers.values()) pointer.dragged = true;
     // Two fingers zoom and slide; a third ends that. While a requested move is
@@ -721,6 +755,10 @@ export class CameraController {
     pointer.x = event.clientX;
     pointer.y = event.clientY;
     if (this.drag?.kind === 'spent') return;
+    if (this.drag?.kind === 'tool') {
+      if (this.drag.id === event.pointerId) this.drag.tool.move(this.canvasPlace(event));
+      return;
+    }
 
     // The place a drag holds: where it was pressed, or, for a drag that only
     // begins now because a requested move was in its way, where the pointer just was.
@@ -795,6 +833,12 @@ export class CameraController {
     // When the button was let go, not when the page got round to hearing of it:
     // a busy page hears of several movements at once, long after they were made.
     const now = event.timeStamp;
+    if (drag?.kind === 'tool' && drag.id === pointer.id) {
+      this.drag = null;
+      if (released) drag.tool.up(this.canvasPlace(event));
+      else drag.tool.cancel();
+      return;
+    }
     if (this.pointers.size > 0) {
       // One finger of two was lifted: the other one must not start turning the view.
       this.drag = { kind: 'spent' };

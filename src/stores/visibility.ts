@@ -33,13 +33,49 @@ export interface OthersMode {
   readonly previous: OverrideMap;
 }
 
+type Place = readonly [number, number, number];
+
+/**
+ * A piece of space, as the Cut tool leaves it: what lies on the positive side
+ * of every plane, or what an eye sees inside an outline. The 3D view gives
+ * these numbers and takes them back; nothing else reads them.
+ */
+export type CutPiece =
+  | {
+      readonly type: 'planes';
+      readonly planes: readonly (readonly [number, number, number, number])[];
+    }
+  | {
+      readonly type: 'loop';
+      readonly eye: Place;
+      readonly right: Place;
+      readonly up: Place;
+      readonly forward: Place;
+      readonly outline: readonly (readonly [number, number])[];
+    };
+
+/**
+ * One cut (F-35, D-74). A cut hides a part of a structure as "Hide" hides the
+ * whole: it sets the badge of the system, and "Show hidden" makes the
+ * structure whole again (ADD-93).
+ */
+export interface Cut {
+  readonly region: CutPiece;
+  /** The structures it takes a piece of. */
+  readonly nodeIds: readonly string[];
+}
+
 /** Everything that decides what is drawn. One undo step restores all of it. */
 export interface VisibilitySnapshot {
   /** Overrides by structure node ID. Hiding a group writes one entry per member. */
   readonly overrides: OverrideMap;
   readonly systems: SystemMap;
   readonly others: OthersMode | null;
+  /** In the order they were made. */
+  readonly cuts: readonly Cut[];
 }
+
+export const NO_CUTS: readonly Cut[] = [];
 
 /** The app opens with the skeletal system only: every other system is Off (F-01). */
 export const DEFAULT_SYSTEMS: SystemMap = {
@@ -55,10 +91,21 @@ export const useVisibilityStore = create<VisibilityState>()((set) => ({
   overrides: {},
   systems: DEFAULT_SYSTEMS,
   others: null,
-  replace({ overrides, systems, others }) {
-    set({ overrides, systems, others });
+  cuts: NO_CUTS,
+  replace({ overrides, systems, others, cuts }) {
+    set({ overrides, systems, others, cuts });
   },
 }));
+
+/** The cuts with some structures made whole again. */
+export function withoutCutsOf(cuts: readonly Cut[], nodeIds: readonly string[]): readonly Cut[] {
+  if (cuts.length === 0) return cuts;
+  const whole = new Set(nodeIds);
+  if (!cuts.some((cut) => cut.nodeIds.some((id) => whole.has(id)))) return cuts;
+  return cuts
+    .map((cut) => ({ ...cut, nodeIds: cut.nodeIds.filter((id) => !whole.has(id)) }))
+    .filter((cut) => cut.nodeIds.length > 0);
+}
 
 /** Returns a new map with `state` applied to every ID ("visible" removes the override). */
 export function withOverrides(
@@ -90,18 +137,18 @@ export function effectiveVisibility(
 }
 
 /**
- * A system shows a badge while any of its structures is hidden or faded
- * (DR-24, INT-106; a structure that is only faded sets it as well, ADD-61).
+ * A system shows a badge while any of its structures is hidden, faded or cut
+ * (DR-24, INT-106; ADD-61 for one that is only faded, ADD-93 for a cut).
  * A system that is switched off has none: switching it off forgets them
  * (`withSystemStep`), and in the reference the badge goes at "Off" (INT-108).
  */
 export function systemHasOverrides(
   systemId: string,
-  overrides: OverrideMap,
+  { overrides, cuts }: Pick<VisibilitySnapshot, 'overrides' | 'cuts'>,
   systemOf: (nodeId: string) => string | undefined,
 ): boolean {
   for (const id of Object.keys(overrides)) if (systemOf(id) === systemId) return true;
-  return false;
+  return cuts.some((cut) => cut.nodeIds.some((id) => systemOf(id) === systemId));
 }
 
 /** The step a system stands at: 0 is "Off", n shows its first n layers (F-31). */
@@ -134,6 +181,7 @@ export function withSystemStep(
   return {
     systems,
     overrides: withOverrides(snapshot.overrides, structureIds, 'visible'),
+    cuts: withoutCutsOf(snapshot.cuts, structureIds),
     // With the hidden ones forgotten there is nothing left that "Hide others" could put back.
     others: snapshot.others?.kind === 'hide' ? null : snapshot.others,
   };
@@ -224,16 +272,18 @@ export function withoutOthers(snapshot: VisibilitySnapshot, restore: boolean): V
 
 /**
  * "Show Hidden": shows the given structures again, hidden and faded alike
- * (ADD-61). After it there is nothing left that Hide others could put back.
+ * (ADD-61), and makes those that were cut whole (ADD-93). After it there is nothing left that Hide others could put back.
  */
 export function withShown(
   snapshot: VisibilitySnapshot,
   nodeIds: readonly string[],
 ): VisibilitySnapshot {
   const affected = nodeIds.filter((id) => snapshot.overrides[id] !== undefined);
-  if (affected.length === 0) return snapshot;
+  const cuts = withoutCutsOf(snapshot.cuts, nodeIds);
+  if (affected.length === 0) return cuts === snapshot.cuts ? snapshot : { ...snapshot, cuts };
   return {
     ...snapshot,
+    cuts,
     overrides: withOverrides(snapshot.overrides, affected, 'visible'),
     others: snapshot.others?.kind === 'hide' ? null : snapshot.others,
   };
@@ -284,6 +334,7 @@ const sameSystems = (a: SystemMap, b: SystemMap): boolean => {
 export function sameVisibility(a: VisibilitySnapshot, b: VisibilitySnapshot): boolean {
   return (
     a.others === b.others &&
+    a.cuts === b.cuts &&
     sameOverrides(a.overrides, b.overrides) &&
     sameSystems(a.systems, b.systems)
   );

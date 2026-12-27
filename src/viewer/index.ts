@@ -1,12 +1,17 @@
 export { isSoftwareRenderer } from './capabilities';
+export { simplified } from './cut';
 export { createGlbSource } from './glbSource';
 export { Model } from './model';
 export { placeholderSource } from './placeholder/placeholderSource';
 export { withStandIns } from './standIns';
 export type {
+  CutPlane,
+  CutRegion,
+  CutShape,
   FrameRequest,
   FrameResult,
   GeometrySource,
+  GuestObject,
   LoadedGeometries,
   LoadOptions,
   MeshDescriptor,
@@ -14,11 +19,15 @@ export type {
   MeshRole,
   PaintArea,
   PaintPlace,
+  PicturePoint,
+  PointerTool,
   SectionOutline,
   SnapshotRequest,
   Stage,
   StagePaint,
   StageTurn,
+  SurfacePoint,
+  SurfaceStroke,
   ViewDirection,
   ViewerDebugApi,
   ViewerHandle,

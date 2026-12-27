@@ -706,8 +706,7 @@ describe('app shell', () => {
     const user = await renderApp();
     await user.click(screen.getByRole('button', { name: 'Tools' }));
     const tools = screen.getByRole('region', { name: 'Tools' });
-    expect(within(tools).getByRole('button', { name: 'Labels' })).toBeDisabled();
-    expect(tools).toHaveTextContent('Planned · Phase 5');
+    expect(within(tools).getByRole('button', { name: 'Labels' })).toBeEnabled();
 
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(screen.queryByRole('region', { name: 'Tools' })).toBeNull();

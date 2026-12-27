@@ -1,6 +1,6 @@
 import { hostOf, structureNodes, table } from '@/features/anatomy/anatomy';
-import { effectiveVisibility, type VisibilitySnapshot } from '@/stores/visibility';
-import type { MeshDescriptor, MeshDisplayState, MeshRole } from '@/viewer';
+import { type Cut, effectiveVisibility, type VisibilitySnapshot } from '@/stores/visibility';
+import type { CutShape, MeshDescriptor, MeshDisplayState, MeshRole } from '@/viewer';
 
 /**
  * The bridge between anatomy and the viewer. The viewer is given mesh IDs and
@@ -38,7 +38,7 @@ export function createDisplayStates({
   overrides,
   systems,
   others,
-}: VisibilitySnapshot): Map<string, MeshDisplayState> {
+}: Omit<VisibilitySnapshot, 'cuts'>): Map<string, MeshDisplayState> {
   const states = new Map<string, MeshDisplayState>();
   for (const node of structureNodes) {
     const state = effectiveVisibility(node, overrides, systems, others);
@@ -60,6 +60,14 @@ export function stageDisplayStates(meshIds: readonly string[]): Map<string, Mesh
     for (const meshId of node.meshIds) if (!shown.has(meshId)) states.set(meshId, 'hidden');
   }
   return states;
+}
+
+/** The cuts as the viewer knows them: with meshes in place of structures. */
+export function cutShapesOf(cuts: readonly Cut[]): CutShape[] {
+  return cuts.map(({ region, nodeIds }) => ({
+    region,
+    meshIds: nodeIds.flatMap((id) => table.get(id)?.meshIds ?? []),
+  }));
 }
 
 /** Meshes to highlight: a selected group highlights all of its members. */
