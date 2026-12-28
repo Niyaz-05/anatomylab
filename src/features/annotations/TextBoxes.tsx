@@ -47,6 +47,11 @@ function TextOfBox({ box, editing }: { box: TextBox; editing: boolean }) {
     const selection = document.getSelection();
     selection?.selectAllChildren(text);
     selection?.collapseToEnd();
+    return () => {
+      // What was marked for a format is not marked any more once the box is left.
+      const left = document.getSelection();
+      if (left?.anchorNode && text.contains(left.anchorNode)) left.removeAllRanges();
+    };
   }, [editing]);
 
   return (
@@ -92,36 +97,31 @@ function TextOfBox({ box, editing }: { box: TextBox; editing: boolean }) {
   );
 }
 
-/** The text boxes on the view (F-38, D-76). They stay after their tool is left (ADD-95). */
-export function TextBoxes({ view }: { view: LayerSize }) {
-  const boxes = useAnnotationsStore((state) => state.textBoxes);
+/** A text box on the view (F-38, D-76). It stays after its tool is left (ADD-95). */
+export function TextBoxOnView({ box, view }: { box: TextBox; view: LayerSize }) {
   const active = useToolsStore((state) => state.active === 'textbox');
-  const editingId = useToolsStore((state) => state.editingId);
-  return boxes.map((box) => {
-    const editing = active && box.id === editingId;
-    const text = plainText(box.blocks);
-    return (
-      <BoxFrame
-        key={box.id}
-        kind="text box"
-        label={text === '' ? 'Empty text box' : `Text box: ${text.slice(0, 80)}`}
-        place={box.place}
-        view={view}
-        editing={editing}
-        opensAtOnce={active}
-        onOpen={() => {
-          if (active) useToolsStore.getState().set({ editingId: box.id });
-          else openTool('textbox', box.id);
-        }}
-        onRemove={() => {
-          removeBox(box.id);
-        }}
-        onPlace={(place) => {
-          actions.annotate('Move the text box', { textBoxes: withBox({ ...box, place }) });
-        }}
-      >
-        <TextOfBox box={box} editing={editing} />
-      </BoxFrame>
-    );
-  });
+  const editing = useToolsStore((state) => state.editingId === box.id) && active;
+  const text = plainText(box.blocks);
+  return (
+    <BoxFrame
+      kind="text box"
+      label={text === '' ? 'Empty text box' : `Text box: ${text.slice(0, 80)}`}
+      place={box.place}
+      view={view}
+      editing={editing}
+      opensAtOnce={active}
+      onOpen={() => {
+        if (active) useToolsStore.getState().set({ editingId: box.id });
+        else openTool('textbox', box.id);
+      }}
+      onRemove={() => {
+        removeBox(box.id);
+      }}
+      onPlace={(place) => {
+        actions.annotate('Move the text box', { textBoxes: withBox({ ...box, place }) });
+      }}
+    >
+      <TextOfBox box={box} editing={editing} />
+    </BoxFrame>
+  );
 }

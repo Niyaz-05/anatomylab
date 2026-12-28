@@ -1,9 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import {
+  boxOf,
   clickStructure,
   DEFAULT_POSE,
   displayCounts,
   displayOf,
+  drawnAt,
   expect,
   expectPoseClose,
   MESH_COUNT,
@@ -69,6 +71,10 @@ test.describe('the models picker', () => {
     expect((await displayCounts(page)).visible).toBeLessThan(all / 2);
     expect(region.position[2]).toBeLessThan(before.position[2]);
     expect(Math.abs(region.position[0] - region.target[0])).toBeLessThan(0.02);
+    // It stands where the body stood: in the middle of the window, not of what the side bar leaves.
+    const middle = page.viewportSize()!.width / 2;
+    const sternum = await drawnAt(page, (await boxOf(page, ['bone.sternum'])).middle);
+    expect(Math.abs(sternum.x - middle)).toBeLessThan(12);
 
     // Turned away, Home leads back to the region, not to the whole body.
     await page.getByRole('application', { name: /^3D model/ }).focus();

@@ -74,40 +74,35 @@ function PadSurface({ sketch, editing }: { sketch: Sketch; editing: boolean }) {
   );
 }
 
-/** The pads to draw on (F-38, D-76). They stay after their tool is left (ADD-96). */
-export function SketchPads({ view }: { view: LayerSize }) {
-  const sketches = useAnnotationsStore((state) => state.sketches);
+/** A pad to draw on (F-38, D-76). It stays after its tool is left (ADD-96). */
+export function SketchOnView({ sketch, view }: { sketch: Sketch; view: LayerSize }) {
   const active = useToolsStore((state) => state.active === 'sketch');
-  const editingId = useToolsStore((state) => state.editingId);
-  return sketches.map((sketch) => {
-    const editing = active && sketch.id === editingId;
-    return (
-      <BoxFrame
-        key={sketch.id}
-        kind="sketch"
-        label="Sketch"
-        place={sketch.place}
-        view={view}
-        editing={editing}
-        opensAtOnce={active}
-        onOpen={() => {
-          if (active) useToolsStore.getState().set({ editingId: sketch.id });
-          else openTool('sketch', sketch.id);
-        }}
-        onRemove={() => {
-          useToolsStore.getState().set({ editingId: null });
-          actions.annotate('Remove a sketch', {
-            sketches: useAnnotationsStore
-              .getState()
-              .sketches.filter((other) => other.id !== sketch.id),
-          });
-        }}
-        onPlace={(place) => {
-          actions.annotate('Move the sketch', { sketches: withSketch({ ...sketch, place }) });
-        }}
-      >
-        <PadSurface sketch={sketch} editing={editing} />
-      </BoxFrame>
-    );
-  });
+  const editing = useToolsStore((state) => state.editingId === sketch.id) && active;
+  return (
+    <BoxFrame
+      kind="sketch"
+      label="Sketch"
+      place={sketch.place}
+      view={view}
+      editing={editing}
+      opensAtOnce={active}
+      onOpen={() => {
+        if (active) useToolsStore.getState().set({ editingId: sketch.id });
+        else openTool('sketch', sketch.id);
+      }}
+      onRemove={() => {
+        useToolsStore.getState().set({ editingId: null });
+        actions.annotate('Remove a sketch', {
+          sketches: useAnnotationsStore
+            .getState()
+            .sketches.filter((other) => other.id !== sketch.id),
+        });
+      }}
+      onPlace={(place) => {
+        actions.annotate('Move the sketch', { sketches: withSketch({ ...sketch, place }) });
+      }}
+    >
+      <PadSurface sketch={sketch} editing={editing} />
+    </BoxFrame>
+  );
 }

@@ -43,3 +43,21 @@ test('works without a network after the first visit', async ({ page, context, co
   expect(unexpected).toEqual([]);
   consoleErrors.length = 0;
 });
+
+/**
+ * A returning visitor gets a new copy of a stored file only when its stamp has
+ * changed. A file may do without a stamp only if its name carries one; the list
+ * of model files once had neither, and new models never reached such a visitor.
+ */
+test('every stored file can be told from its older version', async ({ request }) => {
+  const worker = await (await request.get('/sw.js')).text();
+  const entries = [...worker.matchAll(/\{url:"([^"]+)",revision:(null|"[^"]+")\}/g)].map(
+    ([, url = '', revision]) => ({ url, stamped: revision !== 'null' }),
+  );
+  expect(entries.find(({ url }) => url === 'assets/manifest.json')).toEqual({
+    url: 'assets/manifest.json',
+    stamped: true,
+  });
+  const loose = entries.filter(({ url, stamped }) => !stamped && !/-[\w-]{8}\.\w+$/.test(url));
+  expect(loose).toEqual([]);
+});

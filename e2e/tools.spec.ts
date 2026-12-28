@@ -311,7 +311,10 @@ test.describe('Textbox and Sketch (F-38)', () => {
     await page.keyboard.type('Head');
     await page.keyboard.press('Enter');
     await page.keyboard.type('Neck');
+    await page.keyboard.press('Control+A');
     await tool.getByRole('button', { name: 'Done' }).click();
+    // What was marked for a format does not stay marked on the view.
+    expect(await page.evaluate(() => document.getSelection()?.toString())).toBe('');
 
     const box = page.getByRole('group', { name: /^Text box: Thigh bone/ });
     await expect(box.locator('h3')).toHaveText('Thigh bone');

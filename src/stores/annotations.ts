@@ -118,6 +118,15 @@ export const NO_ANNOTATIONS: Annotations = {
   imports: [],
 };
 
+let made = 0;
+/** A name for something new, numbered in the order in which things are made. */
+export function newId(kind: string): string {
+  made += 1;
+  return `${kind}-${made}`;
+}
+/** The number in such a name: what was made later has the higher one. */
+export const madeAs = (id: string): number => Number(/-(\d+)$/.exec(id)?.[1] ?? 0);
+
 interface AnnotationsState extends Annotations {
   /** The label that is bright and has a cross: the last one made or chosen (ADD-86, ADD-91). */
   readonly activeLabelId: string | null;
@@ -130,16 +139,15 @@ export const useAnnotationsStore = create<AnnotationsState>()((set) => ({
   ...NO_ANNOTATIONS,
   activeLabelId: null,
   change(change) {
+    // A saved screen brings names of an earlier session; the next new one must differ from them.
+    for (const list of Object.values(change)) {
+      for (const { id } of list as readonly { readonly id: string }[]) {
+        made = Math.max(made, madeAs(id));
+      }
+    }
     set(change);
   },
   setActiveLabel(activeLabelId) {
     set({ activeLabelId });
   },
 }));
-
-let made = 0;
-/** A name for something new. It only has to differ from the others of this session. */
-export function newId(kind: string): string {
-  made += 1;
-  return `${kind}-${made}`;
-}

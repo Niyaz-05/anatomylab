@@ -132,8 +132,8 @@ export function AboutPage() {
       <section>
         <h2>Privacy</h2>
         <p>
-          {APP_NAME} collects no usage data and sends nothing about you anywhere. Your settings are
-          stored in this browser only.
+          {APP_NAME} collects no usage data and sends nothing about you anywhere. Your settings, the
+          screens you save and what you opened last are stored in this browser only.
         </p>
       </section>
 

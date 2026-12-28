@@ -51,7 +51,7 @@ export function frameNodes(
       style === 'structure' ? (observedSide(first) ?? 'auto') : style === 'back' ? 'behind' : style,
     from: useCameraStore.getState().pose,
     // The room for the panel of a selection is left where there is one.
-    shiftX: chosen ? frameShift() : 0,
+    shiftX: chosen ? frameShift() : undefined,
     on: model ? { model, home } : undefined,
   });
 }

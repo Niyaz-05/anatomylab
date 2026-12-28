@@ -121,6 +121,11 @@
   cursor: pointer;
 }
 
+/* Inside the card, which cuts off what goes over its edge. */
+.open:focus-visible {
+  outline-offset: -2px;
+}
+
 .open:hover {
   background: var(--color-surface-3);
 }

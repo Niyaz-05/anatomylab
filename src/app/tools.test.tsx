@@ -324,6 +324,34 @@ describe('Textbox and Sketch (F-38)', () => {
     expect(useAnnotationsStore.getState().textBoxes).toHaveLength(0);
   });
 
+  it('lays what was made later on top, whichever kind it is', async () => {
+    const user = await renderApp();
+    const kinds = (): (string | null)[] =>
+      screen
+        .getAllByRole('group', { name: /^(Text box: .*|Empty text box|Sketch)$/ })
+        .map((box) => box.getAttribute('aria-label'));
+    const box = { place: { x: 0, y: 0, width: 260, height: 170 } };
+    const blocks = [{ kind: 'plain' as const, runs: [{ text: 'Note' }] }];
+    act(() => {
+      // As a saved screen brings them: the names come from an earlier session.
+      useAnnotationsStore.getState().change({
+        textBoxes: [
+          { ...box, id: 'text-901', blocks },
+          { ...box, id: 'text-903', blocks },
+        ],
+        sketches: [{ ...box, id: 'sketch-902', strokes: [] }],
+      });
+    });
+    expect(kinds()).toEqual(['Text box: Note', 'Sketch', 'Text box: Note']);
+    // What is made after that is newer than all of them, and has a name of its own.
+    act(() => {
+      useAnnotationsStore.getState().change({ sketches: [] });
+    });
+    await take(user, 'Sketch');
+    expect(kinds()).toEqual(['Text box: Note', 'Text box: Note', 'Sketch']);
+    expect(useAnnotationsStore.getState().sketches[0]?.id).toBe('sketch-904');
+  });
+
   it('is moved and resized from the keyboard as well', async () => {
     const user = await renderApp();
     await take(user, 'Textbox');

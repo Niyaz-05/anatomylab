@@ -66,7 +66,9 @@ site, without asking again.
   every push to `main` with `pnpm build` and puts it live; `vercel.json` sends the app's
   page addresses to the app. A failed build leaves the previous version live.
 - After a push, wait until the deployment is ready and open the live site before giving
-  the link. Say so if the build failed.
+  the link. Say so if the build failed. Look at it as a returning visitor too: a browser that
+  has been there before works from what it stored until "A new version is ready" is answered
+  with Reload, and once kept an old list of model files (Phase 6 report, section 6).
 - The repository is public. Before every commit, check that it holds no secrets, no
   personal details and nothing of the reference (hard rules 4 and 5). Stage files by
   name, never everything at once.

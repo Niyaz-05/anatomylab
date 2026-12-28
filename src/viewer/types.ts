@@ -225,7 +225,11 @@ export interface FrameRequest {
   readonly side: 'front' | 'behind' | 'auto' | 'keep' | ViewDirection;
   /** The view at the moment; "keep" takes its direction from it. */
   readonly from: ViewPose;
-  /** Where the middle of the meshes goes: CSS pixels to the right of the middle of the view. */
+  /**
+   * Where the middle of the meshes goes: CSS pixels to the right of the middle
+   * of the view. Left out: where the whole model stands, which is the middle of
+   * the window when a bar takes a piece of the view (ADD-20).
+   */
   readonly shiftX?: number | undefined;
   /**
    * The model the meshes belong to and the view of the whole of it. Left out:

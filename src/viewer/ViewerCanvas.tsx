@@ -759,7 +759,10 @@ function Scene({
             side: request.side === 'auto' ? sideFor(box, shown.centre[2]) : request.side,
             from: request.from,
             // On a narrow screen the shift must not push the structure out of the picture.
-            shiftX: Math.min(request.shiftX ?? 0, width * MAX_FRAME_SHIFT) - middle,
+            shiftX:
+              request.shiftX === undefined
+                ? 0
+                : Math.min(request.shiftX, width * MAX_FRAME_SHIFT) - middle,
             // Never further away than the view of the whole model.
             maxDistance: stateOf(home).distance,
           },

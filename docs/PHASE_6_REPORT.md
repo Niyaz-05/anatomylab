@@ -123,10 +123,32 @@ The full list is in `docs/TRACEABILITY.md`, section 9.
 - **Files you import are not part of a saved screen.**
 - **On a device without a voice of its own there is no speaker.**
 
+### Found and corrected after the report (28 December 2026)
+
+Every feature of the live site was tried once more by hand in the owner's Chrome, on a real
+graphics chip. Found and corrected:
+
+- **Whoever had opened the site before saw eleven small balls instead of Bone Tissue.** The
+  browser had kept the old list of model files and never asked for the new one: the list was
+  stored without a stamp of its version. It has one now, and a test looks at every stored file.
+- A text box lay on top of a newer sketch once the tool was left.
+- Text that was marked in a text box stayed marked after "Done".
+- After a saved screen was opened in a later session, a new text box or sketch could get the
+  same name as one of the saved ones.
+- Regions and the screens of the library stood 36 pixels left of the middle of the window.
+- In "Base of the Skull" the hyoid bone lay across the view; it is left out there now.
+- The ring that shows the keyboard focus on a card of the library was cut off.
+- The About page named only the settings as stored in the browser; saved screens and Recents are
+  as well.
+
+Checked again before it went live: `pnpm verify` (710 tests), `pnpm build` and all 110 browser
+tests passed.
+
 ## 7. Not verified
 
-- A real graphics chip, other browsers than Chromium, a real tablet.
-- How the names sound: the tests check which word is given to the voice, nobody has listened.
+- Other browsers than Chrome and Chromium, a real tablet.
+- How the names sound. In the owner's Chrome the voice of the device was started and ran for
+  "Scapula"; whether it sounds right is for the owner to judge.
 - A slow connection was imitated by holding the file back.
 - A screen reader. The names and roles are tested by a program, not by ear.
 

@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import styles from './Annotations.module.css';
+import { BoxesOnView } from './BoxesOnView';
 import { LabelCards } from './LabelCards';
 import { ScreenStrokes } from './ScreenStrokes';
-import { SketchPads } from './SketchPads';
-import { TextBoxes } from './TextBoxes';
 import { useLayerSize } from './useLayerSize';
 
 /**
@@ -18,8 +17,7 @@ export function AnnotationLayer() {
     <div ref={setLayer} className={styles.layer}>
       <ScreenStrokes view={view} />
       <LabelCards view={view} />
-      <SketchPads view={view} />
-      <TextBoxes view={view} />
+      <BoxesOnView view={view} />
     </div>
   );
 }

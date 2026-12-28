@@ -69,6 +69,10 @@ export default defineConfig({
         // Addresses that name a file are files, not pages of the app.
         navigateFallbackDenylist: [/\/[^/?]+\.[^/]+$/],
         cleanupOutdatedCaches: true,
+        // Only names that carry a stamp of their content stand for themselves. The default
+        // takes everything in assets/ for such a file, the list of model files as well, and
+        // whoever had been here before kept the old list after every update.
+        dontCacheBustURLsMatching: /^assets\/.+-[\w-]{8}\.\w+$/,
         runtimeCaching: [
           {
             // Model files (docs/ASSET_SPEC.md) are large and are kept after the

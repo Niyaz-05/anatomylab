@@ -1456,6 +1456,7 @@ built: Pain, Growth, Spurs and Fracture (see the questions in `docs/PHASE_5_REPO
   opens the tool again on that box.
 - **Ours**: an empty box or pad that is there already is used again instead of a second one
   on top of it. A handle at the top moves the box. One visit to a box is one step for Undo.
+  What was made later lies on top, whether it is a text or a pad.
 - **What is kept** is a list of paragraphs with their formats, never HTML. Text that is pasted
   comes in without the formats of the page it was copied from.
 
@@ -1483,6 +1484,8 @@ The behaviour follows the research and the look of 28 December (ADD-99 to ADD-10
   `content/models` (DR-08); no mesh is loaded for them.
 - A region is part of what is shown (`stores/visibility.ts`), next to hidden, faded and cut. So
   opening one is one step for Undo, and Home shows the region again (ADD-100).
+- A region, and a screen of the library, stands in the middle of the window like the whole body
+  (ADD-20). Until 28 December 2026 it stood in the middle of what the side bar leaves free.
 - **A view that is asked for before the 3D view is there waits for it**, still as one step for
   Undo, and a structure is measured on the model that was chosen and not on the one still drawn.
   Both were found by looking at the running app: the camera stayed where it was.
