@@ -1,5 +1,6 @@
 import type { MenuItem } from '@/design-system';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
+import { isOfBody } from '@/features/anatomy/anatomy';
 import {
   othersPlanOf,
   revealAllOf,
@@ -31,6 +32,8 @@ export function rowMenuItems(
 ): MenuItem[] {
   const usable = visibility.eye !== 'off' && visibility.eye !== 'none';
   const whole = node.kind === 'system';
+  // In a detailed model nothing can be faded (ADD-101).
+  const fades = isOfBody(node);
   return [
     {
       id: 'hide',
@@ -44,12 +47,12 @@ export function rowMenuItems(
       checked: inForce === 'hide',
       disabled: !usable || whole,
     },
-    { id: 'fade', label: 'Fade', checked: visibility.allFaded, disabled: !usable },
+    { id: 'fade', label: 'Fade', checked: visibility.allFaded, disabled: !usable || !fades },
     {
       id: 'fade-others',
       label: 'Fade others',
       checked: inForce === 'fade',
-      disabled: !usable || whole,
+      disabled: !usable || whole || !fades,
     },
   ];
 }
@@ -81,13 +84,13 @@ export function toggleFaded(node: AnatomyNode, visibility: RowVisibility): void 
  * into view for it. Our design (not observed): Fade others does the same.
  */
 export function chooseOthers(kind: 'hide' | 'fade', node: AnatomyNode): void {
-  const { overrides, systems } = useVisibilityStore.getState();
+  const { overrides, systems, region } = useVisibilityStore.getState();
   actions.others(
     kind,
     node.id,
     node.name,
-    othersPlanOf(node.id, systems),
-    revealOf(node, overrides, systems),
+    othersPlanOf(node.id, systems, region),
+    revealOf(node, overrides, systems, region),
   );
 }
 
@@ -125,8 +128,8 @@ export function toggleEye(node: AnatomyNode, visibility: RowVisibility): void {
         );
         return;
       }
-      const { overrides, systems } = useVisibilityStore.getState();
-      const reveal = revealOf(node, overrides, systems);
+      const { overrides, systems, region } = useVisibilityStore.getState();
+      const reveal = revealOf(node, overrides, systems, region);
       if (reveal) actions.show(reveal, node.name);
       return;
     }

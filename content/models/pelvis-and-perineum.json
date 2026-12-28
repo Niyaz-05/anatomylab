@@ -1,0 +1,12 @@
+{
+  "id": "model.pelvis-and-perineum",
+  "kind": "region",
+  "order": 6,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Pelvis & Perineum",
+  "summary": "The two hip bones, the sacrum and the coccyx.",
+  "visibleNodeIds": ["group.hip-bone.left", "group.hip-bone.right", "group.sacrum", "bone.coccyx"]
+}

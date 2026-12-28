@@ -38,8 +38,6 @@ interface CameraState {
    * that has already moved the view stores its pose without raising it.
    */
   readonly moveRequest: number;
-  /** True while the view is the default one; the Home button hides itself then. */
-  readonly isDefault: boolean;
   /**
    * Goes with the last request to move: the point the view turns about
    * afterwards, which is the middle of a structure the view was sent to
@@ -53,12 +51,10 @@ interface CameraState {
 export const useCameraStore = create<CameraState>()((set) => ({
   pose: DEFAULT_CAMERA_POSE,
   moveRequest: 0,
-  isDefault: true,
   pivot: null,
   setPose(pose, { moveView, pivot = null }) {
     set((state) => ({
       pose,
-      isDefault: posesEqual(pose, DEFAULT_CAMERA_POSE),
       moveRequest: moveView ? state.moveRequest + 1 : state.moveRequest,
       // A gesture has moved the view already and has its own pivot.
       pivot: moveView ? pivot : state.pivot,

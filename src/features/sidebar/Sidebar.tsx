@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { IconButton, showToast } from '@/design-system';
+import { IconButton } from '@/design-system';
 import { type PanelId, useUiStore } from '@/stores/ui';
 import { PANEL_REGION_ID } from './panelRegion';
 import styles from './Sidebar.module.css';
@@ -37,7 +37,7 @@ function PanelButton({ panel, label, icon }: { panel: PanelId; label: string; ic
 /**
  * Main navigation, on the right edge as in the research (UI Inventory §1).
  * Hub, Library and Help open full pages; the others open a panel beside the bar.
- * Saving a view is built in Phase 6; until then its button says so. There is
+ * Save Screen opens the dialog that keeps the view in the library (DR-38). There is
  * no Store entry: this product has none (docs/DECISIONS.md, D-04).
  */
 export function Sidebar() {
@@ -61,12 +61,9 @@ export function Sidebar() {
           showLabel
           size="lg"
           icon={<BookmarkPlus />}
-          aria-disabled="true"
+          aria-haspopup="dialog"
           onClick={() => {
-            showToast({
-              title: 'Save Screen',
-              description: 'Saving a view is planned for Phase 6.',
-            });
+            useUiStore.getState().setSaving(true);
           }}
         />
         <IconButton asChild label="Help & About" showLabel size="lg" icon={<CircleQuestionMark />}>

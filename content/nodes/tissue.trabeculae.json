@@ -1,0 +1,31 @@
+{
+  "key": "tissue.trabeculae",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [],
+  "description": {
+    "summary": "The struts and plates of spongy bone. They are made of lamellae like the rest, but mostly without osteons, because the marrow around them feeds them.",
+    "sections": [],
+    "references": [
+      {
+        "citation": "Mescher AL. Junqueira's Basic Histology: Text and Atlas. McGraw-Hill."
+      }
+    ]
+  },
+  "parts": [],
+  "surfaces": [],
+  "landmarks": [],
+  "sutures": [],
+  "craniometricPoints": [],
+  "relatedModels": [],
+  "media": [],
+  "quizzes": [],
+  "treatments": [],
+  "conditions": [],
+  "exercises": [],
+  "stretches": []
+}

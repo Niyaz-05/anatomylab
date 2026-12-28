@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { structureNodes } from '@/features/anatomy/anatomy';
+import { bodyStructures } from '@/features/anatomy/anatomy';
 import { othersPlanOf, structureIdsOf, visibilityIdsOf } from '@/features/anatomy/visibility';
-import { actions, setCameraFramer } from '@/stores/actions';
-import { useCameraStore } from '@/stores/camera';
+import { actions, type FrameStyle, setCameraFramer } from '@/stores/actions';
+import { DEFAULT_CAMERA_POSE, posesEqual, useCameraStore } from '@/stores/camera';
 import { usePreferencesStore } from '@/stores/preferences';
 import { useSelectionStore } from '@/stores/selection';
 import { useUiStore } from '@/stores/ui';
@@ -20,6 +20,36 @@ vi.mock('@/features/viewport/ModelViewport', () => ({
   ),
 }));
 
+/** A device with a voice of its own; jsdom has none. Returns what the voice was asked to say. */
+function giveVoice(): string[] {
+  const said: string[] = [];
+  const voice = { name: 'Near', lang: 'en-GB', localService: true, default: true };
+  vi.stubGlobal('speechSynthesis', {
+    getVoices: () => [voice],
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    cancel: () => undefined,
+    speak: (utterance: { text: string }) => {
+      said.push(utterance.text);
+    },
+  });
+  vi.stubGlobal(
+    'SpeechSynthesisUtterance',
+    class {
+      readonly text: string;
+      constructor(text: string) {
+        this.text = text;
+      }
+      addEventListener(): void {
+        // Nothing is heard here, so nothing ends either.
+      }
+    },
+  );
+  return said;
+}
+
+const atDefault = (): boolean => posesEqual(useCameraStore.getState().pose, DEFAULT_CAMERA_POSE);
+
 const FEMUR_PATH = [
   'system.skeletal',
   'group.appendicular-skeleton',
@@ -31,6 +61,9 @@ const FEMUR_PATH = [
 
 beforeEach(resetApp);
 afterEach(resetApp);
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('app shell', () => {
   it('lays out the navigation, the system bar and an empty top bar', async () => {
@@ -81,14 +114,12 @@ describe('app shell', () => {
     const user = await renderApp();
     await user.click(screen.getByRole('button', { name: 'Muscular, Off' }));
     expect(await screen.findByText('Muscular: not available yet')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Save Screen' }));
-    expect(await screen.findByText('Saving a view is planned for Phase 6.')).toBeInTheDocument();
   });
 
   it('selects a structure from the tree and shows its path and its sheet', async () => {
     const user = await renderApp();
     // In place of the 3D view: notes what it is asked to go to.
-    const shown: [nodeIds: readonly string[], style: string][] = [];
+    const shown: [nodeIds: readonly string[], style: FrameStyle][] = [];
     setCameraFramer((nodeIds, style) => {
       shown.push([nodeIds, style]);
       return null;
@@ -188,6 +219,7 @@ describe('app shell', () => {
   });
 
   it('shows the other names of a structure from the button beside its name', async () => {
+    const said = giveVoice();
     const user = await renderApp();
     selectFemur();
     const sheet = screen.getByRole('region', { name: 'Femur (Left)' });
@@ -201,7 +233,8 @@ describe('app shell', () => {
         .map((item) => item.textContent),
     ).toEqual(['Thigh Bone']);
     await user.click(within(names).getByRole('button', { name: 'Hear the name Femur (Left)' }));
-    expect(await screen.findByText('Hearing the name is planned for Phase 6.')).toBeInTheDocument();
+    // The side is no part of the word.
+    expect(said).toEqual(['Femur']);
 
     // A structure with one name only has the speaker in that place (INT-053).
     act(() => {
@@ -211,7 +244,16 @@ describe('app shell', () => {
     expect(within(frontal).queryByRole('button', { name: 'Alternative names' })).toBeNull();
     expect(
       within(frontal).getByRole('button', { name: 'Hear the name Frontal Bone' }),
-    ).toHaveAttribute('aria-disabled', 'true');
+    ).toBeInTheDocument();
+  });
+
+  it('has no speaker where the device has no voice of its own', async () => {
+    await renderApp();
+    act(() => {
+      actions.select('bone.frontal-bone', 'Frontal Bone');
+    });
+    const frontal = screen.getByRole('region', { name: 'Frontal Bone' });
+    expect(within(frontal).queryByRole('button', { name: /^Hear the name/ })).toBeNull();
   });
 
   it('lets a whole system be faded but not hidden', async () => {
@@ -289,9 +331,11 @@ describe('app shell', () => {
     expect(within(panel).getByText('Long bone')).toBeInTheDocument();
     expect(within(panel).getByText(/Sample text written for development/)).toBeInTheDocument();
 
-    // A section that has no view yet says in which phase it comes.
+    // Another section takes its place.
     await user.click(within(sheet).getByRole('tab', { name: 'Models' }));
-    expect(within(sheet).getByRole('tabpanel')).toHaveTextContent('Planned · Phase 6');
+    expect(
+      within(sheet).getByRole('button', { name: 'Full Body', current: true }),
+    ).toBeInTheDocument();
 
     await user.click(within(sheet).getByRole('button', { name: 'Make panel smaller' }));
     expect(within(sheet).queryByRole('tabpanel')).toBeNull();
@@ -309,7 +353,7 @@ describe('app shell', () => {
         .map((tab) => tab.textContent),
       // Nothing is written about the tibia, but the model has its joint
       // surfaces and can be cut for its slices (D-70, D-71).
-    ).toEqual(['Description', 'Isolate', 'Surfaces', 'Slices']);
+    ).toEqual(['Description', 'Isolate', 'Surfaces', 'Slices', 'Models']);
     await user.click(within(sheet).getByRole('tab', { name: 'Description' }));
     expect(await within(sheet).findByText(/No description has been written/)).toBeInTheDocument();
   });
@@ -452,7 +496,7 @@ describe('app shell', () => {
     await user.click(within(again).getByRole('menuitemcheckbox', { name: 'Hide others' }));
     expect(visibility().others?.kind).toBe('hide');
     const kept = visibilityIdsOf('bone.femur.left').length;
-    expect(Object.keys(visibility().overrides)).toHaveLength(structureNodes.length - kept);
+    expect(Object.keys(visibility().overrides)).toHaveLength(bodyStructures.length - kept);
     expect(
       within(toolbar).getByRole('button', {
         name: 'More visibility options, the others are hidden',
@@ -463,7 +507,7 @@ describe('app shell', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('region', { name: 'Femur (Left)' })).toBeNull();
     expect(visibility().others).toBeNull();
-    expect(Object.keys(visibility().overrides)).toHaveLength(structureNodes.length - kept);
+    expect(Object.keys(visibility().overrides)).toHaveLength(bodyStructures.length - kept);
     expect(
       screen.getByRole('button', { name: 'Skeletal, Bone, some structures are hidden or faded' }),
     ).toBeInTheDocument();
@@ -485,7 +529,7 @@ describe('app shell', () => {
     const { overrides } = useVisibilityStore.getState();
     const kept = visibilityIdsOf('bone.femur.left');
     for (const id of kept) expect(overrides[id]).toBeUndefined();
-    expect(Object.keys(overrides)).toHaveLength(structureNodes.length - kept.length);
+    expect(Object.keys(overrides)).toHaveLength(bodyStructures.length - kept.length);
     expect(within(toolbar).getByRole('button', { name: 'Hide' })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -665,13 +709,13 @@ describe('app shell', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Home' }));
     // Home returns the view and clears the selection in one step.
-    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(atDefault()).toBe(true);
     expect(useSelectionStore.getState().selectedIds).toEqual([]);
     expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
 
     await user.keyboard('{Control>}z{/Control}');
     expect(useSelectionStore.getState().selectedIds).toEqual(['bone.femur.left']);
-    expect(useCameraStore.getState().isDefault).toBe(false);
+    expect(atDefault()).toBe(false);
     expect(screen.getByRole('button', { name: 'Redo' })).toHaveAttribute(
       'title',
       'Redo: Home (Ctrl+Y)',
@@ -710,8 +754,8 @@ describe('app shell', () => {
 
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(screen.queryByRole('region', { name: 'Tools' })).toBeNull();
-    const search = screen.getByRole('region', { name: 'Search' });
-    await user.click(within(search).getByRole('button', { name: 'Search in the Anatomy Tree' }));
+    expect(screen.getByRole('region', { name: 'Search' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Anatomy Tree' }));
     const tree = screen.getByRole('region', { name: 'Anatomy Tree' });
     within(tree).getAllByRole('treeitem')[0]!.focus();
     await user.keyboard('{Escape}');

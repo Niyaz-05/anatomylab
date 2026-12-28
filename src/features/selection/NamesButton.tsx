@@ -1,31 +1,17 @@
-import { EllipsisVertical, Volume2 } from 'lucide-react';
-import { IconButton, Popover, showToast } from '@/design-system';
+import { EllipsisVertical } from 'lucide-react';
+import { IconButton, Popover } from '@/design-system';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
+import { SpeakButton } from '@/features/pronunciation/SpeakButton';
 import styles from './Selection.module.css';
-
-const pronunciationPlanned = (): void => {
-  showToast({
-    title: 'Pronunciation',
-    description: 'Hearing the name is planned for Phase 6.',
-  });
-};
 
 /**
  * The button beside the name of the selection. As in the reference: a
  * structure with other names has a menu button that opens them (name,
  * speaker, the heading "Alternative names" and the list, INT-120), and a
- * structure without has the speaker alone (INT-053, INT-084). Hearing the
- * name belongs to Phase 6, so the speaker only says so.
+ * structure without has the speaker alone (INT-053, INT-084).
  */
 export function NamesButton({ node }: { node: AnatomyNode }) {
-  const speaker = (
-    <IconButton
-      label={`Hear the name ${node.name}`}
-      icon={<Volume2 />}
-      aria-disabled="true"
-      onClick={pronunciationPlanned}
-    />
-  );
+  const speaker = <SpeakButton node={node} />;
   if (node.synonyms.length === 0) return speaker;
 
   return (

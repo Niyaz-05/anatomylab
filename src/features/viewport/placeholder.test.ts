@@ -6,7 +6,7 @@ import {
   Vector3,
 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { structureNodes, table } from '@/features/anatomy/anatomy';
+import { bodyStructures, table } from '@/features/anatomy/anatomy';
 import { type LoadedGeometries, type MeshDescriptor, Model, placeholderSource } from '@/viewer';
 import { viewportTokens } from '@/design-system/tokens';
 import { CAMERA_FOV, DEFAULT_CAMERA_POSE } from '@/stores/camera';
@@ -34,7 +34,7 @@ beforeAll(async () => {
 
 describe('mesh descriptors', () => {
   it('describe every mesh of the hierarchy exactly once', () => {
-    const expected = structureNodes.flatMap((node) => node.meshIds);
+    const expected = bodyStructures.flatMap((node) => node.meshIds);
     expect(descriptors.map((item) => item.meshId).sort()).toEqual([...expected].sort());
     expect(new Set(expected).size).toBe(expected.length);
     expect(descriptors.length).toBe(715);
@@ -219,6 +219,7 @@ describe('model', () => {
       overrides: { 'bone.patella.left': 'hidden', 'bone.patella.right': 'faded' },
       systems: { 'system.skeletal': { enabled: true, depth: 0 } },
       others: null,
+      region: null,
     });
     model.apply(states, selectedMeshIdsOf(['group.femur.left']));
 
@@ -242,6 +243,7 @@ describe('model', () => {
         overrides: {},
         systems: { 'system.skeletal': { enabled: false, depth: 0 } },
         others: null,
+        region: null,
       }),
       new Set(),
     );
@@ -257,6 +259,7 @@ describe('model', () => {
         hiddenIds: [],
         previous: {},
       },
+      region: null,
     });
     expect(faded.get('bone.femur.left')).toBeUndefined();
     expect(faded.get('feature.femur.head.left')).toBeUndefined();

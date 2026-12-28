@@ -56,6 +56,12 @@ export function useEscapeRule(enabled: boolean): void {
         closeTool();
         return;
       }
+      // The picker of the models lies over the rest: it goes first (our design).
+      if (useUiStore.getState().modelsOpen) {
+        useUiStore.getState().setModelsOpen(false);
+        document.querySelector<HTMLElement>('[data-models-button]')?.focus();
+        return;
+      }
       // The focus may have been in what closes now: in the sheet of the
       // selection, or in a menu that hung from one of its buttons.
       keepFocusAfter(() => {

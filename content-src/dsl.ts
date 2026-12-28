@@ -22,7 +22,7 @@ export interface FeatureSpec {
 }
 
 export interface Spec {
-  kind: 'group' | 'bone' | 'tooth' | 'cartilage';
+  kind: 'group' | 'bone' | 'tooth' | 'cartilage' | 'tissue';
   slug: string;
   /** Name without the side label. */
   name: string;
@@ -79,7 +79,7 @@ export function kebab(text: string): string {
     .replace(/^-|-$/g, '');
 }
 
-interface NodeInput {
+export interface NodeInput {
   id: string;
   parentId: string | null;
   kind: NodeKind;

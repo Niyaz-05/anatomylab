@@ -1,0 +1,12 @@
+{
+  "id": "model.thorax",
+  "kind": "region",
+  "order": 4,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Thorax",
+  "summary": "The sternum, the ribs with their cartilages and the thoracic vertebrae.",
+  "visibleNodeIds": ["group.bones-of-thorax", "group.thoracic-vertebrae"]
+}

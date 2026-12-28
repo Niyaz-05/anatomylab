@@ -11,6 +11,7 @@ import { SIDE_SUFFIX, stripSide } from '../src/domain/ids';
 import { emitSystem, makeNode } from './dsl';
 import { appendicularSkeleton } from './skeletal/appendicular';
 import { axialSkeleton } from './skeletal/axial';
+import { BONE_TISSUE_ID, boneTissueRoot, boneTissueSpecs } from './tissue';
 
 const GENERATED_BY = 'pnpm content:build (content-src/build.ts) - do not edit by hand';
 
@@ -192,6 +193,15 @@ export function generateSkeletal(contents: readonly NodeContent[] = []): Hierarc
     schemaVersion: 1,
     generatedBy: GENERATED_BY,
     nodes: [...structures, ...regionNodes(structures, contents)],
+  };
+}
+
+/** The hierarchy of the detailed model "Bone Tissue": a root of its own and what is below it. */
+export function generateBoneTissue(): HierarchyFile {
+  return {
+    schemaVersion: 1,
+    generatedBy: GENERATED_BY,
+    nodes: [boneTissueRoot, ...emitSystem(BONE_TISSUE_ID, boneTissueSpecs)],
   };
 }
 

@@ -231,7 +231,7 @@
   ],
   "sutures": [],
   "craniometricPoints": [],
-  "relatedModels": ["model.sample-lower-limb"],
+  "relatedModels": ["model.lower-limb-left"],
   "media": ["media.sample-clip"],
   "quizzes": ["quiz.sample-femur"],
   "treatments": [],

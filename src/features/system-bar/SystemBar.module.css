@@ -22,6 +22,15 @@
   background: linear-gradient(to top, var(--color-canvas) 35%, transparent);
 }
 
+/* One button alone needs nothing dark behind it, and the model reaches down here. */
+.bar[data-alone] {
+  background: none;
+}
+
+.bar[data-alone] > * {
+  background: color-mix(in srgb, var(--color-canvas) 72%, transparent);
+}
+
 .bar > * {
   flex: 1 1 0;
   min-width: 3.5rem;

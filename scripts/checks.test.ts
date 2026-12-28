@@ -14,6 +14,7 @@ import { buildGlb, type GltfJson, summarizeGlb } from './lib/glb';
 const nodes: AnatomyNode[] = [
   ...systemsFileSchema.parse(readJson(PATHS.systems)).nodes,
   ...hierarchyFileSchema.parse(readJson(PATHS.skeletal)).nodes,
+  ...hierarchyFileSchema.parse(readJson(PATHS.boneTissue)).nodes,
 ];
 const errors = (issues: CheckIssue[]): string[] =>
   issues.filter((issue) => issue.level === 'error').map((issue) => issue.message);
@@ -21,6 +22,20 @@ const errors = (issues: CheckIssue[]): string[] =>
 describe('content:check', () => {
   it('finds no problem in the committed content', () => {
     expect(errors(checkContent())).toEqual([]);
+  });
+});
+
+describe('the pictures of the models and the screens', () => {
+  it('are there for each of them, the whole body included', () => {
+    // Made by `pnpm pictures`; the names are those of modelPicture and screenPicture.
+    const names = (folder: string): string[] =>
+      readdirSync(join(ROOT, 'content', folder)).map((file) =>
+        (readJson(join(ROOT, 'content', folder, file)) as { id: string }).id
+          .replace('model.', '')
+          .replace('screen.', 'screen-'),
+      );
+    const wanted = ['body', ...names('models'), ...names('screens')].map((name) => `${name}.jpg`);
+    expect(readdirSync(join(ROOT, 'public', 'pictures')).sort()).toEqual(wanted.sort());
   });
 });
 

@@ -1,0 +1,12 @@
+{
+  "id": "model.upper-limb-left",
+  "kind": "region",
+  "order": 3,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Upper Limb (Left)",
+  "summary": "The bones of the left arm, forearm and hand, with the clavicle and the scapula.",
+  "visibleNodeIds": ["group.bones-of-upper-limb.left"]
+}

@@ -3,7 +3,7 @@ import { EllipsisVertical } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Button, Menu, type MenuItem } from '@/design-system';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
-import { structuresOf } from '@/features/anatomy/anatomy';
+import { isOfBody, structuresOf } from '@/features/anatomy/anatomy';
 import {
   othersPlanOf,
   revealAllOf,
@@ -51,6 +51,8 @@ export function SelectionActions({ node, floating = false }: SelectionActionsPro
   const { allHidden, allFaded } = groupVisibility(structures, overrides);
   const none = structures.length === 0;
   const whole = node.kind === 'system';
+  // In a detailed model nothing can be faded (ADD-101).
+  const fades = isOfBody(node);
   const inForce = others?.kind ?? null;
 
   const items: MenuItem[] = [
@@ -64,7 +66,7 @@ export function SelectionActions({ node, floating = false }: SelectionActionsPro
       id: 'fade',
       label: 'Fade others',
       checked: inForce === 'fade',
-      disabled: none || whole || (off && inForce !== 'fade'),
+      disabled: none || whole || !fades || (off && inForce !== 'fade'),
     },
   ];
 
@@ -90,7 +92,7 @@ export function SelectionActions({ node, floating = false }: SelectionActionsPro
         size="sm"
         variant="ghost"
         pressed={allFaded}
-        disabled={none || off}
+        disabled={none || off || !fades}
         onClick={() => {
           actions.setVisibility(
             visibilityIdsOf(node.id),
@@ -139,10 +141,10 @@ export function SelectionActions({ node, floating = false }: SelectionActionsPro
             id === 'hide' ? 'hide' : 'fade',
             node.id,
             node.name,
-            othersPlanOf(node.id, now.systems),
+            othersPlanOf(node.id, now.systems, now.region),
             // Our design (not observed): a selection that is hidden comes into
             // view for it, as a hidden row does for the same entries of its menu.
-            revealOf(node, now.overrides, now.systems),
+            revealOf(node, now.overrides, now.systems, now.region),
           );
         }}
       />

@@ -1,0 +1,38 @@
+{
+  "key": "group.compact-bone",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [],
+  "description": {
+    "summary": "Compact bone is the dense outer wall of a bone. It looks solid to the naked eye, but fine canals with vessels run through all of it.",
+    "sections": [
+      {
+        "heading": "Structure",
+        "paragraphs": [
+          "Most of it consists of osteons, which lie side by side along the bone. Between them are the remains of older osteons, and sheets that run round the whole bone close the wall outside and inside."
+        ]
+      }
+    ],
+    "references": [
+      {
+        "citation": "Mescher AL. Junqueira's Basic Histology: Text and Atlas. McGraw-Hill."
+      }
+    ]
+  },
+  "parts": [],
+  "surfaces": [],
+  "landmarks": [],
+  "sutures": [],
+  "craniometricPoints": [],
+  "relatedModels": [],
+  "media": [],
+  "quizzes": [],
+  "treatments": [],
+  "conditions": [],
+  "exercises": [],
+  "stretches": []
+}

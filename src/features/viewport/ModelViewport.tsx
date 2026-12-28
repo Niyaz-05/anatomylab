@@ -1,13 +1,17 @@
 import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, viewportTokens } from '@/design-system';
 import { table } from '@/features/anatomy/anatomy';
+import { rootOfDetailed, titleOf } from '@/features/models/catalogue';
+import { ModelLoader } from '@/features/models/ModelLoader';
+import { detailedModelArrived } from '@/features/models/open';
 import { useReducedMotion } from '@/features/settings/useReducedMotion';
 import { useStudyStage } from '@/features/study/useStudyStage';
 import { guestsOf, useImportedObjects } from '@/features/tools/importedObjects';
 import { actions, setCameraFramer, setCameraGestureFlusher } from '@/stores/actions';
 import { useAnnotationsStore } from '@/stores/annotations';
-import { CAMERA_FOV, DEFAULT_CAMERA_POSE, useCameraStore } from '@/stores/camera';
+import { CAMERA_FOV, useCameraStore } from '@/stores/camera';
 import { usePreferencesStore } from '@/stores/preferences';
+import { BODY, useSceneStore } from '@/stores/scene';
 import { useSelectionStore } from '@/stores/selection';
 import { useStudyStore } from '@/stores/study';
 import { useToolsStore } from '@/stores/tools';
@@ -15,6 +19,7 @@ import { NO_CUTS, useVisibilityStore } from '@/stores/visibility';
 import {
   createGlbSource,
   isSoftwareRenderer,
+  type MeshDescriptor,
   Model,
   placeholderSource,
   type ViewerDebugApi,
@@ -31,13 +36,32 @@ import {
   selectedMeshIdsOf,
   stageDisplayStates,
 } from './descriptors';
-import { frameNodes } from './framing';
+import { frameNodes, setPresentModel } from './framing';
 import { MODEL_SYSTEM_ID, planModel, wantsLightModel } from './modelFiles';
 import styles from './ModelViewport.module.css';
 import { useBeside } from './useBeside';
 import { noteModelChanged, setViewerHandle, setViewerUnavailable } from './viewerAccess';
 
-const DESCRIPTORS = createMeshDescriptors();
+interface ModelTarget {
+  /** The system the files are listed under. */
+  readonly systemId: string;
+  readonly descriptors: readonly MeshDescriptor[];
+}
+const THE_BODY: ModelTarget = {
+  systemId: MODEL_SYSTEM_ID,
+  descriptors: createMeshDescriptors(),
+};
+const detailedTargets = new Map<string, ModelTarget>();
+function targetOfDetailed(modelId: string): ModelTarget | null {
+  const systemId = rootOfDetailed(modelId);
+  if (systemId === undefined) return null;
+  let target = detailedTargets.get(modelId);
+  if (!target) {
+    target = { systemId, descriptors: createMeshDescriptors(systemId) };
+    detailedTargets.set(modelId, target);
+  }
+  return target;
+}
 const PIXEL_RATIO = { low: 1, auto: 1.5, high: 2 } as const;
 
 type LoadState =
@@ -57,12 +81,21 @@ const LOADING: LoadState = { phase: 'loading', progress: 0 };
  * added to the running view. When no model file is listed for the system, the
  * placeholder shapes are drawn, so the app works without any model at all; a
  * single structure the file lacks gets its placeholder shape as well.
+ *
+ * Without a target nothing is loaded, and a model that was there is let go.
  */
-function useModel(light: boolean): { state: LoadState; cancel: () => void; retry: () => void } {
+function useModel(
+  target: ModelTarget | null,
+  light: boolean,
+): {
+  state: LoadState;
+  cancel: () => void;
+  retry: () => void;
+} {
   const [attempt, setAttempt] = useState(0);
   // What was asked for. A result that belongs to an earlier request (another
   // attempt, another quality setting) counts as "still loading".
-  const request = `${attempt}:${light ? 'light' : 'full'}`;
+  const request = `${target?.systemId ?? ''}:${attempt}:${light ? 'light' : 'full'}`;
   const [result, setResult] = useState<{ request: string; state: LoadState }>({
     request,
     state: LOADING,
@@ -70,6 +103,8 @@ function useModel(light: boolean): { state: LoadState; cancel: () => void; retry
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    if (!target) return;
+    const { systemId, descriptors } = target;
     const controller = new AbortController();
     const { signal } = controller;
     abort.current = controller;
@@ -80,24 +115,22 @@ function useModel(light: boolean): { state: LoadState; cancel: () => void; retry
     };
 
     const load = async (): Promise<void> => {
-      const plan = await planModel(MODEL_SYSTEM_ID, light, signal);
+      const plan = await planModel(systemId, light, signal);
       if (!plan) {
-        console.warn(
-          `No model file is listed for ${MODEL_SYSTEM_ID}; placeholder shapes are shown.`,
-        );
+        console.warn(`No model file is listed for ${systemId}; placeholder shapes are shown.`);
       }
       const source = plan
         ? createGlbSource(plan.first.url, plan.first.sizeBytes)
         : placeholderSource;
-      const found = await source.load(DESCRIPTORS, {
+      const found = await source.load(descriptors, {
         signal,
         onProgress: (progress) => {
           show({ phase: 'loading', progress });
         },
       });
       // A structure the file has no mesh for is drawn as its stand-in shape.
-      const loaded = plan ? await withStandIns(found, DESCRIPTORS, signal) : found;
-      model = new Model(DESCRIPTORS, loaded, viewportTokens);
+      const loaded = plan ? await withStandIns(found, descriptors, signal) : found;
+      model = new Model(descriptors, loaded, viewportTokens);
       if (unmounted) {
         model.dispose();
         return;
@@ -114,7 +147,7 @@ function useModel(light: boolean): { state: LoadState; cancel: () => void; retry
       if (!plan?.detail) return;
       try {
         const detail = await createGlbSource(plan.detail.url, plan.detail.sizeBytes).load(
-          DESCRIPTORS,
+          descriptors,
           { signal },
         );
         if (unmounted) for (const geometry of detail.geometries.values()) geometry.dispose();
@@ -140,7 +173,7 @@ function useModel(light: boolean): { state: LoadState; cancel: () => void; retry
       controller.abort();
       model?.dispose();
     };
-  }, [request, light]);
+  }, [request, light, target]);
 
   return {
     state: result.request === request ? result.state : LOADING,
@@ -197,6 +230,8 @@ const MAIN_LABEL =
   '3D model of the human skeleton. Arrow keys turn the view, plus and minus zoom. Use the Anatomy Tree or Search to choose a structure with the keyboard.';
 const STAGE_LABEL =
   '3D model of the structure shown by itself. Arrow keys turn the view, plus and minus zoom.';
+const detailedLabel = (title: string): string =>
+  `3D model: ${title}. Arrow keys turn the view, plus and minus zoom. Use the Anatomy Tree to choose a structure with the keyboard.`;
 // Test hook: lets end-to-end tests find a structure on screen. Not in production builds.
 const exposeDebugApi =
   import.meta.env.MODE === 'production'
@@ -210,12 +245,41 @@ export default function ModelViewport() {
   const quality = usePreferencesStore((store) => store.preferences.quality);
   // Asked once: the graphics chip does not change while the page is open.
   const [software] = useState(isSoftwareRenderer);
-  const { state, cancel, retry } = useModel(wantsLightModel(quality, software));
+  const light = wantsLightModel(quality, software);
+  const { state, cancel, retry } = useModel(THE_BODY, light);
+  // A detailed model is fetched beside the body, which stays in view until the
+  // other one has arrived, and stays ready behind it (F-24, DR-46).
+  const modelId = useSceneStore((store) => store.modelId);
+  const wanted = useSceneStore((store) => store.wanted);
+  const home = useSceneStore((store) => store.home);
+  const detailedId = wanted?.id ?? modelId;
+  const detailed = useModel(targetOfDetailed(detailedId), light);
+  const body = state.phase === 'ready' ? state.model : null;
+  const detail = detailed.state.phase === 'ready' ? detailed.state.model : null;
+  // Before the next effect: what is done once a model has arrived may go to a structure of it.
+  useEffect(() => {
+    setPresentModel(BODY, body);
+    return () => {
+      setPresentModel(BODY, null);
+    };
+  }, [body]);
+  useEffect(() => {
+    if (!detail) return;
+    setPresentModel(detailedId, detail);
+    return () => {
+      setPresentModel(detailedId, null);
+    };
+  }, [detailedId, detail]);
+  const arrived = detailed.state.phase === 'ready' ? wanted?.id : undefined;
+  useEffect(() => {
+    if (arrived !== undefined) detailedModelArrived(arrived);
+  }, [arrived]);
   const selectedIds = useSelectionStore((store) => store.selectedIds);
   const overrides = useVisibilityStore((store) => store.overrides);
   const systems = useVisibilityStore((store) => store.systems);
   const others = useVisibilityStore((store) => store.others);
   const cuts = useVisibilityStore((store) => store.cuts);
+  const region = useVisibilityStore((store) => store.region);
   // What a line of the Cut tool has crossed is marked in place of the selection.
   const cutting = useToolsStore((store) => store.cutting);
   const draft = useToolsStore((store) => store.draft);
@@ -243,8 +307,8 @@ export default function ModelViewport() {
     () =>
       stage
         ? stageDisplayStates(stage.meshIds)
-        : createDisplayStates({ overrides, systems, others }),
-    [stage, overrides, systems, others],
+        : createDisplayStates({ overrides, systems, others, region }),
+    [stage, overrides, systems, others, region],
   );
   const selectedMeshIds = useMemo(
     () => (stage ? new Set(stage.markedMeshIds) : selectedMeshIdsOf(cutting ?? selectedIds)),
@@ -300,26 +364,31 @@ export default function ModelViewport() {
       </div>
     );
   }
+  // Which model is in view is decided by the store; the detailed one is there by then.
+  const shown = modelId !== BODY && detailed.state.phase === 'ready' ? detailed.state : state;
   return (
     <div
       ref={setFrame}
       className={styles.viewport}
       data-testid="viewport"
-      data-mesh-count={state.model.meshCount}
-      data-model-level={state.level}
+      data-model={modelId}
+      data-mesh-count={shown.model.meshCount}
+      data-model-level={shown.level}
     >
       <ViewportErrorBoundary>
         <ViewerCanvas
-          model={state.model}
+          model={shown.model}
           theme={viewportTokens}
-          label={stage ? STAGE_LABEL : MAIN_LABEL}
+          label={
+            stage ? STAGE_LABEL : modelId === BODY ? MAIN_LABEL : detailedLabel(titleOf(modelId))
+          }
           fieldOfView={CAMERA_FOV}
           displayStates={displayStates}
           selectedMeshIds={selectedMeshIds}
           pose={pose}
           moveRequest={moveRequest}
           pivot={pivot}
-          homePose={DEFAULT_CAMERA_POSE}
+          homePose={home}
           beside={beside}
           stage={stage ?? undefined}
           stageTurn={stageTurn}
@@ -340,6 +409,18 @@ export default function ModelViewport() {
       </ViewportErrorBoundary>
       {/* The note of the empty view speaks of the main view, which a mode replaces. */}
       {mode ? null : <AllOffNote />}
+      {wanted ? (
+        <ModelLoader
+          key={wanted.id}
+          name={wanted.name}
+          progress={detailed.state.phase === 'loading' ? detailed.state.progress : 1}
+          failed={detailed.state.phase === 'error'}
+          onCancel={() => {
+            useSceneStore.getState().want(null);
+          }}
+          onRetry={detailed.retry}
+        />
+      ) : null}
     </div>
   );
 }

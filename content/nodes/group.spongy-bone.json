@@ -1,0 +1,38 @@
+{
+  "key": "group.spongy-bone",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [],
+  "description": {
+    "summary": "Spongy bone is a light framework inside a bone. The spaces in it are filled with marrow.",
+    "sections": [
+      {
+        "heading": "Structure",
+        "paragraphs": [
+          "Its struts follow the lines along which the bone is loaded, so little material carries much weight."
+        ]
+      }
+    ],
+    "references": [
+      {
+        "citation": "Mescher AL. Junqueira's Basic Histology: Text and Atlas. McGraw-Hill."
+      }
+    ]
+  },
+  "parts": [],
+  "surfaces": [],
+  "landmarks": [],
+  "sutures": [],
+  "craniometricPoints": [],
+  "relatedModels": [],
+  "media": [],
+  "quizzes": [],
+  "treatments": [],
+  "conditions": [],
+  "exercises": [],
+  "stretches": []
+}

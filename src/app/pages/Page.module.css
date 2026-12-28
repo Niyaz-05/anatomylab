@@ -62,18 +62,19 @@
   padding: var(--space-6);
 }
 
-.content section {
+/* The look of running text. A class of a feature always wins over it, whatever is loaded first. */
+:where(.content) section {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.content h2 {
+:where(.content) h2 {
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
 }
 
-.content h3 {
+:where(.content) h3 {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -81,14 +82,14 @@
   text-transform: uppercase;
 }
 
-.content p,
-.content li,
-.content dd {
+:where(.content) p,
+:where(.content) li,
+:where(.content) dd {
   max-width: 44rem;
   color: var(--color-text-muted);
 }
 
-.content ul {
+:where(.content) ul {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

@@ -2,6 +2,9 @@ import { type JSX, lazy, Suspense } from 'react';
 import { useMediaQuery, WIDE_LAYOUT_MIN_WIDTH } from '@/design-system';
 import { table } from '@/features/anatomy/anatomy';
 import { AnnotationLayer } from '@/features/annotations/AnnotationLayer';
+import { SaveScreenDialog } from '@/features/library/SaveScreenDialog';
+import { ModelsPicker } from '@/features/models/ModelsPicker';
+import { SceneName } from '@/features/models/SceneName';
 import { SearchPanel } from '@/features/search/SearchPanel';
 import { SelectionActions } from '@/features/selection/SelectionActions';
 import { SelectionSheet } from '@/features/selection/SelectionSheet';
@@ -45,11 +48,15 @@ const PANELS: Readonly<Record<PanelId, () => JSX.Element>> = {
  * A tool changes the frame as well (ADD-85): its banner and its list stand in
  * place of the side bar, the panels and the bar of the systems. What the tools
  * leave on the view is there with and without a tool, but not in a mode.
+ *
+ * The picker of the models comes in from the left over all of it (ADD-99).
  */
 export function ModelScreen() {
   const wide = useMediaQuery(`(min-width: ${WIDE_LAYOUT_MIN_WIDTH}px)`);
   const selectedId = useSelectionStore(selectPrimaryId);
   const openPanel = useUiStore((state) => state.openPanel);
+  const modelsOpen = useUiStore((state) => state.modelsOpen);
+  const saving = useUiStore((state) => state.saving);
   const mode = useStudyStore((state) => state.mode);
   const active = useToolsStore((state) => state.active);
   // A mode is opened from the main screen only, where no tool is in use.
@@ -61,7 +68,12 @@ export function ModelScreen() {
     <div className={styles.screen}>
       <h1 className="visually-hidden">3D model</h1>
       <div className={styles.stage}>
-        {mode || tool ? null : <TopBar />}
+        {mode || tool ? null : (
+          <div className={styles.top}>
+            <SceneName />
+            <TopBar />
+          </div>
+        )}
         {/* A cut covers the view completely: nobody may turn what cannot be seen. */}
         <main
           className={styles.viewport}
@@ -104,9 +116,17 @@ export function ModelScreen() {
                 <SystemBar />
               )}
             </div>
+            {modelsOpen ? <ModelsPicker /> : null}
           </>
         )}
       </div>
+      {saving ? (
+        <SaveScreenDialog
+          onClose={() => {
+            useUiStore.getState().setSaving(false);
+          }}
+        />
+      ) : null}
       {mode === null && tool === null ? <Sidebar /> : null}
       {mode?.kind === 'slices' ? (
         <div className={styles.resting} inert>

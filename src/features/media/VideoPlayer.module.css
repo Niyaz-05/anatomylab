@@ -1,0 +1,119 @@
+.player {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: #000;
+}
+
+.player:focus {
+  outline: none;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.screen[data-bar='false'] {
+  cursor: none;
+}
+
+.video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.failed {
+  position: absolute;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  background: var(--color-scrim);
+}
+
+.bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: rgb(20 22 26 / 0.92);
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+/* The bar and the cross go while the video runs and the pointer rests. */
+.screen[data-bar='false'] .bar:not(:focus-within),
+.screen[data-bar='false'] .close:not(:focus-visible) {
+  opacity: 0;
+}
+
+.title {
+  text-align: center;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.time {
+  min-width: 2.6rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.line {
+  flex: 1;
+  min-width: 4rem;
+  accent-color: var(--color-accent);
+}
+
+.volume {
+  flex: 0 1 6rem;
+}
+
+.speeds {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.speed {
+  min-width: 4rem;
+  min-height: var(--size-control-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.speed:hover {
+  background: var(--color-surface-3);
+}
+
+.speed[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}

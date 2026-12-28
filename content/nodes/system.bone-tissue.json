@@ -1,0 +1,39 @@
+{
+  "key": "system.bone-tissue",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [],
+  "description": {
+    "summary": "Bone tissue is living tissue: cells in a hard ground of collagen and mineral, laid down in thin sheets called lamellae.",
+    "sections": [
+      {
+        "heading": "What the model shows",
+        "paragraphs": [
+          "A small block from the wall of a long bone, many times larger than life. One side is the outer surface with the periosteum partly rolled back, the other side is the spongy bone towards the marrow. The front is cut flat, so that some of the osteons are opened along their length.",
+          "It is a drawing in three dimensions, not a scan of a real piece of bone. The vessels and nerves are thicker than they would be, so that they can be seen."
+        ]
+      }
+    ],
+    "references": [
+      {
+        "citation": "Mescher AL. Junqueira's Basic Histology: Text and Atlas. McGraw-Hill."
+      }
+    ]
+  },
+  "parts": [],
+  "surfaces": [],
+  "landmarks": [],
+  "sutures": [],
+  "craniometricPoints": [],
+  "relatedModels": [],
+  "media": [],
+  "quizzes": [],
+  "treatments": [],
+  "conditions": [],
+  "exercises": [],
+  "stretches": []
+}

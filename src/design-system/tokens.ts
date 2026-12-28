@@ -15,6 +15,14 @@ export const viewportTokens = {
   /** The cartilage of a joint surface: a blue-grey that stands apart from the bone. */
   jointCartilage: '#b9c6cf',
   tooth: '#ebe6d8',
+  /** The tissues of a detailed model. Our own values; red and blue for vessels is the usual code. */
+  tissue: {
+    membrane: '#d9a58f',
+    cell: '#5b3a2c',
+    artery: '#c8402f',
+    vein: '#3f63b5',
+    nerve: '#e2c043',
+  },
   /** Colour that hollows and crevices tend to: a warm dark brown, never black. */
   shade: '#3b2d25',
   /** The face of a cut through a bone: flat, darker and redder than its outside (ADD-92). Our own value. */

@@ -1,0 +1,44 @@
+{
+  "key": "group.osteons",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [],
+  "description": {
+    "summary": "An osteon is the unit of compact bone: a narrow column of rings round a canal in its middle.",
+    "sections": [
+      {
+        "heading": "Central canal",
+        "paragraphs": [
+          "The canal holds small vessels and nerve fibres. Side canals link it with the canals of its neighbours and with the periosteum."
+        ]
+      },
+      {
+        "heading": "Renewal",
+        "paragraphs": [
+          "Osteons are taken down and built anew throughout life, which lets the bone adapt to the load it carries."
+        ]
+      }
+    ],
+    "references": [
+      {
+        "citation": "Mescher AL. Junqueira's Basic Histology: Text and Atlas. McGraw-Hill."
+      }
+    ]
+  },
+  "parts": [],
+  "surfaces": [],
+  "landmarks": [],
+  "sutures": [],
+  "craniometricPoints": [],
+  "relatedModels": [],
+  "media": [],
+  "quizzes": [],
+  "treatments": [],
+  "conditions": [],
+  "exercises": [],
+  "stretches": []
+}

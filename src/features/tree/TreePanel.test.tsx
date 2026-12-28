@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { clearToasts, ToastProvider } from '@/design-system';
-import { structureNodes } from '@/features/anatomy/anatomy';
+import { bodyStructures } from '@/features/anatomy/anatomy';
 import { systemStructureIds } from '@/features/anatomy/visibility';
 import { actions, resetModelState } from '@/stores/actions';
 import { useSelectionStore } from '@/stores/selection';
@@ -337,7 +337,7 @@ describe('anatomy tree panel', () => {
     expect(useSelectionStore.getState().selectedIds).toEqual(['bone.vomer']);
     expect(overrides()['bone.vomer']).toBeUndefined();
     expect(overrides()['bone.mandible']).toBe('hidden');
-    expect(Object.keys(overrides())).toHaveLength(structureNodes.length - 1);
+    expect(Object.keys(overrides())).toHaveLength(bodyStructures.length - 1);
     await waitFor(() => {
       expect(screen.queryByRole('menu')).toBeNull();
     });

@@ -265,11 +265,31 @@ to D-77.
 | DR-24, DR-25, F-32                           | Undo and Redo for everything a tool does, also after DONE                                                                                                                                                                                                    | done; one drag, one visit to a text box and one cut are one step each                                                             |
 | DR-26, DR-41                                 | Escape and the keyboard                                                                                                                                                                                                                                      | Escape leaves the tool (ADD-94). **Partial**: labels, texts and import work from the keyboard; drawing and cutting need a pointer |
 
-## 9. Deferred to later phases (nothing built)
+## 9. Phase 6: models, media, search, library, Save Screen, Hub
 
-| Phase                                         | IDs                                                                           |
-| --------------------------------------------- | ----------------------------------------------------------------------------- |
-| 5 · tools                                     | F-36 and F-38b (Fracture, Growth, Spurs, Pain): waiting for the owner         |
-| 6 · models, media, search, library, save, hub | DR-07, DR-08, DR-12, DR-13, DR-38, DR-40, DR-46; F-14, F-22–26, F-39, F-41–44 |
-| 7 · quizzes                                   | DR-39; F-40                                                                   |
-| 8 · muscular system                           | DR-47–52; F-49–57                                                             |
+The brief gives Phase 6 these references: F-22–26, F-39, F-41, F-43–44; INT-012–013, 065–066,
+116–119, 131, 133, 135; DR-08, 13, 38, 40. What the look of 28 December added is in the
+addendum, ADD-99 to ADD-108.
+
+| ID                                             | What                                                                                                | Status                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| F-24, INT-012, INT-013, ADD-99                 | The picker: Female, Male, Detailed; Full Body and nine regions; a frame round the one in use        | done (D-80). The Female tab is empty: there is no female body (DR-12)                                         |
+| F-24, DR-08, ADD-100                           | A region: the same body with the rest left out, framed, its name in a bar, a reset beside it        | done (D-80)                                                                                                   |
+| F-23, INT-117, INT-118, DR-13, DR-46, ADD-101  | A detailed model: percentage, Cancel, a word when the network is slow; its own tree and description | done for one model of our own, bone tissue (D-81). **Partial**: the reference has some forty                  |
+| INT-119                                        | The body comes back with its camera                                                                 | done, also with its selection, what was hidden and written, and its steps for Undo (D-81)                     |
+| F-22, INT-116, ADD-102                         | The Models tab of a bone                                                                            | done                                                                                                          |
+| F-25, F-26, INT-065, INT-066, INT-115, ADD-106 | Treatments, Conditions, Exercises, Stretches; the player with speed, line, volume and captions      | the player is done (D-82). **Partial**: the lists hold our sample texts, and the only video is a test pattern |
+| F-14, DR-40, INT-053, INT-120                  | Hearing a name                                                                                      | done with the voice of the device (D-82); no recordings                                                       |
+| F-39, INT-131, ADD-103, ADD-104                | Search over everything                                                                              | done for structures, places, screens and videos (D-83); questions and quizzes with Phase 7                    |
+| F-41, INT-133, ADD-105                         | Library: tabs, Sort, Filter, cards                                                                  | done (D-84); Courses and Radiology are empty                                                                  |
+| F-43, DR-38, INT-135, ADD-108                  | Save Screen: title, place, picture, model, description                                              | done (D-85), on this device only                                                                              |
+| F-44, INT-002, INT-004, ADD-107                | Hub and Recents                                                                                     | done (D-86); Brain Sections, Radiology and Courses are dimmed                                                 |
+
+## 10. Deferred to later phases (nothing built)
+
+| Phase                     | IDs                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| 5 · tools                 | F-36 and F-38b (Fracture, Growth, Spurs, Pain): waiting for the owner                       |
+| 6 · what is still missing | DR-12 (a female body), DR-07; recordings of the names, real videos, further detailed models |
+| 7 · quizzes               | DR-39; F-40                                                                                 |
+| 8 · muscular system       | DR-47–52; F-49–57                                                                           |

@@ -1,0 +1,22 @@
+{
+  "id": "screen.floor-of-the-cranial-cavity",
+  "order": 4,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Floor of the Cranial Cavity",
+  "description": "The skull from above with the frontal and parietal bones taken away, so that the base on which the brain rests can be seen.",
+  "regionId": "model.head-and-neck",
+  "nodeIds": ["group.bones-of-neurocranium"],
+  "hiddenNodeIds": [
+    "group.cervical-vertebrae",
+    "bone.frontal-bone",
+    "bone.parietal-bone.left",
+    "bone.parietal-bone.right"
+  ],
+  "direction": {
+    "turn": 0,
+    "tilt": 14
+  }
+}

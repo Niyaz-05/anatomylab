@@ -1,4 +1,4 @@
-import { hostOf, structureNodes, table } from '@/features/anatomy/anatomy';
+import { hostOf, isOfBody, structureNodes, table } from '@/features/anatomy/anatomy';
 import { type Cut, effectiveVisibility, type VisibilitySnapshot } from '@/stores/visibility';
 import type { CutShape, MeshDescriptor, MeshDisplayState, MeshRole } from '@/viewer';
 
@@ -13,11 +13,22 @@ const ROLE_BY_KIND: Readonly<Record<string, MeshRole>> = {
   feature: 'cartilage',
 };
 
-/** One descriptor for every mesh of the hierarchy. */
-export function createMeshDescriptors(): MeshDescriptor[] {
+/** The structures of the detailed model that are not bone (D-81). */
+const ROLE_BY_ID: Readonly<Record<string, MeshRole>> = {
+  'tissue.fibrous-layer': 'membrane',
+  'tissue.cellular-layer': 'membrane',
+  'tissue.osteocyte-lacunae': 'cell',
+  'tissue.arterioles': 'artery',
+  'tissue.venules': 'vein',
+  'tissue.nerve-fibres': 'nerve',
+};
+
+/** One descriptor for every mesh of the body, or of the detailed model with the given root. */
+export function createMeshDescriptors(rootId?: string): MeshDescriptor[] {
   const descriptors: MeshDescriptor[] = [];
   for (const node of structureNodes) {
-    const role = ROLE_BY_KIND[node.kind] ?? 'bone';
+    if (rootId === undefined ? !isOfBody(node) : node.systemId !== rootId) continue;
+    const role = ROLE_BY_ID[node.id] ?? ROLE_BY_KIND[node.kind] ?? 'bone';
     let hostMeshId: string | undefined;
     let towardMeshIds: string[] | undefined;
     if (node.kind === 'feature') {
@@ -38,10 +49,11 @@ export function createDisplayStates({
   overrides,
   systems,
   others,
+  region,
 }: Omit<VisibilitySnapshot, 'cuts'>): Map<string, MeshDisplayState> {
   const states = new Map<string, MeshDisplayState>();
   for (const node of structureNodes) {
-    const state = effectiveVisibility(node, overrides, systems, others);
+    const state = effectiveVisibility(node, overrides, systems, others, region);
     if (state === 'visible') continue;
     for (const meshId of node.meshIds) states.set(meshId, state);
   }

@@ -1,5 +1,5 @@
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
-import type { OthersPlan, OverrideMap, Reveal, SystemMap } from '@/stores/visibility';
+import type { OthersPlan, OverrideMap, Region, Reveal, SystemMap } from '@/stores/visibility';
 import { hostOf, structureNodes, structuresOf, systemBar, table } from './anatomy';
 
 /**
@@ -75,13 +75,20 @@ export function revealOf(
   node: AnatomyNode,
   overrides: OverrideMap,
   systems: SystemMap,
+  region: Region | null = null,
 ): Reveal | undefined {
-  const ownIds = structureIdsOf(node.id);
-  if (ownIds.length === 0) return undefined;
+  const allIds = structureIdsOf(node.id);
+  if (allIds.length === 0) return undefined;
+  const heldIds = region ? allIds.filter((id) => region.keepIds.has(id)) : allIds;
+  // Our design (not observed): what the region leaves out brings the whole body back.
+  const leavesRegion = heldIds.length === 0;
+  const ownIds = leavesRegion ? allIds : heldIds;
   const showIds = visibilityIdsOf(node.id);
+  const away = leavesRegion ? { leavesRegion } : {};
   if (systems[node.systemId]?.enabled !== true) {
     const shown = new Set(showIds);
     return {
+      ...away,
       showIds,
       systems: [
         {
@@ -92,8 +99,10 @@ export function revealOf(
       ],
     };
   }
-  if (ownIds.some((id) => overrides[id] !== 'hidden')) return undefined;
-  return { showIds, systems: [] };
+  if (ownIds.some((id) => overrides[id] !== 'hidden')) {
+    return leavesRegion ? { ...away, showIds: [], systems: [] } : undefined;
+  }
+  return { ...away, showIds, systems: [] };
 }
 
 /** Shows everything of a node, whatever is in view of it now: the "shown in part" sign (ADD-67). */
@@ -109,11 +118,20 @@ export function revealAllOf(node: AnatomyNode): Reveal {
  * Not checked in the reference: whether the others of a second system that is
  * switched on are taken along. Here they are.
  */
-export function othersPlanOf(nodeId: string, systems: SystemMap): OthersPlan {
+export function othersPlanOf(
+  nodeId: string,
+  systems: SystemMap,
+  region: Region | null = null,
+): OthersPlan {
   const keepIds = visibilityIdsOf(nodeId);
   const kept = new Set(keepIds);
   const otherIds = structureNodes
-    .filter((node) => systems[node.systemId]?.enabled === true && !kept.has(node.id))
+    .filter(
+      (node) =>
+        systems[node.systemId]?.enabled === true &&
+        !kept.has(node.id) &&
+        (region === null || region.keepIds.has(node.id)),
+    )
     .map((node) => node.id);
   return { keepIds, otherIds };
 }

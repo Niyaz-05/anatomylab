@@ -172,22 +172,55 @@ export const mediaItemSchema = z.strictObject({
 });
 export type MediaItem = z.infer<typeof mediaItemSchema>;
 
+const placeSchema = z.tuple([z.number(), z.number(), z.number()]).readonly();
+
 /**
- * A curated 3D scene. Our design (not observed in detail): the research shows
- * that a "Models" tab lists related models, but not how they are stored.
+ * A model the picker offers (F-23, F-24). A "region" is the body with only the
+ * named structures in it; a "detailed" one is a model of its own, whose
+ * hierarchy has the named root. Our design (not observed): how they are stored.
  */
 export const modelPresetSchema = z.strictObject({
   id: z.string().regex(/^model\.[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  kind: z.enum(['region', 'detailed']),
+  /** Its place in the picker. */
+  order: z.int().min(1),
   sample: z.boolean().optional(),
   licence: licenceSchema,
   title: z.string().min(1),
   summary: z.string().min(1),
-  /** Node IDs shown in the scene; everything else is hidden. */
+  /** Node IDs shown; everything else is left out. */
   visibleNodeIds: z.array(z.string().min(1)).min(1),
-  /** Node the scene opens on. */
-  focusNodeId: z.string().min(1).optional(),
+  /** From which side a region is shown when it opens; the front without it (ADD-100). */
+  view: z.enum(['front', 'back']).optional(),
+  /** The view of the whole of a detailed model: where the eye is and what it looks at, in metres. */
+  home: z.strictObject({ position: placeSchema, target: placeSchema }).optional(),
 });
 export type ModelPreset = z.infer<typeof modelPresetSchema>;
+
+/**
+ * A ready-made view of the atlas (F-41): a region or the whole body, some of
+ * it left out, seen from a side. Written by us; the reference has thousands
+ * of them, of which only the kind was looked at (ADD-105).
+ */
+export const screenPresetSchema = z.strictObject({
+  id: z.string().regex(/^screen\.[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  order: z.int().min(1),
+  licence: licenceSchema,
+  title: z.string().min(1),
+  description: z.string().min(1),
+  /** The region it shows; the whole body without it. */
+  regionId: z.string().min(1).optional(),
+  /** What the view is made to show whole. */
+  nodeIds: z.array(z.string().min(1)).min(1),
+  /** Left out of the view. */
+  hiddenNodeIds: z.array(z.string().min(1)),
+  /** Degrees: `turn` round the body from the front to its left, `tilt` from above (90 is level). */
+  direction: z.strictObject({
+    turn: z.number().min(-180).max(180),
+    tilt: z.number().min(0).max(180),
+  }),
+});
+export type ScreenPreset = z.infer<typeof screenPresetSchema>;
 
 /**
  * Quiz schema. Our design (not observed): the research did not record any quiz

@@ -311,10 +311,8 @@ test.describe('side panels', () => {
 
     await nav.getByRole('button', { name: 'Search' }).click();
     await expect(tools).toHaveCount(0);
-    await page
-      .getByRole('region', { name: 'Search' })
-      .getByRole('button', { name: 'Search in the Anatomy Tree' })
-      .click();
+    await expect(page.getByRole('region', { name: 'Search', exact: true })).toBeVisible();
+    await nav.getByRole('button', { name: 'Anatomy Tree' }).click();
     await expect(page.getByRole('region', { name: 'Anatomy Tree' })).toBeVisible();
 
     await nav.getByRole('button', { name: 'Settings' }).click();

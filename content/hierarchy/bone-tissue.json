@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "pnpm content:build (content-src/build.ts) - do not edit by hand",
+  "nodes": [
+    {"id":"system.bone-tissue","parentId":null,"kind":"system","name":"Bone Tissue","latinName":"Textus osseus","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":[],"status":"available"},
+    {"id":"group.periosteum","parentId":"system.bone-tissue","kind":"group","name":"Periosteum","latinName":"Periosteum","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":[]},
+    {"id":"tissue.fibrous-layer","parentId":"group.periosteum","kind":"tissue","name":"Fibrous Layer of Periosteum","latinName":"Stratum fibrosum","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":["tissue.fibrous-layer"]},
+    {"id":"tissue.cellular-layer","parentId":"group.periosteum","kind":"tissue","name":"Cellular Layer of Periosteum","latinName":"Stratum osteogenicum","side":"none","synonyms":["Osteogenic layer"],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":["tissue.cellular-layer"]},
+    {"id":"group.compact-bone","parentId":"system.bone-tissue","kind":"group","name":"Compact Bone","latinName":"Substantia compacta","side":"none","synonyms":["Cortical bone"],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":[]},
+    {"id":"tissue.outer-circumferential-lamellae","parentId":"group.compact-bone","kind":"tissue","name":"Outer Circumferential Lamellae","latinName":"Lamellae circumferentiales externae","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":["tissue.outer-circumferential-lamellae"]},
+    {"id":"group.osteons","parentId":"group.compact-bone","kind":"group","name":"Osteons","latinName":"Osteona","side":"none","synonyms":["Haversian systems"],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":[]},
+    {"id":"tissue.concentric-lamellae","parentId":"group.osteons","kind":"tissue","name":"Concentric Lamellae","latinName":"Lamellae osteoni","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":["tissue.concentric-lamellae"]},
+    {"id":"tissue.osteocyte-lacunae","parentId":"group.osteons","kind":"tissue","name":"Lacunae of Osteocytes","latinName":"Lacunae osseae","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":["tissue.osteocyte-lacunae"]},
+    {"id":"tissue.interstitial-lamellae","parentId":"group.compact-bone","kind":"tissue","name":"Interstitial Lamellae","latinName":"Lamellae interstitiales","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":["tissue.interstitial-lamellae"]},
+    {"id":"tissue.inner-circumferential-lamellae","parentId":"group.compact-bone","kind":"tissue","name":"Inner Circumferential Lamellae","latinName":"Lamellae circumferentiales internae","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":["tissue.inner-circumferential-lamellae"]},
+    {"id":"group.spongy-bone","parentId":"system.bone-tissue","kind":"group","name":"Spongy Bone","latinName":"Substantia spongiosa","side":"none","synonyms":["Cancellous bone","Trabecular bone"],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":[]},
+    {"id":"tissue.trabeculae","parentId":"group.spongy-bone","kind":"tissue","name":"Trabeculae","latinName":"Trabeculae osseae","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":["tissue.trabeculae"]},
+    {"id":"group.vessels-and-nerves-of-bone","parentId":"system.bone-tissue","kind":"group","name":"Vessels & Nerves of Bone","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":[]},
+    {"id":"tissue.arterioles","parentId":"group.vessels-and-nerves-of-bone","kind":"tissue","name":"Arterioles of Bone","latinName":"Arteriolae","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":["tissue.arterioles"]},
+    {"id":"tissue.venules","parentId":"group.vessels-and-nerves-of-bone","kind":"tissue","name":"Venules of Bone","latinName":"Venulae","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":["tissue.venules"]},
+    {"id":"tissue.nerve-fibres","parentId":"group.vessels-and-nerves-of-bone","kind":"tissue","name":"Nerve Fibres of Bone","latinName":"Neurofibrae","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.bone-tissue","layerDepth":0,"meshIds":["tissue.nerve-fibres"]}
+  ]
+}

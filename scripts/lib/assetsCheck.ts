@@ -51,6 +51,7 @@ export function checkAssets(
 
   const owner = new Map<string, string>();
   const coveredSystems = new Set<string>();
+  // The largest model: only one is ever in view (a detailed model stands alone).
   let lod0Triangles = 0;
   let coreBytes = 0;
   let minY = Infinity;
@@ -125,7 +126,8 @@ export function checkAssets(
             `${lod.file}: mesh "${mesh.name}" has a transform; apply all transforms before export`,
           );
         }
-        if (lod.level === 0 && mesh.min && mesh.max) {
+        // The size of the body; a detailed model is larger than life and stands where it likes.
+        if (lod.level === 0 && file.core && mesh.min && mesh.max) {
           minY = Math.min(minY, mesh.min[1]);
           maxY = Math.max(maxY, mesh.max[1]);
         }
@@ -136,7 +138,8 @@ export function checkAssets(
       if (triangles !== lod.triangles) {
         add('warning', `${lod.file}: ${triangles} triangles found, manifest says ${lod.triangles}`);
       }
-      if (lod.level === 0) lod0Triangles += triangles;
+      if (lod.level === 0)
+        lod0Triangles = file.core ? lod0Triangles + triangles : Math.max(lod0Triangles, triangles);
 
       const usesMeshopt = summary.extensionsUsed.some((name) => name.includes('meshopt'));
       const usesDraco = summary.extensionsUsed.includes('KHR_draco_mesh_compression');

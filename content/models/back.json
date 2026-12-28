@@ -1,0 +1,13 @@
+{
+  "id": "model.back",
+  "kind": "region",
+  "order": 7,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Back",
+  "summary": "The vertebral column with the scapulae, seen from behind.",
+  "visibleNodeIds": ["group.vertebral-column", "group.scapula.left", "group.scapula.right"],
+  "view": "back"
+}

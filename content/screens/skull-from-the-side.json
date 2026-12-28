@@ -1,0 +1,17 @@
+{
+  "id": "screen.skull-from-the-side",
+  "order": 2,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Skull from the Side",
+  "description": "The left side of the head: the temple, the cheek bone and the lower jaw with its joint.",
+  "regionId": "model.head-and-neck",
+  "nodeIds": ["group.bones-of-head"],
+  "hiddenNodeIds": ["group.cervical-vertebrae"],
+  "direction": {
+    "turn": 90,
+    "tilt": 88
+  }
+}

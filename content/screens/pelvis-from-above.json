@@ -1,0 +1,17 @@
+{
+  "id": "screen.pelvis-from-above",
+  "order": 12,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Pelvis from Above",
+  "description": "The ring of the pelvis, seen from above.",
+  "regionId": "model.pelvis-and-perineum",
+  "nodeIds": ["group.hip-bone.left", "group.hip-bone.right", "group.sacrum"],
+  "hiddenNodeIds": [],
+  "direction": {
+    "turn": 0,
+    "tilt": 25
+  }
+}

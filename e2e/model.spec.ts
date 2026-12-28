@@ -162,7 +162,7 @@ test.describe('model view', () => {
     await page.keyboard.press('End');
     await expect(sheet.getByRole('tab', { name: 'Stretches' })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(sheet.getByRole('tabpanel')).toContainText('Planned · Phase 6');
+    await expect(sheet.getByRole('tabpanel')).toContainText('Standing quadriceps stretch');
 
     await sheet.getByRole('button', { name: 'Make panel smaller' }).click();
     await expect(sheet.getByRole('tabpanel')).toHaveCount(0);
@@ -405,13 +405,5 @@ test.describe('model view', () => {
     await expect(muscular).toHaveAttribute('aria-disabled', 'true');
     await muscular.click({ force: true });
     await expect(page.getByText('Muscular: not available yet', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Models', exact: true }).click({ force: true });
-    await expect(
-      page.getByText('The model picker is planned for Phase 6.', { exact: true }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Save Screen', exact: true }).click({ force: true });
-    await expect(
-      page.getByText('Saving a view is planned for Phase 6.', { exact: true }),
-    ).toBeVisible();
   });
 });

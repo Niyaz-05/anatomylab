@@ -97,6 +97,13 @@ site, without asking again.
   `stores/annotations.ts` and drawn by `features/annotations`; a cut is part of what is shown
   (`stores/visibility.ts`) and drawn by the shader (`viewer/cut.ts`). Each change is one step
   for Undo.
+- **Models** (Phase 6): `stores/scene.ts` says which model is in view. A region is part of what is
+  shown (`stores/visibility.ts`, D-80); a detailed model has a tree and meshes of its own and
+  the body is parked meanwhile (`features/models/parking.ts`, D-81). Its meshes are in the
+  hierarchy too: use `bodyStructures`, not `structureNodes`, for "all of the body".
+- What the user keeps (screens, groups, hearts, Recents) is in `stores/library.ts`, on this device
+  only (D-85). `public/pictures` is made by `pnpm pictures`; run it after a change of the model,
+  its light, `content/models` or `content/screens`.
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on
@@ -133,6 +140,9 @@ site, without asking again.
   fails when one comes out empty or covers its bone: run it after changing an area.
 - Keys for the 3D view go to `getByRole('application', { name: /^3D model/ })`; the canvas
   itself cannot take the focus. While the pointer is held down `settledPose` never settles.
+- The voices of the device reach the test browser late or not at all, and with them the speaker
+  beside a name. A test that needs it gives the browser a voice (`giveVoice` in
+  `e2e/support.ts` and `src/app/App.test.tsx`).
 - `picture()` counts colours in a picture of the page without its text: the edges of letters
   are drawn in colour and were once counted as a selected bone.
 

@@ -3,6 +3,7 @@ import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 
 import {
   type BufferGeometry,
   type Camera,
+  Color,
   DirectionalLight,
   type Object3D,
   type PerspectiveCamera,
@@ -280,6 +281,53 @@ function tintedShare(model: Model, meshId: string): number | null {
   let tinted = 0;
   for (let i = 0; i < tint.count; i += 1) if (tint.getW(i) > 0) tinted += 1;
   return tint.count === 0 ? 0 : tinted / tint.count;
+}
+
+/**
+ * The view as it stands, as a small picture (a JPEG as a data address). It is
+ * cut round the middle of the window, where the body stands, not round the
+ * middle of the canvas: a bar beside the view takes a piece of it. It always
+ * holds the whole height of the view: in a narrow window there is background at
+ * its sides, and not a body without a head.
+ */
+function smallPicture(
+  renderer: WebGLRenderer,
+  scene: ThreeScene,
+  camera: Camera,
+  beside: { readonly left: number; readonly right: number } | undefined,
+  width: number,
+  height: number,
+): string | null {
+  const canvas = renderer.domElement;
+  const sheet = canvas.ownerDocument.createElement('canvas');
+  const context = sheet.getContext('2d');
+  if (!context || canvas.width === 0 || canvas.height === 0) return null;
+  sheet.width = width;
+  sheet.height = height;
+  const off = (((beside?.right ?? 0) - (beside?.left ?? 0)) / 2) * renderer.getPixelRatio();
+  const middle = canvas.width / 2 + off;
+  const room = 2 * Math.min(middle, canvas.width - middle);
+  const share = canvas.height / height;
+  const w = Math.min(room, width * share);
+  if (scene.background instanceof Color) {
+    context.fillStyle = scene.background.getStyle();
+    context.fillRect(0, 0, width, height);
+  }
+  // Drawn now: a canvas keeps what it shows only until the browser has put it on the screen.
+  renderer.render(scene, camera);
+  const drawn = w / share;
+  context.drawImage(
+    canvas,
+    middle - w / 2,
+    0,
+    w,
+    canvas.height,
+    (width - drawn) / 2,
+    0,
+    drawn,
+    height,
+  );
+  return sheet.toDataURL('image/jpeg', 0.85);
 }
 
 /** Tells one view from another: where the eye is, how it looks, and how large the picture is. */
@@ -567,9 +615,16 @@ function Scene({
             active.setScope({ home: framing.pose, centre: framing.centre }, framing.pose);
         } else {
           // The whole model again, as it was left (ADD-77).
-          active.setScope({ home: homePose, centre: model.centre }, pose, mainPivotRef.current);
+          active.setScope(
+            { home: homePose, centre: model.centre },
+            pose,
+            was.model === model ? mainPivotRef.current : null,
+          );
         }
         stageKey = stage?.key;
+      } else if (was.model !== null && was.model !== model) {
+        // Another model has taken the place of this one: its view is there at once.
+        active.setScope({ home: homePose, centre: model.centre }, pose, null);
       } else if (stage) {
         if (stageTurn && stageTurn.request !== was.turn) {
           const framing = reframe();
@@ -685,7 +740,11 @@ function Scene({
         created.flushGesture();
       },
       frame: (meshIds, request) => {
-        const { model: shown, camera: view, homePose: home, beside: around } = latest.current;
+        const { camera: view, beside: around } = latest.current;
+        const { model: shown, home } = request.on ?? {
+          model: latest.current.model,
+          home: latest.current.homePose,
+        };
         const box = shown.boundsOf(meshIds);
         const width = element.clientWidth;
         const height = element.clientHeight;
@@ -722,6 +781,8 @@ function Scene({
         if (drawn) invalidate();
         return drawn;
       },
+      picture: (width, height) =>
+        smallPicture(renderer, scene, camera, latest.current.beside, width, height),
       bounds: (meshIds) => {
         const box = latest.current.model.boundsOf(meshIds);
         return box ? { min: box.min.toArray(), max: box.max.toArray() } : null;
@@ -854,11 +915,12 @@ function Scene({
       paint: () => painterRef.current?.painter.shown?.key ?? null,
       tintedShare: (meshId) => tintedShare(model, meshId),
       leftOf: (meshId) => leftOf(model, meshId),
+      picture: (width, height) => smallPicture(renderer, scene, camera, beside, width, height),
     });
     return () => {
       onDebugApi(null);
     };
-  }, [model, camera, size, renderer, onDebugApi, controllerRef, fadeRef]);
+  }, [model, camera, scene, size, beside, renderer, onDebugApi, controllerRef, fadeRef]);
 
   return (
     <>

@@ -1,0 +1,17 @@
+{
+  "id": "screen.skull-from-the-front",
+  "order": 1,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Skull from the Front",
+  "description": "The bones of the head as they face the viewer, with the eye sockets, the opening of the nose and both rows of teeth.",
+  "regionId": "model.head-and-neck",
+  "nodeIds": ["group.bones-of-head"],
+  "hiddenNodeIds": ["group.cervical-vertebrae"],
+  "direction": {
+    "turn": 0,
+    "tilt": 90
+  }
+}

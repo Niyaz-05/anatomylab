@@ -162,7 +162,8 @@ gltf-transform optimize in.glb out.glb --compress meshopt --texture-compress ktx
 
 - `nodeIds` - exactly the mesh node names inside the files of this bundle. **[checked]**
 - `sizeBytes`, `triangles` - must match the files. **[checked]**
-- `core: true` - the bundle belongs to the model the app opens with.
+- `core: true` - the bundle belongs to the model the app opens with. A detailed model has
+  `false`: it is fetched when it is asked for, and kept for offline use then.
 - `licence` - required for every bundle (DR-44); `attribution` is printed on the About screen.
 
 ## 7. Checking a delivery

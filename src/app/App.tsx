@@ -1,23 +1,29 @@
 import { Component, lazy, type ReactNode, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { Button, showToast, ToastProvider } from '@/design-system';
+import { VideoPlayer } from '@/features/media/VideoPlayer';
 import { keepModelForOffline } from '@/features/viewport/offlineModel';
 import { createBrowserStorage } from '@/platform/storage';
 import { registerServiceWorker } from '@/platform/pwa/registerServiceWorker';
+import { useLibraryStore } from '@/stores/library';
 import { usePreferencesStore } from '@/stores/preferences';
 import { AppShell } from './AppShell';
 import { APP_NAME, STORAGE_NAMESPACE } from './config';
 import { AboutPage } from './pages/AboutPage';
-import { HubPage, LibraryPage, NotFoundPage } from './pages/PlaceholderPages';
+import { HubPage } from './pages/HubPage';
+import { LibraryPage } from './pages/LibraryPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 const GalleryPage = lazy(() => import('./pages/GalleryPage'));
 
-/** Reads stored preferences once and keeps the reduced-motion choice on <html> for the style sheets. */
+/** Reads the stored preferences and the library once, and keeps the reduced-motion choice on <html> for the style sheets. */
 function usePreferences(): void {
   const reducedMotion = usePreferencesStore((state) => state.preferences.reducedMotion);
 
   useEffect(() => {
-    void usePreferencesStore.getState().hydrate(createBrowserStorage(STORAGE_NAMESPACE));
+    const storage = createBrowserStorage(STORAGE_NAMESPACE);
+    void usePreferencesStore.getState().hydrate(storage);
+    void useLibraryStore.getState().hydrate(storage);
   }, []);
 
   useEffect(() => {
@@ -81,6 +87,7 @@ export function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
+          <VideoPlayer />
         </BrowserRouter>
       </ToastProvider>
     </AppErrorBoundary>

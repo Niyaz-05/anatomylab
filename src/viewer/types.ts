@@ -1,4 +1,4 @@
-import type { BufferGeometry, Object3D } from 'three';
+import type { Box3, BufferGeometry, Object3D } from 'three';
 import type { CutPlane, CutRegion, CutShape } from './cut';
 import type { PaintArea } from './regions/areas';
 import type { PaintPlace } from './regions/places';
@@ -11,7 +11,9 @@ export type { CutPlane, CutRegion, CutShape, PaintArea, PaintPlace, SectionOutli
  * in this descriptor; the mapping from anatomy nodes is done by the feature
  * layer (src/features/viewport).
  */
-export type MeshRole = 'bone' | 'tooth' | 'cartilage';
+export type MeshRole = 'bone' | 'tooth' | 'cartilage' | TissueRole;
+/** What a detailed model shows besides bone: soft layers, cells, vessels and nerves. */
+export type TissueRole = 'membrane' | 'cell' | 'artery' | 'vein' | 'nerve';
 
 export interface MeshDescriptor {
   /** Name of the mesh. By convention it equals the ID of the structure that owns it. */
@@ -198,6 +200,7 @@ export interface ViewerTheme {
   /** Cartilage that covers a joint surface (the surface patches). */
   readonly jointCartilage: string;
   readonly tooth: string;
+  readonly tissue: Readonly<Record<TissueRole, string>>;
   /** Colour that hollows and crevices of a surface tend to. */
   readonly shade: string;
   /** The face of a cut through a bone (see viewer/cut.ts). */
@@ -205,18 +208,31 @@ export interface ViewerTheme {
   readonly fadedOpacity: number;
 }
 
+/** A model as far as a view of its meshes is worked out from it. */
+export interface MeasuredModel {
+  boundsOf(meshIds: Iterable<string>): Box3 | null;
+  /** The middle of all of it. */
+  readonly centre: Vec3Tuple;
+}
+
 /** How the view is to show a set of meshes (see framing.ts). */
 export interface FrameRequest {
   /**
    * "front" or "behind": a level view from that side of the model. "auto": the
    * side follows from where the meshes lie in the model. "keep": the view
-   * keeps the direction of `from`.
+   * keeps the direction of `from`. Or a direction given by its angles.
    */
-  readonly side: 'front' | 'behind' | 'auto' | 'keep';
+  readonly side: 'front' | 'behind' | 'auto' | 'keep' | ViewDirection;
   /** The view at the moment; "keep" takes its direction from it. */
   readonly from: ViewPose;
   /** Where the middle of the meshes goes: CSS pixels to the right of the middle of the view. */
   readonly shiftX?: number | undefined;
+  /**
+   * The model the meshes belong to and the view of the whole of it. Left out:
+   * the model that is drawn. It is given because another model can have been
+   * chosen a moment ago, and then the one before it is still the one drawn.
+   */
+  readonly on?: { readonly model: MeasuredModel; readonly home: ViewPose } | undefined;
 }
 
 export interface FrameResult {
@@ -240,6 +256,12 @@ export interface ViewerHandle {
    * drawn (no such mesh, no size); the canvas is then left as it was.
    */
   snapshot(request: SnapshotRequest): boolean;
+  /**
+   * The view as it is at this moment, as the address of a small picture (a JPEG
+   * in a data URL): the middle of it, in the shape that is asked for. What is
+   * laid over the view (labels, texts) is not in it. Null while it has no size.
+   */
+  picture(width: number, height: number): string | null;
   /** The box round the given meshes, in metres; null when none of them has a shape. */
   bounds(meshIds: readonly string[]): { min: Vec3Tuple; max: Vec3Tuple } | null;
   /** The lines in which every solid mesh of the model crosses a height (see section.ts). */
@@ -310,4 +332,6 @@ export interface ViewerDebugApi {
   paint(): string | null;
   /** The share of a painted mesh that carries a tint, 0 to 1; null for a mesh that is not painted. */
   tintedShare(meshId: string): number | null;
+  /** The view as a small picture: `pnpm pictures` makes the ones of the picker and the library with it. */
+  picture(width: number, height: number): string | null;
 }

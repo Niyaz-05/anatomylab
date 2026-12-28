@@ -364,3 +364,19 @@ to 99 %, and version 4.0 reduced to 99 % only (looked up on 2026-12-24).
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | A purchased or commissioned model    | A licence that allows this use, and meshes named as in `docs/ASSET_SPEC.md`. They load without code changes |
 | Textures (colour, normal, roughness) | Authored or scanned material. The material already has the places for them                                  |
+
+## 8. The detailed model of bone tissue
+
+`pnpm models:detail` computes it (D-81); nothing is read from a data set and nothing is
+downloaded. It takes about ten minutes on the development machine, nearly all of it for the
+baked light.
+
+- `scripts/models/boneTissue.ts` holds the shapes: a block from the wall of a long bone with
+  osteons in rings, the lamellae between and around them, the lacunae, a net of trabeculae,
+  the two layers of the periosteum folded back, vessels and nerves.
+- `scripts/models/detail.ts` works out the light once for every vertex, makes three levels of
+  detail and writes the files and their entry in the manifest. The levels leave vertices out
+  and move none, so rings and edges stay sharp.
+- **It is a teaching model, not a reconstruction.** Its parts are drawn larger or smaller than
+  they are against one another, the block is about a metre high in the units of the app, and
+  the colours of the vessels are the usual ones of a textbook.

@@ -4,9 +4,11 @@ import { Breadcrumb, IconButton } from '@/design-system';
 import { breadcrumbOf } from '@/features/anatomy/anatomy';
 import { chooseNode } from '@/features/anatomy/choose';
 import { actions } from '@/stores/actions';
-import { useCameraStore } from '@/stores/camera';
+import { posesEqual, useCameraStore } from '@/stores/camera';
 import { useHistoryStore } from '@/stores/history';
+import { useSceneStore } from '@/stores/scene';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
+import { useVisibilityStore } from '@/stores/visibility';
 import styles from './TopBar.module.css';
 import { trailEndFor } from './trail';
 
@@ -18,7 +20,12 @@ import { trailEndFor } from './trail';
  * the path is away (ADD-85).
  */
 export function TopBar({ pathHidden = false }: { pathHidden?: boolean }) {
-  const viewMoved = useCameraStore((state) => !state.isDefault);
+  // Home leads to the view of the whole body, of the region that is shown, or of
+  // the detailed model.
+  const pose = useCameraStore((state) => state.pose);
+  const modelHome = useSceneStore((state) => state.home);
+  const regionHome = useVisibilityStore((state) => state.region?.home);
+  const viewMoved = !posesEqual(pose, regionHome ?? modelHome);
   const undoLabel = useHistoryStore((state) => state.past.at(-1)?.label);
   const redoLabel = useHistoryStore((state) => state.future[0]?.label);
   const selectedId = useSelectionStore(selectPrimaryId);

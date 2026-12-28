@@ -1,0 +1,16 @@
+{
+  "id": "screen.vertebral-column-from-the-side",
+  "order": 5,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Vertebral Column from the Side",
+  "description": "The spine by itself, from the left: its curves alternate from the neck to the sacrum.",
+  "nodeIds": ["group.vertebral-column"],
+  "hiddenNodeIds": ["group.bones-of-head", "group.bones-of-thorax", "group.appendicular-skeleton"],
+  "direction": {
+    "turn": 90,
+    "tilt": 90
+  }
+}

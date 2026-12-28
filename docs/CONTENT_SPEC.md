@@ -9,18 +9,21 @@ Everything that currently ships is **sample content**, written for development a
 
 ## 1. Folders
 
-| Path                              | What it holds                                                 | Written by |
-| --------------------------------- | ------------------------------------------------------------- | ---------- |
-| `content-src/`                    | Generator for the hierarchy (TypeScript)                      | developer  |
-| `content/hierarchy/systems.json`  | System roots and the system bar                               | generated  |
-| `content/hierarchy/skeletal.json` | Every skeletal node (groups, bones, teeth, features, regions) | generated  |
-| `content/index.json`              | Which tabs each content file switches on                      | generated  |
-| `content/sections.json`           | How many slices a bone has, and which bones have none         | author     |
-| `content/nodes/<key>.json`        | Text for one structure                                        | author     |
-| `content/media/<name>.json`       | One video, image or audio item                                | author     |
-| `content/models/<name>.json`      | One related 3D scene                                          | author     |
-| `content/quizzes/<name>.json`     | One quiz                                                      | author     |
-| `public/sample-media/`            | Media files referenced by content                             | author     |
+| Path                                 | What it holds                                                 | Written by |
+| ------------------------------------ | ------------------------------------------------------------- | ---------- |
+| `content-src/`                       | Generator for the hierarchy (TypeScript)                      | developer  |
+| `content/hierarchy/systems.json`     | System roots and the system bar                               | generated  |
+| `content/hierarchy/skeletal.json`    | Every skeletal node (groups, bones, teeth, features, regions) | generated  |
+| `content/hierarchy/bone-tissue.json` | The tree of the detailed model of bone tissue                 | generated  |
+| `content/index.json`                 | Which tabs each content file switches on                      | generated  |
+| `content/sections.json`              | How many slices a bone has, and which bones have none         | author     |
+| `content/nodes/<key>.json`           | Text for one structure                                        | author     |
+| `content/media/<name>.json`          | One video, image or audio item                                | author     |
+| `content/models/<name>.json`         | One model of the picker: a region or a detailed model         | author     |
+| `content/screens/<name>.json`        | One ready-made view of the atlas                              | author     |
+| `content/quizzes/<name>.json`        | One quiz                                                      | author     |
+| `public/sample-media/`               | Media files referenced by content                             | author     |
+| `public/pictures/`                   | Pictures of the models and screens, taken by `pnpm pictures`  | generated  |
 
 Commands:
 
@@ -32,7 +35,7 @@ pnpm content:build
 pnpm content:check
 ```
 
-`content:build` regenerates the three generated files. `content:check` validates every file,
+`content:build` regenerates the hierarchy and the index. `content:check` validates every file,
 every cross-reference and every referenced media file, and fails when a generated file is
 out of date.
 
@@ -163,9 +166,13 @@ a bone counts as long, and the bones without the tab.
 - **Media** (`media.<name>`): `kind` (`video`, `image`, `audio`), `title`, `src`, `mimeType`,
   optional `poster`, `durationSeconds`, `captions[]`, `alt`. A video without a caption track
   and an image without alt text are rejected.
-- **Models** (`model.<name>`): `title`, `summary`, `visibleNodeIds[]`, optional `focusNodeId`.
-  Our design (not observed): the research shows that a Models tab exists, not how a model is
-  stored.
+- **Models** (`model.<name>`): `kind`, `title`, `summary`, `order`, `visibleNodeIds[]`. A
+  `region` names the groups of the body it keeps, and `view` says from which side it opens
+  (front, if left out). A `detailed` model names the root of its own tree and its `home` view;
+  its meshes are listed in the asset manifest under that root (D-80, D-81).
+- **Screens** (`screen.<name>`): `title`, `description`, `regionId`, the `nodeIds` the view is
+  fitted to, `hiddenNodeIds`, and the `direction` in degrees: `turn` round the body (0 is the
+  front) and `tilt` from the top (90 is level) (D-84). Run `pnpm pictures` after a change.
 - **Quizzes** (`quiz.<name>`): `title`, `questions[]` of type `single-choice` or
   `identify-structure`. Our design (not observed): no quiz question screen was recorded; the
   question types will be proposed in Phase 7 before anything is built.
@@ -182,7 +189,9 @@ a bone counts as long, and the bones without the tab.
 | `nodes/bone.parietal-bone.json` | Sutures and craniometric points                                                                                              |
 | `nodes/group.carpal-bones.json` | A group description                                                                                                          |
 | `media/sample-clip.json`        | A generated test-pattern video with captions                                                                                 |
-| `models/sample-lower-limb.json` | A related model                                                                                                              |
+| `models/`                       | Nine regions and one detailed model                                                                                          |
+| `screens/`                      | Fourteen views of the atlas                                                                                                  |
+| `nodes/tissue.*.json`           | The layers of bone tissue                                                                                                    |
 | `quizzes/sample-femur.json`     | Three questions                                                                                                              |
 
 The pronunciation audio is a generated tone and is flagged as a placeholder.

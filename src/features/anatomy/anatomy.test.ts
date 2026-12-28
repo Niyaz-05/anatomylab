@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bodyStructures,
   breadcrumbOf,
   isPlanned,
   structureNodes,
@@ -13,7 +14,9 @@ import {
 describe('anatomy data of the app', () => {
   it('loads the hierarchy with the skeletal system in place', () => {
     expect(table.roots.map((node) => node.id)).toContain('system.skeletal');
-    expect(structureNodes).toHaveLength(715);
+    expect(bodyStructures).toHaveLength(715);
+    // And the parts of the bone tissue (D-81).
+    expect(structureNodes).toHaveLength(726);
     expect(systemBar).toHaveLength(12);
   });
 
@@ -37,9 +40,15 @@ describe('anatomy data of the app', () => {
       'isolate',
       'surfaces',
       'slices',
+      'models',
     ]);
     // A bone without a joint surface of its own has no surfaces to list.
-    expect(tabsOf(table.require('bone.vomer'))).toEqual(['description', 'isolate', 'slices']);
+    expect(tabsOf(table.require('bone.vomer'))).toEqual([
+      'description',
+      'isolate',
+      'slices',
+      'models',
+    ]);
     // The bones the rules for slices name have none (D-71).
     for (const id of [
       'bone.coccyx',
@@ -48,8 +57,8 @@ describe('anatomy data of the app', () => {
     ]) {
       expect(tabsOf(table.require(id)), id).not.toContain('slices');
     }
-    // A group has neither: in the reference it shows Description, Isolate and Models.
-    expect(tabsOf(table.require('group.tibia.left'))).toEqual(['description', 'isolate']);
+    // A group has neither: it shows Description, Isolate and Models, as in the reference.
+    expect(tabsOf(table.require('group.tibia.left'))).toEqual(['description', 'isolate', 'models']);
     // Left and right share one content file.
     expect(tabsOf(table.require('bone.femur.right'))).toEqual(
       tabsOf(table.require('bone.femur.left')),

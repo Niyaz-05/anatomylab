@@ -2,6 +2,7 @@ import type { TreeRow } from '@/design-system';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { findClose, findWords, type Range, wordsOf } from '@/domain/search/textMatch';
 import { isPlanned, table, treeChildrenOf } from '@/features/anatomy/anatomy';
+import { type Scope, WHOLE_BODY } from '@/features/models/scope';
 
 /**
  * "Search this model": the tree, reduced to the rows that match and the rows
@@ -65,16 +66,16 @@ function hitOf(node: AnatomyNode, words: readonly string[], find: Find): Hit | n
   return node.latinName ? hitByOtherName(node, node.latinName, words, find) : null;
 }
 
-function collect(words: readonly string[], find: Find): Map<string, Hit> {
+function collect(words: readonly string[], find: Find, scope: Scope): Map<string, Hit> {
   const hits = new Map<string, Hit>();
   const visit = (nodes: readonly AnatomyNode[]): void => {
     for (const node of nodes) {
       const hit = hitOf(node, words, find);
       if (hit) hits.set(node.id, hit);
-      visit(treeChildrenOf(node.id));
+      visit(treeChildrenOf(node.id).filter((child) => scope.holds(child.id)));
     }
   };
-  visit(table.roots);
+  visit(scope.roots);
   return hits;
 }
 
@@ -90,14 +91,15 @@ export function isBlankQuery(query: string): boolean {
 export function searchTree(
   query: string,
   collapsedIds: ReadonlySet<string> = NOTHING_COLLAPSED,
+  scope: Scope = WHOLE_BODY,
 ): TreeSearch {
   const words = wordsOf(query);
   if (words.length === 0) return NO_ROWS;
 
-  let hits = collect(words, findWords);
+  let hits = collect(words, findWords, scope);
   let close = false;
   if (hits.size === 0) {
-    hits = collect(words, findClose);
+    hits = collect(words, findClose, scope);
     close = hits.size > 0;
   }
   if (hits.size === 0) return NO_ROWS;
@@ -131,6 +133,6 @@ export function searchTree(
       if (expanded) visit(children, depth + 1);
     });
   };
-  visit(table.roots, 0);
+  visit(scope.roots, 0);
   return { rows, matches: hits.size, close };
 }

@@ -1,0 +1,12 @@
+{
+  "id": "model.head-and-neck",
+  "kind": "region",
+  "order": 1,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Head & Neck",
+  "summary": "The skull with the teeth and the ossicles of the ear, the hyoid bone and the seven cervical vertebrae.",
+  "visibleNodeIds": ["group.bones-of-head", "bone.hyoid-bone", "group.cervical-vertebrae"]
+}

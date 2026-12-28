@@ -47,10 +47,20 @@ export const sectionRules: SectionRules = sectionRulesSchema.parse(
   sectionFiles['/content/sections.json'],
 );
 
+const barSystems = new Set(systemBar.map((entry) => entry.systemId));
+/**
+ * Whether a node belongs to the body. A detailed model has a hierarchy of its
+ * own, whose root has no button in the system bar (D-81).
+ */
+export const isOfBody = (node: AnatomyNode): boolean => barSystems.has(node.systemId);
+
 /** Nodes that own a mesh: the things that can be shown, hidden and picked. */
 export const structureNodes: readonly AnatomyNode[] = table
   .all()
   .filter((node) => node.meshIds.length > 0);
+
+/** The same without those of the detailed models. */
+export const bodyStructures: readonly AnatomyNode[] = structureNodes.filter(isOfBody);
 
 /** The structures at or below a node: what "hide" or "fade" acts on for a group. */
 export function structuresOf(nodeId: string): readonly AnatomyNode[] {
@@ -103,7 +113,10 @@ export function treeChildrenOf(nodeId: string): readonly AnatomyNode[] {
  * system shows Description and Models only (User Interface Inventory, section 3).
  */
 export function tabsOf(node: AnatomyNode): TabId[] {
-  const derived: TabId[] = [];
+  // In a detailed model there is the Description and nothing else (ADD-101).
+  if (!isOfBody(node)) return ['description'];
+  // Every structure of the body is part of a model (ADD-102).
+  const derived: TabId[] = table.meshIds(node.id).length > 0 ? ['models'] : [];
   if (jointSurfacesOf(node).length > 0) derived.push('surfaces');
   if (hasSlices(node)) derived.push('slices');
   return getAvailableTabs({

@@ -1,0 +1,17 @@
+{
+  "id": "screen.pelvis-from-the-front",
+  "order": 11,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Pelvis from the Front",
+  "description": "The two hip bones, joined in front and to the sacrum behind.",
+  "regionId": "model.pelvis-and-perineum",
+  "nodeIds": ["group.hip-bone.left", "group.hip-bone.right", "group.sacrum"],
+  "hiddenNodeIds": [],
+  "direction": {
+    "turn": 0,
+    "tilt": 90
+  }
+}

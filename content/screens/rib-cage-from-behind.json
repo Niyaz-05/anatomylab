@@ -1,0 +1,17 @@
+{
+  "id": "screen.rib-cage-from-behind",
+  "order": 7,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Rib Cage from Behind",
+  "description": "The ribs where they meet the thoracic vertebrae, from behind and a little from the left.",
+  "regionId": "model.thorax",
+  "nodeIds": ["group.bones-of-thorax"],
+  "hiddenNodeIds": [],
+  "direction": {
+    "turn": 155,
+    "tilt": 82
+  }
+}

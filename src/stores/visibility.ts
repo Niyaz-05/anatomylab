@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { CameraPose } from './camera';
 
 /** A structure is visible unless it carries one of these overrides (DR-24). */
 export type VisibilityOverride = 'faded' | 'hidden';
@@ -65,6 +66,19 @@ export interface Cut {
   readonly nodeIds: readonly string[];
 }
 
+/**
+ * A region of the body that is shown by itself, as a model of the picker (F-23,
+ * ADD-100). What does not belong to it is out of view and is not counted as hidden.
+ */
+export interface Region {
+  /** The model of the picker. */
+  readonly id: string;
+  /** The structures it holds. */
+  readonly keepIds: ReadonlySet<string>;
+  /** The view it opened with: where Home leads while it is shown. */
+  readonly home: CameraPose | null;
+}
+
 /** Everything that decides what is drawn. One undo step restores all of it. */
 export interface VisibilitySnapshot {
   /** Overrides by structure node ID. Hiding a group writes one entry per member. */
@@ -73,6 +87,8 @@ export interface VisibilitySnapshot {
   readonly others: OthersMode | null;
   /** In the order they were made. */
   readonly cuts: readonly Cut[];
+  /** Null: the whole body. */
+  readonly region: Region | null;
 }
 
 export const NO_CUTS: readonly Cut[] = [];
@@ -92,8 +108,9 @@ export const useVisibilityStore = create<VisibilityState>()((set) => ({
   systems: DEFAULT_SYSTEMS,
   others: null,
   cuts: NO_CUTS,
-  replace({ overrides, systems, others, cuts }) {
-    set({ overrides, systems, others, cuts });
+  region: null,
+  replace({ overrides, systems, others, cuts, region }) {
+    set({ overrides, systems, others, cuts, region });
   },
 }));
 
@@ -127,7 +144,9 @@ export function effectiveVisibility(
   overrides: OverrideMap,
   systems: SystemMap,
   others: OthersMode | null = null,
+  region: Region | null = null,
 ): EffectiveVisibility {
+  if (region && !region.keepIds.has(node.id)) return 'hidden';
   const system = systems[node.systemId];
   if (!system?.enabled || node.layerDepth > system.depth) return 'hidden';
   const own = overrides[node.id];
@@ -179,6 +198,7 @@ export function withSystemStep(
   };
   if (step > 0) return { ...snapshot, systems };
   return {
+    ...snapshot,
     systems,
     overrides: withOverrides(snapshot.overrides, structureIds, 'visible'),
     cuts: withoutCutsOf(snapshot.cuts, structureIds),
@@ -189,6 +209,8 @@ export function withSystemStep(
 
 /** What has to change so that some structures come into view (DR-27). */
 export interface Reveal {
+  /** It lies outside the region that is shown: the whole body comes back for it (D-80). */
+  readonly leavesRegion?: boolean | undefined;
   /** The structures to show. One that is faded stays faded (ADD-62). */
   readonly showIds: readonly string[];
   /**
@@ -206,6 +228,7 @@ export interface Reveal {
 
 export function withReveal(snapshot: VisibilitySnapshot, reveal: Reveal): VisibilitySnapshot {
   let { overrides, systems } = snapshot;
+  const region = reveal.leavesRegion ? null : snapshot.region;
   for (const { systemId, step, hideIds } of reveal.systems) {
     if (systems[systemId]?.enabled) continue;
     systems = { ...systems, [systemId]: { enabled: true, depth: step - 1 } };
@@ -213,8 +236,14 @@ export function withReveal(snapshot: VisibilitySnapshot, reveal: Reveal): Visibi
   }
   const hidden = reveal.showIds.filter((id) => overrides[id] === 'hidden');
   if (hidden.length > 0) overrides = withOverrides(overrides, hidden, 'visible');
-  if (overrides === snapshot.overrides && systems === snapshot.systems) return snapshot;
-  return { ...snapshot, overrides, systems };
+  if (
+    overrides === snapshot.overrides &&
+    systems === snapshot.systems &&
+    region === snapshot.region
+  ) {
+    return snapshot;
+  }
+  return { ...snapshot, overrides, systems, region };
 }
 
 /** The structures "Hide others" or "Fade others" spares, and the others it acts on. */
@@ -335,6 +364,7 @@ export function sameVisibility(a: VisibilitySnapshot, b: VisibilitySnapshot): bo
   return (
     a.others === b.others &&
     a.cuts === b.cuts &&
+    a.region?.id === b.region?.id &&
     sameOverrides(a.overrides, b.overrides) &&
     sameSystems(a.systems, b.systems)
   );

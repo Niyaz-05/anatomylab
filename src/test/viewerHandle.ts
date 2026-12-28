@@ -17,5 +17,6 @@ export const fakeViewerHandle = (known: Partial<ViewerHandle> = {}): ViewerHandl
   under: () => [],
   planeOf: () => null,
   tubeOf: () => null,
+  picture: () => null,
   ...known,
 });

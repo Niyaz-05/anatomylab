@@ -1,0 +1,17 @@
+{
+  "id": "screen.arm-and-forearm",
+  "order": 9,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Arm and Forearm",
+  "description": "The three long bones of the left upper limb from the front: the humerus above, the ulna and the radius below.",
+  "regionId": "model.upper-limb-left",
+  "nodeIds": ["group.bones-of-arm-and-forearm.left"],
+  "hiddenNodeIds": ["group.bones-of-pectoral-girdle.left"],
+  "direction": {
+    "turn": 0,
+    "tilt": 90
+  }
+}

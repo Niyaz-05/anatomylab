@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SYSTEMS, type OverrideMap, type SystemMap } from '@/stores/visibility';
-import { structureNodes, table } from './anatomy';
+import { bodyStructures, table } from './anatomy';
 import {
   othersPlanOf,
   revealAllOf,
@@ -36,10 +36,10 @@ describe('what hiding and showing act on', () => {
   });
 
   it('knows every structure of a system', () => {
-    expect(systemStructureIds('system.skeletal')).toHaveLength(structureNodes.length);
+    expect(systemStructureIds('system.skeletal')).toHaveLength(bodyStructures.length);
     expect(systemStructureIds('system.muscular')).toEqual([]);
     expect(systemStructureIds('system.unknown')).toEqual([]);
-    expect(visibilityIdsOf('system.skeletal')).toHaveLength(structureNodes.length);
+    expect(visibilityIdsOf('system.skeletal')).toHaveLength(bodyStructures.length);
   });
 
   it('knows the step that shows all of a system', () => {
@@ -76,9 +76,18 @@ describe('bringing a chosen node into view (DR-27)', () => {
     expect(reveal?.systems).toHaveLength(1);
     const [system] = reveal?.systems ?? [];
     expect(system).toMatchObject({ systemId: 'system.skeletal', step: 1 });
-    expect(system?.hideIds).toHaveLength(structureNodes.length - 5);
+    expect(system?.hideIds).toHaveLength(bodyStructures.length - 5);
     expect(system?.hideIds).not.toContain('feature.femur.head.left');
     expect(system?.hideIds).toContain('bone.tibia.left');
+  });
+
+  it('brings the whole body back for a node outside the region, its system on or off (D-80)', () => {
+    const thorax = { id: 'model.thorax', keepIds: new Set(['bone.sternum']), home: null };
+    expect(revealOf(femur, {}, DEFAULT_SYSTEMS, thorax)?.leavesRegion).toBe(true);
+    expect(revealOf(femur, {}, OFF, thorax)?.leavesRegion).toBe(true);
+    const sternum = table.require('bone.sternum');
+    expect(revealOf(sternum, {}, DEFAULT_SYSTEMS, thorax)).toBeUndefined();
+    expect(revealOf(sternum, {}, OFF, thorax)?.leavesRegion).toBeUndefined();
   });
 
   it('shows a whole system when its own row is chosen while it is off', () => {
@@ -102,7 +111,7 @@ describe('the others of a node (F-28)', () => {
   it('spares the node with its joint surfaces and takes everything else', () => {
     const plan = othersPlanOf('bone.femur.left', DEFAULT_SYSTEMS);
     expect(plan.keepIds).toEqual(['bone.femur.left', ...FEMUR_SURFACES]);
-    expect(plan.otherIds).toHaveLength(structureNodes.length - 5);
+    expect(plan.otherIds).toHaveLength(bodyStructures.length - 5);
     expect(plan.otherIds).toContain('bone.femur.right');
     expect(plan.otherIds).not.toContain('feature.femur.head.left');
   });

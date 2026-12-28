@@ -203,6 +203,53 @@ test.describe('accessibility checks', () => {
     await expectNoViolations(page, 'side panel, description open');
   });
 
+  test('the models picker, a region and a detailed model', async ({ page }) => {
+    await openModel(page);
+    await page.getByRole('button', { name: 'Models', exact: true }).click();
+    const picker = page.getByRole('region', { name: 'Models', exact: true });
+    await expectNoViolations(page, 'models picker');
+    await picker.getByRole('tab', { name: 'Female' }).click();
+    await expectNoViolations(page, 'models picker, no female body');
+    await picker.getByRole('tab', { name: 'Male', exact: true }).click();
+    await picker.getByRole('button', { name: 'Thorax', exact: true }).click();
+    await expect(page.getByText('Region: Thorax')).toBeVisible();
+    await expectNoViolations(page, 'a region');
+    await page.getByRole('button', { name: 'Models', exact: true }).click();
+    await picker.getByRole('tab', { name: 'Detailed' }).click();
+    await picker.getByRole('button', { name: 'Bone Tissue', exact: true }).click();
+    await expect(page.getByTestId('viewport')).toHaveAttribute('data-model', 'model.bone-tissue', {
+      timeout: 60_000,
+    });
+    await expectNoViolations(page, 'a detailed model');
+  });
+
+  test('search results, the dialog that saves a screen, and the player', async ({ page }) => {
+    await openModel(page);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.keyboard.type('femur');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('tab', { name: 'Structures' })).toBeVisible();
+    await expectNoViolations(page, 'search results');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Save Screen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Save New Screen' });
+    await dialog.getByRole('button', { name: 'Add description' }).click();
+    await expectNoViolations(page, 'save dialog');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Library' }).click();
+    await page.getByRole('button', { name: 'Filter' }).click();
+    await expectNoViolations(page, 'library, filter');
+    await page.keyboard.press('Escape');
+    await page.getByRole('tab', { name: 'Videos' }).click();
+    await page.getByRole('button', { name: 'Sample clip (test pattern)', exact: true }).click();
+    const player = page.getByRole('dialog', { name: /^Video: Sample clip/ });
+    await expect(player).toBeVisible();
+    await player.getByRole('button', { name: 'Speed' }).click();
+    await expectNoViolations(page, 'video player');
+  });
+
   for (const [path, heading] of [
     ['/hub', 'Hub'],
     ['/library', 'Library'],

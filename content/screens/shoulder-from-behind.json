@@ -1,0 +1,17 @@
+{
+  "id": "screen.shoulder-from-behind",
+  "order": 8,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Shoulder from Behind",
+  "description": "The left shoulder blade with its spine, the collar bone and the upper arm bone, from behind.",
+  "regionId": "model.upper-limb-left",
+  "nodeIds": ["group.bones-of-pectoral-girdle.left"],
+  "hiddenNodeIds": [],
+  "direction": {
+    "turn": 180,
+    "tilt": 85
+  }
+}

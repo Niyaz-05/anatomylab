@@ -4,6 +4,7 @@ import { listJson, PATHS, readAll, readJson } from '../../content-src/files';
 import {
   formatContentIndex,
   formatNodesFile,
+  generateBoneTissue,
   generateContentIndex,
   generateSkeletal,
   generateSystems,
@@ -18,6 +19,7 @@ import {
   modelPresetSchema,
   nodeContentSchema,
   quizSchema,
+  screenPresetSchema,
 } from '../../src/domain/content/schema';
 import { sectionRulesSchema } from '../../src/domain/content/sections';
 import { validateHierarchy } from '../../src/domain/hierarchy/validate';
@@ -39,11 +41,13 @@ export function checkContent(): CheckIssue[] {
   const contents = readAll(PATHS.nodes, nodeContentSchema);
   const media = readAll(PATHS.media, mediaItemSchema);
   const models = readAll(PATHS.models, modelPresetSchema);
+  const screens = readAll(PATHS.screens, screenPresetSchema);
   const quizzes = readAll(PATHS.quizzes, quizSchema);
   for (const message of [
     ...contents.errors,
     ...media.errors,
     ...models.errors,
+    ...screens.errors,
     ...quizzes.errors,
   ]) {
     error(message);
@@ -58,6 +62,7 @@ export function checkContent(): CheckIssue[] {
   const idFiles: readonly (readonly [string, string])[] = [
     [PATHS.media, 'media.'],
     [PATHS.models, 'model.'],
+    [PATHS.screens, 'screen.'],
     [PATHS.quizzes, 'quiz.'],
   ];
   for (const [directory, prefix] of idFiles) {
@@ -72,9 +77,11 @@ export function checkContent(): CheckIssue[] {
   // Generated files must be current.
   const systems = generateSystems();
   const skeletal = generateSkeletal(contents.items);
+  const boneTissue = generateBoneTissue();
   const generated: readonly (readonly [string, string])[] = [
     [PATHS.systems, formatNodesFile(systems)],
     [PATHS.skeletal, formatNodesFile(skeletal)],
+    [PATHS.boneTissue, formatNodesFile(boneTissue)],
     [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents.items))],
   ];
   for (const [path, expected] of generated) {
@@ -82,7 +89,7 @@ export function checkContent(): CheckIssue[] {
     if (actual !== expected) error(`${path} is out of date. Run "pnpm content:build".`);
   }
 
-  const nodes = [...systems.nodes, ...skeletal.nodes];
+  const nodes = [...systems.nodes, ...skeletal.nodes, ...boneTissue.nodes];
   for (const issue of validateHierarchy(nodes)) {
     error(`hierarchy [${issue.code}] ${issue.nodeId}: ${issue.message}`);
   }
@@ -166,8 +173,29 @@ export function checkContent(): CheckIssue[] {
   }
 
   for (const model of models.items) {
-    for (const id of [...model.visibleNodeIds, ...(model.focusNodeId ? [model.focusNodeId] : [])]) {
+    for (const id of model.visibleNodeIds) {
       if (!nodeIds.has(id)) error(`model ${model.id}: unknown node ${id}`);
+    }
+  }
+
+  const barSystems = new Set(systems.systemBar.map((entry) => entry.systemId));
+  for (const model of models.items) {
+    if (model.kind !== 'detailed') continue;
+    const [root, ...more] = model.visibleNodeIds;
+    if (more.length > 0 || !root?.startsWith('system.') || barSystems.has(root)) {
+      error(`model ${model.id}: a detailed model shows one root of its own`);
+    }
+    if (!model.home) error(`model ${model.id}: a detailed model needs its "home" view`);
+  }
+
+  for (const screen of screens.items) {
+    const where = `screen ${screen.id}`;
+    for (const id of [...screen.nodeIds, ...screen.hiddenNodeIds]) {
+      if (!nodeIds.has(id)) error(`${where}: unknown node ${id}`);
+    }
+    const region = models.items.find((model) => model.id === screen.regionId);
+    if (screen.regionId !== undefined && region?.kind !== 'region') {
+      error(`${where}: ${screen.regionId} is no region`);
     }
   }
 

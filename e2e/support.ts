@@ -114,6 +114,36 @@ export async function openModel(page: Page, path = '/'): Promise<void> {
 }
 
 /**
+ * Gives the browser a voice of its own that says nothing aloud: those of the
+ * device reach the test browser late or not at all.
+ * What it was asked to say is in `window.said`.
+ */
+export async function giveVoice(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    const voice = { name: 'Near', lang: 'en-GB', localService: true, default: true };
+    class Utterance extends EventTarget {
+      readonly text: string;
+      constructor(text: string) {
+        super();
+        this.text = text;
+      }
+    }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Utterance });
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        getVoices: () => [voice],
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        cancel: () => undefined,
+        speak: (utterance: { text: string }) => said.push(utterance.text),
+      },
+    });
+  });
+}
+
+/**
  * The canvas of the 3D view. A second canvas lies over it, which holds the
  * picture as it was while a change of what is shown is faded (ADD-74).
  */

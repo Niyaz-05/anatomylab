@@ -7,6 +7,7 @@ import {
   expect,
   expectPoseClose,
   findOnScreen,
+  giveVoice,
   openModel,
   openTree,
   picture,
@@ -598,6 +599,7 @@ test.describe('selection sheet and path', () => {
   test('show the other names of a structure, and a click on empty space closes them with the selection', async ({
     page,
   }) => {
+    await giveVoice(page);
     await openModel(page);
     await clickStructure(page, 'bone.femur.left');
     const sheet = page.getByRole('region', { name: 'Femur (Left)' });
@@ -628,20 +630,16 @@ test.describe('selection sheet and path', () => {
     await expect(sheet).toHaveCount(0);
 
     // A structure with one name has the speaker in that place (INT-053).
-    // Hearing the name belongs to Phase 6.
     await clickStructure(page, 'bone.frontal-bone');
     const frontal = page.getByRole('region', { name: 'Frontal Bone' });
     await expect(frontal.getByRole('button', { name: 'Alternative names' })).toHaveCount(0);
     const speaker = frontal.getByRole('button', { name: 'Hear the name Frontal Bone' });
-    await expect(speaker).toHaveAttribute('aria-disabled', 'true');
-    // It says so when it is used; the keyboard reaches it like any button.
+    // The keyboard reaches it like any button.
     await speaker.focus();
     await page.keyboard.press('Enter');
-    // The exact text: for a moment the message is also in a line for screen
-    // readers, together with its title.
-    await expect(
-      page.getByText('Hearing the name is planned for Phase 6.', { exact: true }),
-    ).toBeVisible();
+    expect(await page.evaluate(() => (window as { said?: string[] }).said)).toEqual([
+      'Frontal Bone',
+    ]);
   });
 
   test('keep the path when a level above is chosen', async ({ page }) => {

@@ -32,7 +32,8 @@
   border-radius: var(--radius-lg);
 }
 
-.side.expanded {
+/* Weak on purpose: a feature may let its panel be only as high as what is in it. */
+:where(.side).expanded {
   height: 100%;
 }
 

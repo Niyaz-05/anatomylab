@@ -19,6 +19,13 @@ const THEME: ViewerTheme = {
   cartilage: '#e8e8e0',
   jointCartilage: '#b0c0d0',
   tooth: '#f0f0e8',
+  tissue: {
+    membrane: '#d0a090',
+    cell: '#503020',
+    artery: '#c04030',
+    vein: '#4060b0',
+    nerve: '#e0c040',
+  },
   shade: '#403020',
   cutFace: '#805040',
   fadedOpacity: 0.2,

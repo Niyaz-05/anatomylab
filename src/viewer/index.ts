@@ -14,6 +14,7 @@ export type {
   GuestObject,
   LoadedGeometries,
   LoadOptions,
+  MeasuredModel,
   MeshDescriptor,
   MeshDisplayState,
   MeshRole,

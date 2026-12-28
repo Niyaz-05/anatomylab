@@ -754,6 +754,50 @@
         "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html",
         "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Built from release 3.0 (polygon reduction 95 %). Changed for this app: converted, loose fragments left out, smoothed and simplified; hip bone, sacrum and coccyx separated; the cartilage of the eighth to tenth ribs cut into three; articular surfaces computed; wisdom teeth and ear ossicles are stand-ins that are not part of BodyParts3D."
       }
+    },
+    {
+      "id": "bone-tissue",
+      "systemId": "system.bone-tissue",
+      "nodeIds": [
+        "tissue.arterioles",
+        "tissue.cellular-layer",
+        "tissue.concentric-lamellae",
+        "tissue.fibrous-layer",
+        "tissue.inner-circumferential-lamellae",
+        "tissue.interstitial-lamellae",
+        "tissue.nerve-fibres",
+        "tissue.osteocyte-lacunae",
+        "tissue.outer-circumferential-lamellae",
+        "tissue.trabeculae",
+        "tissue.venules"
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "file": "bone-tissue/bone-tissue.lod0.ffe12d75.glb",
+          "sizeBytes": 3818672,
+          "triangles": 582414
+        },
+        {
+          "level": 1,
+          "file": "bone-tissue/bone-tissue.lod1.75df4ba7.glb",
+          "sizeBytes": 1850024,
+          "triangles": 245296
+        },
+        {
+          "level": 2,
+          "file": "bone-tissue/bone-tissue.lod2.0251562a.glb",
+          "sizeBytes": 834652,
+          "triangles": 94492
+        }
+      ],
+      "geometryCompression": "meshopt",
+      "textureCompression": "none",
+      "core": false,
+      "licence": {
+        "name": "Our own model",
+        "holder": "AnatomyLab project"
+      }
     }
   ]
 }

@@ -1,0 +1,181 @@
+.hub {
+  position: relative;
+  flex: 1;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-auto-rows: minmax(8.5rem, auto);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tiles > li {
+  max-width: none;
+}
+
+.large {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* The ground of the picture goes on to the edges of the tile. */
+.large .tile {
+  background: var(--color-canvas);
+}
+
+a.tile:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-3);
+}
+
+.dimmed {
+  background: var(--color-surface-1);
+  color: var(--color-text-muted);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 70% 50%;
+}
+
+.icon,
+.tileTitle,
+.tileText {
+  position: relative;
+}
+
+.icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.tileTitle {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.tileText {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Along the left edge of the window; the grip stands at its side. */
+.drawer {
+  position: fixed;
+  inset: 4rem auto 0 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+}
+
+.drawerOpen {
+  box-shadow: var(--shadow-2);
+}
+
+.grip {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 4.5rem;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-left: none;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--color-surface-3);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.grip svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.recents {
+  align-self: stretch;
+  width: min(17rem, calc(100vw - 3rem));
+  padding: var(--space-4);
+  overflow-y: auto;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+}
+
+.recents[hidden] {
+  display: none;
+}
+
+.nothing {
+  margin-top: var(--space-3);
+}
+
+.recentRows {
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recent:hover {
+  background: var(--color-surface-3);
+}
+
+.recent img,
+.noPicture {
+  flex: none;
+  width: 3.5rem;
+  height: 2.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+  object-fit: cover;
+}
+
+.recentText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.recentKind {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}

@@ -17,6 +17,8 @@ export const NODE_KINDS = [
   'surface',
   'feature',
   'joint',
+  // A structure of a detailed model, which is no part of the body model (D-81).
+  'tissue',
 ] as const;
 export const nodeKindSchema = z.enum(NODE_KINDS);
 export type NodeKind = z.infer<typeof nodeKindSchema>;
@@ -28,6 +30,7 @@ export const STRUCTURE_KINDS: ReadonlySet<NodeKind> = new Set<NodeKind>([
   'cartilage',
   'feature',
   'joint',
+  'tissue',
 ]);
 
 /** Named regions of a structure. They are listed in tabs, not as tree rows. */
@@ -46,10 +49,11 @@ export const TREE_KINDS: ReadonlySet<NodeKind> = new Set<NodeKind>([
   'cartilage',
   'feature',
   'joint',
+  'tissue',
 ]);
 
 const ID_PATTERN =
-  /^(?:system|group|bone|tooth|cartilage|part|landmark|surface|feature|joint)(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){1,3}$/;
+  /^(?:system|group|bone|tooth|cartilage|part|landmark|surface|feature|joint|tissue)(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){1,3}$/;
 
 export const nodeIdSchema = z
   .string()

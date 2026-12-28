@@ -26,10 +26,11 @@ export function RowActions({ node, menuOpen, onMenu }: RowActionsProps) {
   // buttons and not the rows around them.
   const overrides = useVisibilityStore((state) => state.overrides);
   const systems = useVisibilityStore((state) => state.systems);
+  const region = useVisibilityStore((state) => state.region);
   // A press on the button of an open menu closes it; the click that follows must not open it again.
   const pressedWhileOpen = useRef(false);
 
-  const visibility = rowVisibilityOf(node, overrides, systems);
+  const visibility = rowVisibilityOf(node, overrides, systems, region);
   const { eye } = visibility;
   const verb = eye === 'shown' ? 'Hide' : 'Show';
 

@@ -1,0 +1,17 @@
+{
+  "id": "screen.palm-of-the-hand",
+  "order": 10,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Palm of the Hand",
+  "description": "The bones of the right hand from the side of the palm.",
+  "regionId": "model.upper-limb-right",
+  "nodeIds": ["group.bones-of-hand.right"],
+  "hiddenNodeIds": ["group.bones-of-arm-and-forearm.right", "group.bones-of-pectoral-girdle.right"],
+  "direction": {
+    "turn": 0,
+    "tilt": 90
+  }
+}

@@ -6,6 +6,7 @@ import {
   resetModelState,
   setCameraFramer,
   setCameraGestureFlusher,
+  type FrameStyle,
 } from './actions';
 import { useAnnotationsStore } from './annotations';
 import { type CameraPose, DEFAULT_CAMERA_POSE, posesEqual, useCameraStore } from './camera';
@@ -23,6 +24,7 @@ import {
 
 const selected = (): readonly string[] => useSelectionStore.getState().selectedIds;
 const history = () => useHistoryStore.getState();
+const atDefault = (): boolean => posesEqual(useCameraStore.getState().pose, DEFAULT_CAMERA_POSE);
 const zoomed: CameraPose = { position: [0, 1.4, 1.2], target: [0, 1.4, 0] };
 /** What the 3D view would answer when asked for the view that shows the left thigh bone. */
 const femurView: CameraFraming = {
@@ -113,7 +115,7 @@ describe('selection actions', () => {
 });
 
 describe('going to a structure', () => {
-  const asked: { nodeIds: readonly string[]; style: string }[] = [];
+  const asked: { nodeIds: readonly string[]; style: FrameStyle }[] = [];
   beforeEach(() => {
     asked.length = 0;
     setCameraFramer((nodeIds, style) => {
@@ -125,7 +127,7 @@ describe('going to a structure', () => {
   it('selects without moving the camera unless it is asked to (ADD-28)', () => {
     actions.select('bone.femur.left', 'Femur (Left)');
     expect(asked).toEqual([]);
-    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(atDefault()).toBe(true);
     expect(useCameraStore.getState().moveRequest).toBe(0);
   });
 
@@ -138,12 +140,12 @@ describe('going to a structure', () => {
     // The view is asked to move, and to turn about the structure afterwards.
     expect(camera.moveRequest).toBe(1);
     expect(camera.pivot).toEqual(femurView.centre);
-    expect(camera.isDefault).toBe(false);
+    expect(atDefault()).toBe(false);
     expect(history().past.map((command) => command.label)).toEqual(['Select Femur (Left)']);
 
     actions.undo();
     expect(selected()).toEqual([]);
-    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(atDefault()).toBe(true);
     expect(useCameraStore.getState().moveRequest).toBe(2);
     expect(useCameraStore.getState().pivot).toBeNull();
 
@@ -180,14 +182,14 @@ describe('going to a structure', () => {
     setCameraFramer(null);
     actions.select('bone.femur.left', 'Femur (Left)', { frame: 'structure' });
     expect(selected()).toEqual(['bone.femur.left']);
-    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(atDefault()).toBe(true);
     expect(useCameraStore.getState().moveRequest).toBe(0);
   });
 
   it('Home clears what the view turns about', () => {
     actions.select('bone.femur.left', 'Femur (Left)', { frame: 'structure' });
     actions.home();
-    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(atDefault()).toBe(true);
     expect(useCameraStore.getState().pivot).toBeNull();
     expect(selected()).toEqual([]);
   });
@@ -195,15 +197,15 @@ describe('going to a structure', () => {
 
 describe('camera actions', () => {
   it('starts in the default anterior view', () => {
-    const { pose, isDefault } = useCameraStore.getState();
-    expect(isDefault).toBe(true);
+    const { pose } = useCameraStore.getState();
+    expect(atDefault()).toBe(true);
     expect(pose.position[2]).toBeGreaterThan(pose.target[2]); // camera in front of the body
     expect(pose.position[0]).toBe(0);
   });
 
   it('records a finished gesture without asking the view to move again', () => {
     actions.commitCameraGesture(zoomed);
-    expect(useCameraStore.getState().isDefault).toBe(false);
+    expect(atDefault()).toBe(false);
     expect(useCameraStore.getState().moveRequest).toBe(0);
     actions.undo();
     expect(posesEqual(useCameraStore.getState().pose, DEFAULT_CAMERA_POSE)).toBe(true);
@@ -224,7 +226,7 @@ describe('Home', () => {
     actions.select('bone.frontal-bone', 'Frontal Bone');
     actions.commitCameraGesture(zoomed);
     actions.home();
-    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(atDefault()).toBe(true);
     expect(selected()).toEqual([]);
     expect(history().past.at(-1)?.label).toBe('Home');
 
@@ -247,7 +249,7 @@ describe('Home', () => {
     actions.undo();
     expect(posesEqual(useCameraStore.getState().pose, zoomed)).toBe(true);
     actions.undo();
-    expect(useCameraStore.getState().isDefault).toBe(true);
+    expect(atDefault()).toBe(true);
   });
 
   it('leaves hidden structures and systems alone (INT-106)', () => {

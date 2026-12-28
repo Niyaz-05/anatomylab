@@ -1,0 +1,17 @@
+{
+  "id": "screen.base-of-the-skull",
+  "order": 3,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Base of the Skull",
+  "description": "The skull from below, without the lower jaw: the palate, the great opening for the spinal cord and the joint surfaces for the first vertebra.",
+  "regionId": "model.head-and-neck",
+  "nodeIds": ["group.bones-of-neurocranium"],
+  "hiddenNodeIds": ["group.cervical-vertebrae", "group.mandible", "group.mandibular-teeth"],
+  "direction": {
+    "turn": 0,
+    "tilt": 172
+  }
+}

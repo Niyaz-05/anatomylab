@@ -7,6 +7,7 @@ import {
   type Vec3,
 } from './camera';
 import { type Command, composeCommands, useHistoryStore } from './history';
+import { resetSceneState, useSceneStore } from './scene';
 import { useSelectionStore } from './selection';
 import {
   type Cut,
@@ -14,6 +15,7 @@ import {
   type EffectiveVisibility,
   NO_CUTS,
   type OthersPlan,
+  type Region,
   type Reveal,
   sameVisibility,
   useVisibilityStore,
@@ -56,7 +58,14 @@ export function setCameraGestureFlusher(flush: (() => void) | null): void {
  * shows it when it is chosen in the tree, from its own side (ADD-34 to
  * ADD-38). "keep": without turning, as after a double-click (ADD-30).
  */
-export type FrameStyle = 'structure' | 'keep';
+export type FrameStyle =
+  | 'structure'
+  | 'keep'
+  /** A level view of something by itself, from that side of the body (ADD-100). */
+  | 'front'
+  | 'back'
+  /** From a direction given by its angles, in radians (see the viewer). */
+  | { readonly theta: number; readonly phi: number };
 
 /** The view that shows a structure, and the middle of that structure. */
 export interface CameraFraming {
@@ -68,13 +77,50 @@ type CameraFramer = (nodeIds: readonly string[], style: FrameStyle) => CameraFra
 
 /**
  * Only the 3D view knows where a structure is and how large the picture is,
- * so it registers how to work out the view that shows one. Until it has (the
- * model is still loading), a selection selects without moving the camera.
+ * so it registers how to work out the view that shows one.
  */
-let frameCamera: CameraFramer = () => null;
+let framer: CameraFramer | null = null;
+const frameCamera: CameraFramer = (nodeIds, style) => framer?.(nodeIds, style) ?? null;
 
-export function setCameraFramer(framer: CameraFramer | null): void {
-  frameCamera = framer ?? (() => null);
+/**
+ * The view that was asked for while the model was still loading. It is worked
+ * out as soon as the 3D view is there; the last one that was asked for counts.
+ */
+let awaited: (() => void) | null = null;
+
+export function setCameraFramer(next: CameraFramer | null): void {
+  framer = next;
+  if (!framer) return;
+  const go = awaited;
+  awaited = null;
+  go?.();
+}
+
+function goTo(framing: CameraFraming | null): void {
+  if (!framing) return;
+  useCameraStore.getState().setPose(framing.pose, { moveView: true, pivot: framing.centre });
+}
+
+/** Goes to a view that cannot be worked out yet, as part of a step for Undo. */
+function awaitedCommand(label: string, go: () => void): Command {
+  const before = useCameraStore.getState().pose;
+  return {
+    label,
+    apply: () => {
+      if (framer) go();
+      else awaited = go;
+    },
+    revert: () => {
+      awaited = null;
+      useCameraStore.getState().setPose(before, { moveView: true });
+    },
+  };
+}
+
+/** Where Home leads in the region in view, once that can be worked out. */
+function giveRegionHome(framing: CameraFraming | null): void {
+  const { region } = useVisibilityStore.getState();
+  if (framing && region) useVisibilityStore.setState({ region: { ...region, home: framing.pose } });
 }
 
 function selectionCommand(label: string, next: readonly string[]): Command {
@@ -118,8 +164,8 @@ function framingCommand(label: string, framing: CameraFraming): Command {
 }
 
 const visibilityNow = (): VisibilitySnapshot => {
-  const { overrides, systems, others, cuts } = useVisibilityStore.getState();
-  return { overrides, systems, others, cuts };
+  const { overrides, systems, others, cuts, region } = useVisibilityStore.getState();
+  return { overrides, systems, others, cuts, region };
 };
 
 /**
@@ -192,6 +238,32 @@ function othersEndCommand(label: string): Command | null {
   return visibilityCommand(label, withoutOthers(visibilityNow(), false));
 }
 
+/** The view Home leads to: that of the region that is shown, or of the whole body. */
+export const homePose = (): CameraPose =>
+  useVisibilityStore.getState().region?.home ?? useSceneStore.getState().home;
+
+/** What of the writing goes when another part of the body is shown: labels and lines on bones (ADD-100). */
+const OFF_THE_BODY = { labels: NO_ANNOTATIONS.labels, modelStrokes: NO_ANNOTATIONS.modelStrokes };
+
+/** The step that takes labels and lines on bones away; null while there are none. */
+function bodyCleared(label: string): Command | null {
+  const { labels, modelStrokes } = useAnnotationsStore.getState();
+  if (labels.length === 0 && modelStrokes.length === 0) return null;
+  return annotationCommand(label, OFF_THE_BODY, null);
+}
+
+/** A whole view as a screen of the library puts it back (D-85). */
+export interface WholeView {
+  /** Its region needs no `home`: that is worked out here. */
+  readonly visibility: VisibilitySnapshot;
+  /** What the region is framed by. */
+  readonly regionNodeIds?: readonly string[] | undefined;
+  readonly annotations: Partial<Annotations>;
+  /** Where the view stands, or what it is made to show. */
+  readonly pose?: CameraPose | undefined;
+  readonly frame?: { readonly nodeIds: readonly string[]; readonly from: FrameStyle } | undefined;
+}
+
 export interface SelectOptions {
   frame?: FrameStyle;
   /** What has to come into view with the selection (DR-27). */
@@ -223,12 +295,21 @@ export const actions = {
     if (framing && !posesEqual(framing.pose, useCameraStore.getState().pose)) {
       steps.push(framingCommand(`Go to ${name}`, framing));
     }
+    const { frame } = options;
+    if (!framer && changes && frame) {
+      steps.push(
+        awaitedCommand(`Go to ${name}`, () => {
+          goTo(frameCamera([nodeId], frame));
+        }),
+      );
+    }
     executeAll(steps, changes ? `Select ${name}` : undefined);
   },
 
   clearSelection(): void {
     flushCameraGesture();
     if (useSelectionStore.getState().selectedIds.length === 0) return;
+    awaited = null;
     const ended = othersEndCommand('Deselect');
     executeAll([...(ended ? [ended] : []), selectionCommand('Deselect', [])], 'Deselect');
   },
@@ -247,8 +328,9 @@ export const actions = {
   home(): void {
     flushCameraGesture();
     const steps: Command[] = [];
-    if (!useCameraStore.getState().isDefault) {
-      steps.push(cameraCommand('Reset view', DEFAULT_CAMERA_POSE, false));
+    const home = homePose();
+    if (!posesEqual(useCameraStore.getState().pose, home)) {
+      steps.push(cameraCommand('Reset view', home, false));
     }
     if (useSelectionStore.getState().selectedIds.length > 0) {
       const ended = othersEndCommand('Deselect');
@@ -396,6 +478,84 @@ export const actions = {
     execute(annotationCommand(label, change));
   },
 
+  /**
+   * Shows a region of the body by itself, or with null the whole body again
+   * (F-23, ADD-100). A region opens from its side, framed; the whole body keeps
+   * the view as it is (INT-119). What was hidden, faded or cut is shown, the
+   * selection ends, and labels and lines on bones go; notes on the screen
+   * stay. All of it is one step for Undo, which the reference offers as well.
+   */
+  openRegion(
+    region: Omit<Region, 'home'> | null,
+    title: string,
+    view: 'front' | 'back',
+    nodeIds: readonly string[],
+  ): void {
+    flushCameraGesture();
+    const label = `Open ${title}`;
+    const framing = region ? frameCamera(nodeIds, view) : null;
+    const steps: Command[] = [];
+    const shown = visibilityCommand(label, {
+      overrides: {},
+      systems: { ...visibilityNow().systems, ...DEFAULT_SYSTEMS },
+      others: null,
+      cuts: NO_CUTS,
+      region: region ? { ...region, home: framing?.pose ?? null } : null,
+    });
+    if (shown) steps.push(shown);
+    if (useSelectionStore.getState().selectedIds.length > 0) {
+      steps.push(selectionCommand(label, []));
+    }
+    const cleared = bodyCleared(label);
+    if (cleared) steps.push(cleared);
+    if (framing) steps.push(framingCommand(label, framing));
+    awaited = null;
+    if (!framer && region) {
+      steps.push(
+        awaitedCommand(label, () => {
+          const late = frameCamera(nodeIds, view);
+          giveRegionHome(late);
+          goTo(late);
+        }),
+      );
+    }
+    executeAll(steps, label);
+  },
+
+  /** Puts a view of the library in place, as one step for Undo (F-43, D-84, D-85). */
+  openView(title: string, view: WholeView): void {
+    flushCameraGesture();
+    const label = `Open ${title}`;
+    const { region } = view.visibility;
+    const home = region ? (frameCamera(view.regionNodeIds ?? [], 'front')?.pose ?? null) : null;
+    const steps: Command[] = [];
+    const shown = visibilityCommand(label, {
+      ...view.visibility,
+      region: region ? { ...region, home } : null,
+    });
+    if (shown) steps.push(shown);
+    if (useSelectionStore.getState().selectedIds.length > 0) {
+      steps.push(selectionCommand(label, []));
+    }
+    steps.push(annotationCommand(label, view.annotations, null));
+    if (view.pose) steps.push(cameraCommand(label, view.pose, false));
+    else if (view.frame) {
+      const framing = frameCamera(view.frame.nodeIds, view.frame.from);
+      if (framing) steps.push(framingCommand(label, framing));
+    }
+    awaited = null;
+    const { frame } = view;
+    if (!framer && (region || frame)) {
+      steps.push(
+        awaitedCommand(label, () => {
+          giveRegionHome(frameCamera(view.regionNodeIds ?? [], 'front'));
+          if (!view.pose && frame) goTo(frameCamera(frame.nodeIds, frame.from));
+        }),
+      );
+    }
+    executeAll(steps, label);
+  },
+
   undo(): void {
     flushCameraGesture();
     useHistoryStore.getState().undo();
@@ -411,11 +571,12 @@ export type { VisibilityOverride };
 
 /** Puts every store back to its initial state. For tests and for "start over". */
 export function resetModelState(): void {
+  awaited = null;
   useSelectionStore.getState().replace([]);
+  resetSceneState();
   useCameraStore.setState({
     pose: DEFAULT_CAMERA_POSE,
     moveRequest: 0,
-    isDefault: true,
     pivot: null,
   });
   useVisibilityStore.setState({
@@ -423,6 +584,7 @@ export function resetModelState(): void {
     systems: DEFAULT_SYSTEMS,
     others: null,
     cuts: NO_CUTS,
+    region: null,
   });
   useAnnotationsStore.setState({ ...NO_ANNOTATIONS, activeLabelId: null });
   useHistoryStore.getState().clear();

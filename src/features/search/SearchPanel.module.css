@@ -1,9 +1,109 @@
-.body {
+/* Before the first search the panel is as high as its field (ADD-103). */
+section.alone {
+  height: auto;
+}
+
+.form {
+  flex: none;
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+.status {
+  flex: none;
+  padding: 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.status:not(:empty) {
+  padding-bottom: var(--space-2);
+}
+
+.tabs {
+  flex: 1;
+  min-height: 0;
+}
+
+.results {
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
   overflow-y: auto;
 }
 
-.action {
-  padding: 0 var(--space-4) var(--space-4);
+.group {
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.rows,
+.cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--color-surface-3);
+}
+
+.sign {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  color: var(--color-text-muted);
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+
+.owner {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+
+.more {
+  margin: var(--space-1) 0 0 var(--space-2);
+  padding: var(--space-1) 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  cursor: pointer;
 }

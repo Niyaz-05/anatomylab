@@ -8,6 +8,23 @@
     "bone.parietal-bone": {"tabs":["description","surfaces","landmarks","sutures","craniometrics"],"sample":true},
     "bone.patella": {"tabs":["description","surfaces","landmarks"],"sample":true},
     "bone.sternum": {"tabs":["description","parts","surfaces","landmarks"],"sample":true},
-    "group.carpal-bones": {"tabs":["description"],"sample":true}
+    "group.carpal-bones": {"tabs":["description"],"sample":true},
+    "group.compact-bone": {"tabs":["description"],"sample":true},
+    "group.osteons": {"tabs":["description"],"sample":true},
+    "group.periosteum": {"tabs":["description"],"sample":true},
+    "group.spongy-bone": {"tabs":["description"],"sample":true},
+    "group.vessels-and-nerves-of-bone": {"tabs":["description"],"sample":true},
+    "system.bone-tissue": {"tabs":["description"],"sample":true},
+    "tissue.arterioles": {"tabs":["description"],"sample":true},
+    "tissue.cellular-layer": {"tabs":["description"],"sample":true},
+    "tissue.concentric-lamellae": {"tabs":["description"],"sample":true},
+    "tissue.fibrous-layer": {"tabs":["description"],"sample":true},
+    "tissue.inner-circumferential-lamellae": {"tabs":["description"],"sample":true},
+    "tissue.interstitial-lamellae": {"tabs":["description"],"sample":true},
+    "tissue.nerve-fibres": {"tabs":["description"],"sample":true},
+    "tissue.osteocyte-lacunae": {"tabs":["description"],"sample":true},
+    "tissue.outer-circumferential-lamellae": {"tabs":["description"],"sample":true},
+    "tissue.trabeculae": {"tabs":["description"],"sample":true},
+    "tissue.venules": {"tabs":["description"],"sample":true}
   }
 }

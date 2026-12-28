@@ -1,0 +1,20 @@
+{
+  "id": "model.abdomen",
+  "kind": "region",
+  "order": 5,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Abdomen",
+  "summary": "The bones that border the abdomen: the lumbar vertebrae, the last thoracic vertebrae and the last two pairs of ribs.",
+  "visibleNodeIds": [
+    "group.lumbar-vertebrae",
+    "bone.thoracic-vertebra-11",
+    "bone.thoracic-vertebra-12",
+    "group.rib-11.left",
+    "group.rib-11.right",
+    "group.rib-12.left",
+    "group.rib-12.right"
+  ]
+}

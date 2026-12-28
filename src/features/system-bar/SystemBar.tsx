@@ -5,6 +5,8 @@ import type { SystemBarEntry } from '@/domain/hierarchy/schema';
 import { systemBar, table } from '@/features/anatomy/anatomy';
 import { systemStructureIds } from '@/features/anatomy/visibility';
 import { actions } from '@/stores/actions';
+import { BODY, useSceneStore } from '@/stores/scene';
+import { useUiStore } from '@/stores/ui';
 import { stepOf, systemHasOverrides, useVisibilityStore } from '@/stores/visibility';
 import styles from './SystemBar.module.css';
 
@@ -13,25 +15,34 @@ const systemOf = (nodeId: string): string | undefined => table.get(nodeId)?.syst
 /**
  * One button per body system, with its state written on it ("Bone", "Off").
  * A system that has structures opens its layer control; the others say that
- * they are not available yet.
+ * they are not available yet. A detailed model has no body systems: only the
+ * button of the models stays (ADD-101).
  */
 export function SystemBar() {
+  const onBody = useSceneStore((state) => state.modelId === BODY);
+  const modelsOpen = useUiStore((state) => state.modelsOpen);
   return (
     // The outer element is what the bar measures itself against: where there
     // is little room its labels are set smaller, so that all buttons fit.
     <div className={styles.dock}>
-      <div className={styles.bar} role="group" aria-label="Body systems">
+      <div
+        className={styles.bar}
+        role="group"
+        aria-label={onBody ? 'Body systems' : 'Models'}
+        data-alone={onBody ? undefined : ''}
+      >
         <IconButton
           label="Models"
           showLabel
           size="lg"
           icon={<Box />}
-          aria-disabled="true"
+          aria-expanded={modelsOpen}
+          data-models-button=""
           onClick={() => {
-            showToast({ title: 'Models', description: 'The model picker is planned for Phase 6.' });
+            useUiStore.getState().setModelsOpen(!modelsOpen);
           }}
         />
-        {systemBar.map((entry) =>
+        {(onBody ? systemBar : []).map((entry) =>
           table.require(entry.systemId).status === 'available' ? (
             <AvailableSystem key={entry.id} entry={entry} />
           ) : (

@@ -5,7 +5,8 @@ import { IconButton, Sheet, TabList, TabPanel, Tabs, TabsRoot } from '@/design-s
 import { TAB_LABELS, type TabId } from '@/domain/content/tabs';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { tabsOf } from '@/features/anatomy/anatomy';
-import { PlannedNote } from '@/features/shared/PlannedNote';
+import { ClinicalList } from '@/features/media/ClinicalList';
+import { ModelsTab } from '@/features/models/ModelsTab';
 import { openStudy, tabNamed } from '@/features/study/open';
 import { RegionList } from '@/features/study/RegionList';
 import { SliceList } from '@/features/study/SliceList';
@@ -23,14 +24,11 @@ type RegionTab = (typeof REGION_TABS)[number];
 const isRegionTab = (tab: TabId): tab is RegionTab =>
   (REGION_TABS as readonly string[]).includes(tab);
 
-/** Roadmap phase that builds each tab that has no view yet. */
-const TAB_PHASE: Readonly<Partial<Record<TabId, number>>> = {
-  models: 6,
-  treatments: 6,
-  conditions: 6,
-  exercises: 6,
-  stretches: 6,
-};
+/** The sections that list something to read or to watch (F-25). */
+const CLINICAL_TABS = ['treatments', 'conditions', 'exercises', 'stretches'] as const;
+type ClinicalTab = (typeof CLINICAL_TABS)[number];
+const isClinicalTab = (tab: TabId): tab is ClinicalTab =>
+  (CLINICAL_TABS as readonly string[]).includes(tab);
 
 const closeSheet = (): void => {
   actions.clearSelection();
@@ -72,7 +70,6 @@ export function SelectionSheet({ node, placement }: SelectionSheetProps) {
 
   const expanded = size === 'expanded';
   const shown = tabIds.find((id) => id === activeTab) ?? DEFAULT_TAB;
-  const phase = TAB_PHASE[shown];
   const label = `Sections of ${node.name}`;
   // Nothing is marked as current while only the list is shown.
   const value = expanded ? shown : '';
@@ -104,13 +101,12 @@ export function SelectionSheet({ node, placement }: SelectionSheetProps) {
         <RegionList node={node} family={shown} />
       ) : shown === 'slices' ? (
         <SliceList node={node} />
-      ) : phase === undefined ? (
-        <DescriptionTab node={node} />
+      ) : shown === 'models' ? (
+        <ModelsTab node={node} />
+      ) : isClinicalTab(shown) ? (
+        <ClinicalList node={node} family={shown} />
       ) : (
-        <PlannedNote phase={phase}>
-          The {TAB_LABELS[shown]} view is not built yet. The tab is listed because this structure
-          has content for it.
-        </PlannedNote>
+        <DescriptionTab node={node} />
       )}
     </TabPanel>
   ) : null;

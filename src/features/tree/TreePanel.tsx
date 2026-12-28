@@ -12,6 +12,7 @@ import {
 } from '@/design-system';
 import { isPlanned, table } from '@/features/anatomy/anatomy';
 import { chooseNode } from '@/features/anatomy/choose';
+import { useScope } from '@/features/models/scope';
 import { PlannedNote } from '@/features/shared/PlannedNote';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
 import { PANEL_BUTTON } from '@/features/sidebar/panelRegion';
@@ -51,6 +52,9 @@ export function TreePanel() {
   const overrides = useVisibilityStore((state) => state.overrides);
   const systems = useVisibilityStore((state) => state.systems);
   const others = useVisibilityStore((state) => state.others);
+  const region = useVisibilityStore((state) => state.region);
+  // A region or a detailed model lists only what belongs to it (ADD-100, ADD-101).
+  const scope = useScope();
 
   const [tab, setTab] = useState('structures');
   const [menu, setMenu] = useState<{ id: string; open: boolean } | null>(null);
@@ -70,12 +74,12 @@ export function TreePanel() {
   const collapsedIds = closedInSearch.query === shownQuery ? closedInSearch.ids : NOTHING_COLLAPSED;
 
   const search = useMemo(
-    () => (searching ? searchTree(shownQuery, collapsedIds) : null),
-    [searching, shownQuery, collapsedIds],
+    () => (searching ? searchTree(shownQuery, collapsedIds, scope) : null),
+    [searching, shownQuery, collapsedIds, scope],
   );
   const plainRows = useMemo(
-    () => (searching ? [] : buildTreeRows(expandedIds)),
-    [searching, expandedIds],
+    () => (searching ? [] : buildTreeRows(expandedIds, scope)),
+    [searching, expandedIds, scope],
   );
   const listedRows = search ? search.rows : plainRows;
 
@@ -84,10 +88,10 @@ export function TreePanel() {
   const rows = useMemo(
     () =>
       listedRows.map((row): TreeRow => {
-        const { eye } = rowVisibilityOf(table.require(row.id), overrides, systems);
+        const { eye } = rowVisibilityOf(table.require(row.id), overrides, systems, region);
         return eye === 'hidden' || eye === 'off' ? { ...row, muted: true } : row;
       }),
-    [listedRows, overrides, systems],
+    [listedRows, overrides, systems, region],
   );
 
   // The cursor goes behind the text that is still there: typing adds to it (INT-122).
@@ -138,7 +142,9 @@ export function TreePanel() {
   );
 
   const menuNode = menu ? table.require(menu.id) : undefined;
-  const menuVisibility = menuNode ? rowVisibilityOf(menuNode, overrides, systems) : undefined;
+  const menuVisibility = menuNode
+    ? rowVisibilityOf(menuNode, overrides, systems, region)
+    : undefined;
   // "Hide others" and "Fade others" are in force for the selection only.
   const menuOthers = menuNode && menuNode.id === selectedId ? (others?.kind ?? null) : null;
 

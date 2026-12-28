@@ -1,0 +1,17 @@
+{
+  "id": "screen.foot-from-the-outer-side",
+  "order": 14,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Foot from the Outer Side",
+  "description": "The left foot from its outer side: the heel, the arch and the toes.",
+  "regionId": "model.lower-limb-left",
+  "nodeIds": ["group.bones-of-foot.left"],
+  "hiddenNodeIds": ["group.bones-of-thigh-and-leg.left", "group.hip-bone.left"],
+  "direction": {
+    "turn": 80,
+    "tilt": 82
+  }
+}

@@ -3,8 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { App } from '@/app/App';
 import { clearToasts } from '@/design-system';
+import { usePlayerStore } from '@/features/media/playerStore';
+import { forgetParked } from '@/features/models/parking';
+import { resetSearch } from '@/features/search/searchStore';
 import { setViewerHandle, setViewerUnavailable } from '@/features/viewport/viewerAccess';
 import { actions, resetModelState, setCameraFramer } from '@/stores/actions';
+import { resetLibrary } from '@/stores/library';
 import { DEFAULT_PREFERENCES, usePreferencesStore } from '@/stores/preferences';
 import { resetStudyState } from '@/stores/study';
 import { resetToolsState } from '@/stores/tools';
@@ -27,6 +31,10 @@ export function resetApp(): void {
   resetModelState();
   resetStudyState();
   resetToolsState();
+  resetLibrary();
+  resetSearch();
+  forgetParked();
+  usePlayerStore.getState().close();
   setCameraFramer(null);
   setViewerHandle(null);
   setViewerUnavailable(false);
@@ -36,6 +44,8 @@ export function resetApp(): void {
     activeTab: DEFAULT_TAB,
     expandedTreeIds: {},
     treeQuery: '',
+    modelsOpen: false,
+    saving: false,
   });
   usePreferencesStore.setState({ preferences: DEFAULT_PREFERENCES, loaded: false });
   clearToasts();

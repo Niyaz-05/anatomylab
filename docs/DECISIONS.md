@@ -1472,6 +1472,91 @@ built: Pain, Growth, Spurs and Fracture (see the questions in `docs/PHASE_5_REPO
   anybody. The limit is 60 MB.
 - It can be looked at, not selected, hidden or cut.
 
+## Models, search, library and Hub (Phase 6)
+
+The behaviour follows the research and the look of 28 December (ADD-99 to ADD-108).
+
+### D-80 A region is the body with the rest left out
+
+- The picker opens from the left over half of the window with the tabs Female, Male and
+  Detailed, and tiles of four to a row (ADD-99). Its regions are lists of structures in
+  `content/models` (DR-08); no mesh is loaded for them.
+- A region is part of what is shown (`stores/visibility.ts`), next to hidden, faded and cut. So
+  opening one is one step for Undo, and Home shows the region again (ADD-100).
+- **A view that is asked for before the 3D view is there waits for it**, still as one step for
+  Undo, and a structure is measured on the model that was chosen and not on the one still drawn.
+  Both were found by looking at the running app: the camera stayed where it was.
+- The tree, the counts and "the others" speak of the region only (`features/models/scope.ts`).
+- **Ours: choosing something outside the region** (in the search, or with Undo) brings the whole
+  body back in the same step. The reference was not seen in that case.
+- **There is one body**, that of an adult man: the data set has no other. The Female tab is there
+  because the reference has it, and it says so.
+
+### D-81 A detailed model takes the place of the body
+
+- It has a hierarchy, meshes and a home view of its own, and is drawn in the same 3D view. The
+  body is parked meanwhile with its camera, its selection, what was hidden and written and its
+  steps for Undo, and comes back as it was (INT-119).
+- The body stays in view while the file is fetched, under a box with the percentage and Cancel;
+  after eight seconds the box says that the connection may be slow (INT-132). The reference
+  shows an empty view (ADD-101); **ours** keeps the body, so that Cancel changes nothing (DR-46).
+- **The first one is a block of bone tissue, computed by our own script** (`pnpm models:detail`):
+  no free model of it was at hand whose licence and quality we could vouch for. It is a teaching
+  model: its parts are not to scale with one another, and its description says so.
+- It has three levels of detail, like the skeleton. The light is worked out once on all of its
+  vertices, and the lighter levels leave vertices out without moving any, so that the fine rings
+  and the sharp edges stay.
+- The bar of the systems keeps Models only, and the tools have no Cutting group (ADD-101).
+
+### D-82 Media
+
+- The player fills the window and starts by itself; its bar comes with the pointer (ADD-106).
+  **Ours:** the space bar, the arrow keys, a click on the picture, and that the bar stays while
+  the video rests.
+- Closing it leads back to where it was opened from. In the reference the cross closed the
+  library as well; that was seen once and may have been a slip, so it is a question to the owner.
+- **The only video is a test pattern made by our own script.** There are no real videos yet.
+- **Names are spoken by the voice of the device** (F-14), and only by one that works without the
+  internet: hard rule 10. Where there is none, there is no speaker. A recording takes its place
+  as soon as a content file names one.
+
+### D-83 Search
+
+- One field, results after Enter, tabs for the kinds that have a result, structures under
+  headings (ADD-103). The last word and its results stay (ADD-104).
+- The places of the bones are found too: their bone is chosen and the viewer opens on them.
+  **Ours**; such a row was not tried in the reference.
+- Questions and Quizzes come with Phase 7. The switch between female and male is left out, there
+  is one body.
+
+### D-84 Library
+
+- Tabs, Sort and Filter, cards with picture, name, kind, heart and menu (ADD-105). Courses and
+  Radiology are there and say that they are empty.
+- **Atlas holds fourteen screens of our own**: which bones, from which side, is written in
+  `content/screens`; their pictures are taken from the running app (`pnpm pictures`).
+- Left out: the download sign (everything is on the device already) and the state for choosing
+  several cards (seen, not tried).
+
+### D-85 Save Screen
+
+- The dialog has the fields seen in the reference (ADD-108). It keeps the model, the region, the
+  camera, what is hidden, faded and cut, the layers, the labels, drawings, texts and sketches.
+- It is kept in the browser of this device through the `StorageAdapter` and goes nowhere. Files
+  that were imported are not part of it, and the dialog says so.
+- The picture holds the 3D view with what is drawn on the bones, not the cards, text boxes and 2D
+  lines laid over it. **Ours**; not looked at in the reference.
+- A saved screen cannot be changed, only deleted. Its groups cannot be renamed yet.
+
+### D-86 Hub
+
+- Tiles, Models the large one, and "Recents" behind a grip at the left edge (ADD-107). Models
+  leads back to the model as it was left.
+- **The app still starts on the model**, as in the earlier phases, not on the Hub. **Ours**; it is a
+  question to the owner.
+- Recents keeps the last twelve things on this device. Ours: the number was not seen.
+- What has nothing behind it (Brain Sections, Radiology, Courses) is dimmed and says so.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
@@ -1555,9 +1640,20 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-75 | **A 3D stroke that sets out beside a bone begins where the pen first meets it**                                                                   | Not seen                                                                                                            |
 | D-76 | **A handle moves a box; an empty box is used again; text comes in without its old formats**                                                       | Not seen                                                                                                            |
 | D-77 | **Import as a whole**: GLB or OBJ, up to 60 MB, shown beside the body, never kept                                                                 | The brief asks for it; the reference showed nothing (ADD-98)                                                        |
+| D-80 | **Choosing something outside a region brings the whole body back**, in the same step for Undo                                                     | Not seen                                                                                                            |
+| D-80 | **The Female tab says that there is no female body**                                                                                              | The data set has one body                                                                                           |
+| D-81 | **The body stays in view while a detailed model is fetched**                                                                                      | The reference shows an empty view (ADD-101); Cancel must change nothing (DR-46)                                     |
+| D-81 | **The word about a slow connection comes after eight seconds**                                                                                    | The recording shows such a word, not when it comes (INT-132)                                                        |
+| D-82 | **Keys of the player, and a click on the picture**                                                                                                | Not tried                                                                                                           |
+| D-82 | **The device speaks the names, with a voice that needs no internet**                                                                              | The recordings of the reference may not be used, and we have none                                                   |
+| D-83 | **A place of a bone in the results opens the viewer of its list**                                                                                 | Not tried                                                                                                           |
+| D-84 | **No download sign and no choosing of several cards**                                                                                             | Nothing to download; the second was seen, not tried                                                                 |
+| D-85 | **What a saved screen holds, and that its picture leaves out what is laid over the view**                                                         | Not looked at                                                                                                       |
+| D-86 | **Recents keeps twelve entries; the Hub has a tile for Help & About**                                                                             | The number was not seen                                                                                             |
 
 ## Open questions
 
 Collected in the section "Questions for you" of each report: `docs/PHASE_0_REPORT.md`,
 `docs/SKELETON_MODEL_REPORT.md`, `docs/PHASE_1_REPORT.md`, `docs/PHASE_2_REPORT.md`,
-`docs/PHASE_3_REPORT.md`, `docs/PHASE_4_REPORT.md` and `docs/PHASE_5_REPORT.md`.
+`docs/PHASE_3_REPORT.md`, `docs/PHASE_4_REPORT.md`, `docs/PHASE_5_REPORT.md` and
+`docs/PHASE_6_REPORT.md`.

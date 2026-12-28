@@ -17,6 +17,12 @@ interface UiState {
    * closed (INT-122); whether to clear it on reopening is settled in Phase 2 (DR-32).
    */
   readonly treeQuery: string;
+  /** The picker of the models is open (F-22). */
+  readonly modelsOpen: boolean;
+  /** The dialog that saves the view is open (DR-38). */
+  readonly saving: boolean;
+  setModelsOpen: (open: boolean) => void;
+  setSaving: (open: boolean) => void;
   togglePanel: (panel: PanelId) => void;
   closePanel: () => void;
   setSheetSize: (size: SheetSize) => void;
@@ -35,6 +41,14 @@ export const useUiStore = create<UiState>()((set) => ({
   activeTab: DEFAULT_TAB,
   expandedTreeIds: {},
   treeQuery: '',
+  modelsOpen: false,
+  saving: false,
+  setModelsOpen(modelsOpen) {
+    set({ modelsOpen });
+  },
+  setSaving(saving) {
+    set({ saving });
+  },
   togglePanel(panel) {
     set((state) => ({ openPanel: state.openPanel === panel ? null : panel }));
   },

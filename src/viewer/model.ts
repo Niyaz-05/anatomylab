@@ -25,6 +25,7 @@ import type {
   MeshDisplayState,
   MeshRole,
   ViewerTheme,
+  TissueRole,
 } from './types';
 
 /** Layer the camera and the ray caster look at, and a layer that neither of them sees. */
@@ -73,12 +74,28 @@ export interface Hit {
 const PATCH_OCCLUSION = 0.55;
 
 /**
- * Material classes: the three roles, and surface patches that lie on a bone.
+ * Material classes: the roles, and surface patches that lie on a bone.
  * A patch is joint cartilage and has its own colour: the reference draws its
  * joint surfaces blue-grey and its costal cartilages pale, close to bone
  * (research screenshot `03_05`, ADD-15 and ADD-16).
  */
 type Surface = MeshRole | 'patch';
+
+/** The tissues of a detailed model: how rough and how patchy each of them is. */
+const TISSUES: Readonly<Record<TissueRole, { roughness: number; variation: number }>> = {
+  membrane: { roughness: 0.5, variation: 0.6 },
+  cell: { roughness: 0.7, variation: 0 },
+  artery: { roughness: 0.35, variation: 0.2 },
+  vein: { roughness: 0.35, variation: 0.2 },
+  nerve: { roughness: 0.45, variation: 0.2 },
+};
+const TISSUE_ROLES = Object.keys(TISSUES) as TissueRole[];
+/** One material for every tissue. */
+const forTissues = (make: (role: TissueRole) => Material): Record<TissueRole, Material> =>
+  Object.fromEntries(TISSUE_ROLES.map((role) => [role, make(role)])) as Record<
+    TissueRole,
+    Material
+  >;
 
 /** The solid materials, once for each way of using the baked shade. */
 interface LitMaterials {
@@ -165,6 +182,15 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
           sceneLight,
           ...inside,
         }),
+        ...forTissues((role) =>
+          createSurfaceMaterial({
+            color: theme.tissue[role],
+            ...TISSUES[role],
+            shade,
+            sceneLight,
+            ...inside,
+          }),
+        ),
       },
       selected: createSurfaceMaterial({ ...selection, sceneLight, ...inside }),
       selectedPatch: createSurfaceMaterial({
@@ -185,6 +211,7 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
       tooth: ghost(theme.tooth, theme.fadedOpacity),
       cartilage: ghost(theme.cartilage, theme.fadedOpacity),
       patch: ghost(theme.jointCartilage, theme.fadedOpacity, true),
+      ...forTissues((role) => ghost(theme.tissue[role], theme.fadedOpacity)),
     },
     selectedFaded: ghost(theme.selection, Math.min(1, theme.fadedOpacity * 2.5), true),
     painted: createSurfaceMaterial({

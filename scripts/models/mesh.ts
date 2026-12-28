@@ -825,4 +825,42 @@ export function simplify(mesh: TriMesh, error: number): TriMesh {
   return subMesh(mesh, indices);
 }
 
+/**
+ * How much a change of what a vertex carries counts, in metres: a normal turned
+ * by a quarter of its length costs as much as a shift of half a millimetre.
+ */
+const CARRIED = { normal: 0.002, bend: 0.002, light: 0.001 } as const;
+
+/**
+ * Like `simplify`, for a mesh whose vertices carry something that has to stay:
+ * sharp edges, grooves that are only drawn, baked light. Vertices are left out,
+ * never moved or joined, so the ones that stay keep all they carry.
+ */
+export function simplifyCarrying(mesh: TriMesh, error: number): TriMesh {
+  const { normals, bend, light } = mesh;
+  if (!normals || !bend || !light) throw new Error('The mesh carries no normals, bend and light');
+  const count = vertexCount(mesh);
+  const carried = new Float32Array(count * 6);
+  for (let v = 0; v < count; v += 1) {
+    for (let k = 0; k < 3; k += 1) carried[v * 6 + k] = normals[v * 3 + k] ?? 0;
+    carried[v * 6 + 3] = bend[v] ?? 0;
+    carried[v * 6 + 4] = light[v * 2] ?? 0;
+    carried[v * 6 + 5] = light[v * 2 + 1] ?? 0;
+  }
+  const { normal, bend: bent, light: lit } = CARRIED;
+  const [indices] = MeshoptSimplifier.simplifyWithAttributes(
+    mesh.indices,
+    mesh.positions,
+    3,
+    carried,
+    6,
+    [normal, normal, normal, bent, lit, lit],
+    null,
+    0,
+    error,
+    ['ErrorAbsolute'],
+  );
+  return indices.length < 12 ? mesh : subMesh(mesh, indices);
+}
+
 export const simplifierReady = (): Promise<void> => MeshoptSimplifier.ready;

@@ -1,0 +1,17 @@
+{
+  "id": "screen.knee-from-the-front",
+  "order": 13,
+  "licence": {
+    "name": "Our own selection of structures",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Knee from the Front",
+  "description": "The left knee: the femur above, the tibia and fibula below and the patella in front of the joint.",
+  "regionId": "model.lower-limb-left",
+  "nodeIds": ["bone.patella.left"],
+  "hiddenNodeIds": [],
+  "direction": {
+    "turn": 0,
+    "tilt": 90
+  }
+}

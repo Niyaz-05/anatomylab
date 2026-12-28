@@ -1,0 +1,16 @@
+{
+  "id": "model.bone-tissue",
+  "kind": "detailed",
+  "order": 1,
+  "licence": {
+    "name": "Our own model",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Bone Tissue",
+  "summary": "A block from the wall of a long bone, many times larger than life: periosteum, osteons, spongy bone, vessels and nerves.",
+  "visibleNodeIds": ["system.bone-tissue"],
+  "home": {
+    "position": [1.44, 1.97, 2.59],
+    "target": [0, 0.88, 0]
+  }
+}

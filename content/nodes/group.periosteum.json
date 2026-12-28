@@ -1,0 +1,38 @@
+{
+  "key": "group.periosteum",
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project",
+    "attribution": "Placeholder text written for development."
+  },
+  "alternativeNames": [],
+  "description": {
+    "summary": "The periosteum is the skin of a bone. It covers the outer surface except where cartilage lies, and it carries vessels and nerves.",
+    "sections": [
+      {
+        "heading": "Layers",
+        "paragraphs": [
+          "The outer layer is dense and fibrous. The inner layer holds the cells that build bone during growth and after a fracture."
+        ]
+      }
+    ],
+    "references": [
+      {
+        "citation": "Mescher AL. Junqueira's Basic Histology: Text and Atlas. McGraw-Hill."
+      }
+    ]
+  },
+  "parts": [],
+  "surfaces": [],
+  "landmarks": [],
+  "sutures": [],
+  "craniometricPoints": [],
+  "relatedModels": [],
+  "media": [],
+  "quizzes": [],
+  "treatments": [],
+  "conditions": [],
+  "exercises": [],
+  "stretches": []
+}
