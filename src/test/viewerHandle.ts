@@ -7,6 +7,7 @@ export const fakeViewerHandle = (known: Partial<ViewerHandle> = {}): ViewerHandl
   snapshot: () => false,
   bounds: () => null,
   section: () => [],
+  turnJoint: () => undefined,
   setPointerTool: () => undefined,
   pose: () => ({ position: [0, 1, 3], target: [0, 1, 0] }),
   size: () => ({ width: 1000, height: 700 }),

@@ -53,6 +53,12 @@ export const viewportTokens = {
    */
   regionChosen: '#4aa8ff',
   regionOther: '#cf7d33',
+  /**
+   * Where a muscle lies on a bone. Yellow, as the attachment is in the
+   * reference (INT-164); our own value, stronger than the tendon of a selected
+   * muscle, so that it stands out on bone as well.
+   */
+  attachment: '#ffcb2e',
   /** The parts of a bone divide it between them: a pale tint for each, none of them blue. */
   partTints: ['#b5cfa8', '#e0c477', '#e0a8a0', '#bfb0dc', '#9fd0c8', '#e8b98f'],
 } as const;

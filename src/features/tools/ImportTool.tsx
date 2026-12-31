@@ -95,7 +95,7 @@ function ImportRow({ model }: { model: ImportedModel }) {
 /**
  * Import (F-38, D-77): shows a 3D file of the user's own beside the body. Our
  * design throughout: what this tool of the reference does could not be seen
- * (ADD-98). The brief asks for GLB and OBJ.
+ * (ADD-97). The brief asks for GLB and OBJ.
  */
 export function ImportTool() {
   const imports = useAnnotationsStore((state) => state.imports);

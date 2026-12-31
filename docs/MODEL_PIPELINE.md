@@ -424,3 +424,14 @@ The app shows level 1 first and then loads level 0; the setting for weak devices
 3. **The layer** of the muscles that no recording shows (D-92).
 
 They are to be read as a drawing, not as a measurement. The credit on the About page says so.
+
+**Where the muscles are attached.** `pnpm models:attachments` reads the parts of step 1 and the
+finished skeleton and writes `content/attachments/muscular.json` (D-96). Run it after a change of the
+muscles, of the skeleton or of the list of attachments; it takes some minutes. With `--parts biceps`
+it prints what it finds for a few muscles and writes nothing. `scripts/attachments.test.ts` checks the
+file against the hierarchy.
+
+**Where the joints turn.** `pnpm models:joints` measures the axes on the joint surfaces of the finished
+skeleton (`scripts/models/jointFit.ts`), adds the list of movements from
+`content-src/muscular/motions.ts` and writes `content/motions/muscular.json` (D-97). It takes a few
+seconds. Run it after a change of the skeleton or of the list.

@@ -19,6 +19,8 @@ export interface StudyFrameProps {
   columnHead: ReactNode;
   /** The foot of the column, which does not scroll with it. */
   columnFoot?: ReactNode;
+  /** Lies over the foot of the picture, also when it is enlarged: the controls of a movement. */
+  pictureFoot?: ReactNode;
   /** What the column holds: text, a list. */
   children: ReactNode;
   /**
@@ -51,6 +53,7 @@ export function StudyFrame({
   closeLabel,
   columnHead,
   columnFoot,
+  pictureFoot,
   children,
   textLabel,
 }: StudyFrameProps) {
@@ -119,6 +122,7 @@ export function StudyFrame({
             {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
           </div>
         )}
+        {pictureFoot ? <div className={styles.pictureFoot}>{pictureFoot}</div> : null}
       </div>
     </section>
   );

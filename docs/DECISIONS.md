@@ -1378,7 +1378,7 @@ Ours:
 
 ## Tools (Phase 5)
 
-Seen in the reference on 2026-12-28: ADD-85 to ADD-98. Four tools of the reference are not
+Seen in the reference on 2026-12-28: ADD-85 to ADD-97. Four tools of the reference are not
 built: Pain, Growth, Spurs and Fracture (see the questions in `docs/PHASE_5_REPORT.md`).
 
 ### D-72 A tool changes the frame of the window
@@ -1462,7 +1462,7 @@ built: Pain, Growth, Spurs and Fracture (see the questions in `docs/PHASE_5_REPO
 
 ### D-77 Import
 
-- **Ours**: in the reference nothing could be seen (ADD-98), and its sign may mean a picture.
+- **Ours**: in the reference nothing could be seen (ADD-97), and its sign may mean a picture.
   The brief asks for the user's own GLB or OBJ file.
 - The file is read in the browser and goes nowhere. It is not kept: after a reload it is gone.
 - It stands beside the body, with a slider for its size, one for its turn, and a bin. A file
@@ -1656,6 +1656,52 @@ The owner allowed the download of the muscle files on 30 December 2026 ("Yes, do
 - **Written for this project and not checked by anybody with training**; the sheet says so.
 - A muscle that gets a longer text has a file under `content/nodes`, which then goes first.
 
+### D-95 Origin and insertion
+
+- **As in the reference (F-52, INT-164)**: the section O/I of a muscle lists the insertion of the
+  whole muscle and the origin of each head. The viewer has the list with small pictures at the left,
+  the title "O/I: ..." and the name of the place above, the heads of the muscle on the skeleton, the
+  chosen one in the colours of the selection, and one sentence behind the tab Description.
+- Where the heads end at different places, each has an insertion of its own in the list. Which case
+  it is follows from the Quick Facts (D-94), whose lines are also the sentences.
+- **Ours**: the place itself is painted on the bones, in yellow. In the recording only the tendon of
+  the muscle is yellow; a muscle with a broad origin has none to show there.
+- **Ours**: "Bones only" takes the muscle away, because most muscles cover the place they come from.
+- **Ours**: the view opens from the side of its bones the muscle lies on.
+- **Ours**: a small picture of the list shows the bones of its place with the place on them, from the
+  side that shows most of it (`outward`, measured with it). In the
+  recording these pictures never arrived (`15_19` to `15_22`).
+
+### D-96 Where a muscle lies on a bone is measured
+
+- The data set names no attachments. `pnpm models:attachments` takes the end of each muscle, as it was
+  found for the fibres (D-91), and writes down which part of the bone it touches, as points with one
+  radius (`content/attachments/muscular.json`). Nothing in it is drawn or typed by hand.
+- **It is an estimate.** A muscle that lies along a bone without growing from it, such as the outer
+  part of the quadriceps, gets too large a place; an end that the data set leaves short of its bone
+  gets the nearest part of it, up to 15 mm away. The viewer says that the places are approximate.
+
+### D-97 Movement
+
+- **As in the reference (F-51, INT-162)**: the section Motion lists the movements of the whole muscle
+  with small pictures. The viewer has the list at the left, the muscle on the skeleton, the joint going
+  through the movement again and again, a slider, the angle, and the range of motion.
+- **Different on purpose**: the reference fetches every movement first (INT-163, about a minute and a
+  half). Ours is worked out from the model that is already there. There is nothing to download and
+  nothing to cancel, so the fault of INT-165 to INT-167 cannot happen (DR-46).
+- **The joints are measured** (`pnpm models:joints`): the elbow turns about the axis of the roll of the
+  humerus, the shoulder about the middle of the ball that its head is a part of, the knee about the line
+  through the round backs of the condyles, the forearm about the line between the heads of radius and
+  ulna. How far each joint is bent in the model is measured too; the angle on the screen is the joint's.
+- **The muscles are bent by a rule of ours** (`src/viewer/motion/bend.ts`). One that runs past a joint
+  slides along a line from its origin to its insertion, gets shorter and thicker; one that goes round a
+  joint turns the more the nearer it is to the end that moves; a broad one of the trunk (latissimus,
+  pectoralis) is drawn after its end. It is a drawing, not a simulation.
+- **Limits**: elbow, forearm, shoulder and knee only. The shoulder blade stays where it is, so the arm
+  is raised to 90 degrees and no further. The kneecap follows the leg by a fixed share. Knuckles, wrist,
+  hip, ankle, spine and jaw do not move yet.
+- **Ours**: the button that stops the movement, and that it waits where less motion is wanted.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
@@ -1738,7 +1784,7 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-75 | **The slider of the pen is how strongly the line covers**                                                                                         | It was seen (ADD-94), its effect was not                                                                            |
 | D-75 | **A 3D stroke that sets out beside a bone begins where the pen first meets it**                                                                   | Not seen                                                                                                            |
 | D-76 | **A handle moves a box; an empty box is used again; text comes in without its old formats**                                                       | Not seen                                                                                                            |
-| D-77 | **Import as a whole**: GLB or OBJ, up to 60 MB, shown beside the body, never kept                                                                 | The brief asks for it; the reference showed nothing (ADD-98)                                                        |
+| D-77 | **Import as a whole**: GLB or OBJ, up to 60 MB, shown beside the body, never kept                                                                 | The brief asks for it; the reference showed nothing (ADD-97)                                                        |
 | D-80 | **Choosing something outside a region brings the whole body back**, in the same step for Undo                                                     | Not seen                                                                                                            |
 | D-80 | **The Female tab says that there is no female body**                                                                                              | The data set has one body                                                                                           |
 | D-81 | **The body stays in view while a detailed model is fetched**                                                                                      | The reference shows an empty view (ADD-101); Cancel must change nothing (DR-46)                                     |
@@ -1754,10 +1800,17 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-87 | **A question found by the search is asked alone**                                                                                                 | Seen as a card (INT-131), not tried                                                                                 |
 | D-88 | **The last and the best result, on this device only**                                                                                             | Not seen                                                                                                            |
 | D-89 | **What "New Quiz" asks for**                                                                                                                      | Only the card was seen                                                                                              |
+| D-90 | **Isolate shows the other head as well where a head ends in its tendon**                                                                          | The data set ends the short head of the biceps there                                                                |
+| D-91 | **The course of the fibres and the length of the tendons**                                                                                        | Not in the data set                                                                                                 |
+| D-92 | **The layer of the muscles no recording shows; choosing a muscle raises the layer as far as it takes**                                            | Not seen                                                                                                            |
+| D-93 | **What the notice says while the muscles are fetched, and that Cancel switches them off again**                                                   | The reference has them on the disk                                                                                  |
+| D-95 | **The place painted on the bones; "Bones only"; the side the viewer opens from**                                                                  | The recording shows one muscle with a long tendon                                                                   |
+| D-96 | **Where a muscle lies on a bone is measured on the model**                                                                                        | Not in the data set                                                                                                 |
+| D-97 | **Which movements there are, their pace, how a muscle bends, and the button that stops it**                                                       | One movement of one muscle was seen                                                                                 |
 
 ## Open questions
 
 Collected in the section "Questions for you" of each report: `docs/PHASE_0_REPORT.md`,
 `docs/SKELETON_MODEL_REPORT.md`, `docs/PHASE_1_REPORT.md`, `docs/PHASE_2_REPORT.md`,
 `docs/PHASE_3_REPORT.md`, `docs/PHASE_4_REPORT.md`, `docs/PHASE_5_REPORT.md`,
-`docs/PHASE_6_REPORT.md` and `docs/PHASE_7_REPORT.md`.
+`docs/PHASE_6_REPORT.md`, `docs/PHASE_7_REPORT.md` and `docs/PHASE_8_REPORT.md`.

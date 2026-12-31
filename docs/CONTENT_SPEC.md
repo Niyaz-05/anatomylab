@@ -9,23 +9,25 @@ Everything that currently ships is **sample content**, written for development a
 
 ## 1. Folders
 
-| Path                                 | What it holds                                                 | Written by |
-| ------------------------------------ | ------------------------------------------------------------- | ---------- |
-| `content-src/`                       | Generator for the hierarchy (TypeScript)                      | developer  |
-| `content/hierarchy/systems.json`     | System roots and the system bar                               | generated  |
-| `content/hierarchy/skeletal.json`    | Every skeletal node (groups, bones, teeth, features, regions) | generated  |
-| `content/hierarchy/muscular.json`    | Every muscle, its groups, layer and attachments               | generated  |
-| `content/facts/muscular.json`        | Quick Facts of every muscle, in one file (section 3.3)        | generated  |
-| `content/hierarchy/bone-tissue.json` | The tree of the detailed model of bone tissue                 | generated  |
-| `content/index.json`                 | Which tabs each content file switches on                      | generated  |
-| `content/sections.json`              | How many slices a bone has, and which bones have none         | author     |
-| `content/nodes/<key>.json`           | Text for one structure                                        | author     |
-| `content/media/<name>.json`          | One video, image or audio item                                | author     |
-| `content/models/<name>.json`         | One model of the picker: a region or a detailed model         | author     |
-| `content/screens/<name>.json`        | One ready-made view of the atlas                              | author     |
-| `content/quizzes/<name>.json`        | One quiz                                                      | author     |
-| `public/sample-media/`               | Media files referenced by content                             | author     |
-| `public/pictures/`                   | Pictures of the models and screens, taken by `pnpm pictures`  | generated  |
+| Path                                 | What it holds                                                      | Written by |
+| ------------------------------------ | ------------------------------------------------------------------ | ---------- |
+| `content-src/`                       | Generator for the hierarchy (TypeScript)                           | developer  |
+| `content/hierarchy/systems.json`     | System roots and the system bar                                    | generated  |
+| `content/hierarchy/skeletal.json`    | Every skeletal node (groups, bones, teeth, features, regions)      | generated  |
+| `content/hierarchy/muscular.json`    | Every muscle, its groups, layer and attachments                    | generated  |
+| `content/facts/muscular.json`        | Quick Facts of every muscle, in one file (section 3.3)             | generated  |
+| `content/attachments/muscular.json`  | Where every muscle lies on its bones, measured on the model (D-96) | generated  |
+| `content/motions/muscular.json`      | The movements, their muscles, and the axes of the joints (D-97)    | generated  |
+| `content/hierarchy/bone-tissue.json` | The tree of the detailed model of bone tissue                      | generated  |
+| `content/index.json`                 | Which tabs each content file switches on                           | generated  |
+| `content/sections.json`              | How many slices a bone has, and which bones have none              | author     |
+| `content/nodes/<key>.json`           | Text for one structure                                             | author     |
+| `content/media/<name>.json`          | One video, image or audio item                                     | author     |
+| `content/models/<name>.json`         | One model of the picker: a region or a detailed model              | author     |
+| `content/screens/<name>.json`        | One ready-made view of the atlas                                   | author     |
+| `content/quizzes/<name>.json`        | One quiz                                                           | author     |
+| `public/sample-media/`               | Media files referenced by content                                  | author     |
+| `public/pictures/`                   | Pictures of the models and screens, taken by `pnpm pictures`       | generated  |
 
 Commands:
 

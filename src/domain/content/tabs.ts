@@ -8,10 +8,12 @@ import type { NodeContent } from './schema';
 export const TAB_IDS = [
   'description',
   'isolate',
+  'motion',
   'parts',
   'surfaces',
   'landmarks',
   'slices',
+  'attachments',
   'models',
   'sutures',
   'craniometrics',
@@ -26,10 +28,13 @@ export type TabId = z.infer<typeof tabIdSchema>;
 export const TAB_LABELS: Readonly<Record<TabId, string>> = {
   description: 'Description',
   isolate: 'Isolate',
+  motion: 'Motion',
   parts: 'Parts',
   surfaces: 'Surfaces',
   landmarks: 'Landmarks',
   slices: 'Slices',
+  // As the reference calls it: origin and insertion (INT-164).
+  attachments: 'O/I',
   models: 'Models',
   sutures: 'Sutures',
   craniometrics: 'Craniometrics',
@@ -44,12 +49,16 @@ export function tabsOfContent(content: NodeContent): TabId[] {
   const present: Record<TabId, boolean> = {
     description: content.description !== undefined,
     isolate: false,
+    // Said by the list of movements (motion.ts).
+    motion: false,
     parts: content.parts.length > 0,
     surfaces: content.surfaces.length > 0,
     landmarks: content.landmarks.length > 0,
     // The slices are cut from the model: which structures have them is not
     // said by their content files (see sections.ts).
     slices: false,
+    // Measured on the model as well (attachments.ts).
+    attachments: false,
     models: content.relatedModels.length > 0,
     sutures: content.sutures.length > 0,
     craniometrics: content.craniometricPoints.length > 0,

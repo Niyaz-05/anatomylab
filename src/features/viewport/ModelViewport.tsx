@@ -305,10 +305,14 @@ export default function ModelViewport() {
   const turn = useStudyStore((store) => store.turn);
   const covered = useStudyStore((store) => (store.enlarged ? 0 : store.covered));
   const studyStage = useStudyStage(mode);
+  const opening = studyStage?.opening;
   const studyTurn = useMemo(
     () =>
-      turn ? { direction: { theta: turn.theta, phi: turn.phi }, request: turn.request } : undefined,
-    [turn],
+      turn
+        ? { direction: { theta: turn.theta, phi: turn.phi }, request: turn.request }
+        : // Read when the stage appears; the view is not sent there again.
+          opening && { ...opening, request: 0 },
+    [turn, opening],
   );
   // A quiz is one more stage of the same view, always of the body (D-87).
   const quiz = useQuizStage();
@@ -424,6 +428,7 @@ export default function ModelViewport() {
           stageTurn={quiz ? quiz.turn : studyTurn}
           covered={quiz ? 0 : covered}
           paint={stage?.paint}
+          motion={quiz ? undefined : studyStage?.motion}
           cuts={cutShapes}
           strokes={strokes}
           guests={guests}

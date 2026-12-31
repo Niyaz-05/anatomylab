@@ -5,6 +5,7 @@ import { type AreaFrame, type AreaSubject, fieldOf, type PaintArea, toBox } from
 import { positionsOf } from './arrays';
 import { paintGeometry } from './paint';
 import { placeOf } from './places';
+import { refineNear } from './refine';
 
 /**
  * A single point is shown as a small painted patch, as in the reference
@@ -97,9 +98,16 @@ export class Painter {
       this.model.paintMesh(patch.meshId, null);
       this.model.colourPatch(patch.meshId, null);
     }
+    for (const { meshId } of paint.also ?? []) this.model.paintMesh(meshId, null);
   }
 
   private putOn(paint: StagePaint, coarse: boolean): void {
+    for (const { meshId, area, colour } of paint.also ?? []) {
+      const mesh = this.geometryOf(meshId, coarse);
+      if (!mesh) continue;
+      const subject = this.subjectOf(mesh, frameOf(mesh, false), coarse);
+      this.coat(meshId, mesh, subject, [{ area, colour }], coarse);
+    }
     const bone = this.geometryOf(paint.meshId, coarse);
     if (!bone) return;
     const frame = frameOf(bone, paint.mirrored);
@@ -149,16 +157,35 @@ export class Painter {
     const key = `${source.uuid}|${subject.frame.mirrored}|${JSON.stringify(rules)}`;
     const geometry =
       this.copies.get(key)?.geometry ??
-      paintGeometry(
-        source,
-        coats.map(({ area, colour }) => {
-          // The renderer counts colours in linear light; a colour name is read into that.
-          const { r, g, b } = new Color(colour);
-          return { field: this.fieldOf(source, area, subject), colour: [r, g, b] };
-        }),
-      );
+      (coats.length === 1 && coats[0]?.area.type === 'dabs'
+        ? this.dabbed(source, coats[0].area, coats[0].colour)
+        : paintGeometry(
+            source,
+            coats.map(({ area, colour }) => ({
+              field: this.fieldOf(source, area, subject),
+              colour: linear(colour),
+            })),
+          ));
     this.model.paintMesh(meshId, geometry, source);
     this.keepCopy(key, geometry, coarse);
+  }
+
+  /**
+   * A measured place can be smaller than a triangle of a coarse mesh, which
+   * would then have no corner inside it. The triangles round it are divided
+   * first, for this copy only.
+   */
+  private dabbed(
+    source: BufferGeometry,
+    area: Extract<PaintArea, { type: 'dabs' }>,
+    colour: string,
+  ): BufferGeometry {
+    const fine = refineNear(source, area.points, area.radius);
+    const field = fieldOf(area, this.subjectOf(fine, frameOf(fine, false), false));
+    const painted = paintGeometry(fine, [{ field, colour: linear(colour) }]);
+    this.normals.delete(fine.uuid);
+    if (fine !== source) fine.dispose();
+    return painted;
   }
 
   private keepCopy(key: string, geometry: BufferGeometry, coarse: boolean): void {
@@ -222,6 +249,12 @@ export class Painter {
     keep(this.fields, key, field, KEPT_FIELDS);
     return field;
   }
+}
+
+/** The renderer counts colours in linear light; a colour name is read into that. */
+function linear(colour: string): [number, number, number] {
+  const { r, g, b } = new Color(colour);
+  return [r, g, b];
 }
 
 function frameOf(bone: BufferGeometry, mirrored: boolean): AreaFrame {

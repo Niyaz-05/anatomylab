@@ -110,6 +110,43 @@ export interface StagePaint {
     readonly colour: string;
     readonly chosen: boolean;
   }[];
+  /** Areas on further meshes: a muscle can be attached to a dozen bones (F-52). */
+  readonly also?: readonly {
+    readonly meshId: string;
+    readonly area: PaintArea;
+    readonly colour: string;
+  }[];
+}
+
+/** The line a joint turns about. A turn is positive the way a right-handed screw goes along it. */
+export interface JointAxis {
+  readonly point: Vec3Tuple;
+  readonly direction: Vec3Tuple;
+}
+
+/** How a muscle follows the joint it passes (see motion/bend.ts). */
+export interface MuscleCourse {
+  /** Runs along the limb past the joint, goes round it, or is drawn after its end from the trunk. */
+  readonly passes: 'hinge' | 'turn' | 'pull';
+  /** Where it lies on what stays still, and on what moves: x, y, z of each place in turn. */
+  readonly still: readonly number[];
+  readonly moving: readonly number[];
+  /** For `turn`: the part of its length, from 0 to 1, over which it goes over into the movement. */
+  readonly along: readonly [number, number];
+  /** How much of the turn its moving end makes: a kneecap follows the leg only in part. */
+  readonly share: number;
+}
+
+/** A movement of one joint of the model (F-51). How far it is turned is said to the view directly. */
+export interface StageMotion {
+  /** Changes when anything of the motion changes. */
+  readonly key: string;
+  readonly axis: JointAxis;
+  /** Where it begins, in radians from how the model stands. */
+  readonly start: number;
+  /** The meshes that turn as they are, and how much of the turn they make. */
+  readonly turning: readonly { readonly meshIds: readonly string[]; readonly share: number }[];
+  readonly muscles: readonly { readonly meshId: string; readonly course: MuscleCourse }[];
 }
 
 /** A small picture of some meshes by themselves, seen from one direction. */
@@ -118,6 +155,8 @@ export interface SnapshotRequest {
   readonly direction: ViewDirection;
   /** Places to paint for the picture; without it the meshes are drawn plain. */
   readonly paint?: StagePaint | undefined;
+  /** A joint in some position: its motion, and how far it is turned in radians. */
+  readonly motion?: { readonly motion: StageMotion; readonly angle: number } | undefined;
   /**
    * The canvas element the picture is drawn on, at the size that canvas has.
    * Its background stays clear.
@@ -288,6 +327,12 @@ export interface ViewerHandle {
   picture(width: number, height: number): string | null;
   /** The box round the given meshes, in metres; null when none of them has a shape. */
   bounds(meshIds: readonly string[]): { min: Vec3Tuple; max: Vec3Tuple } | null;
+  /**
+   * Turns the joint of the motion the view was given (see `StageMotion`) by so
+   * many radians from how the model stands. Called for every frame of a
+   * movement; it does nothing without a motion.
+   */
+  turnJoint(angle: number): void;
   /** The lines in which every solid mesh of the model crosses a height (see section.ts). */
   section(level: number): SectionOutline[];
 
@@ -356,6 +401,8 @@ export interface ViewerDebugApi {
   stage(): string | null;
   /** The key of the paint that is on the model, or null. */
   paint(): string | null;
+  /** The motion the model is given, and how far its joint is turned in radians; null for none. */
+  joint(): { key: string; angle: number } | null;
   /** The share of a painted mesh that carries a tint, 0 to 1; null for a mesh that is not painted. */
   tintedShare(meshId: string): number | null;
   /** The view as a small picture: `pnpm pictures` makes the ones of the picker and the library with it. */

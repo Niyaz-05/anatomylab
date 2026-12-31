@@ -88,3 +88,23 @@ export function muscleSources(files: ReadonlyMap<string, string>): MuscleSource[
   }
   return out;
 }
+
+/** A tendon at least this long (share of the fibre) ends in a point, unless it is a sheet. */
+const TIP_FROM = 0.25;
+/** Muscles that end in a broad sheet however long it is. */
+const SHEETS: ReadonlySet<string> = new Set([
+  'latissimus-dorsi',
+  'external-oblique',
+  'internal-oblique',
+  'transversus-abdominis',
+  'diaphragm',
+  'serratus-posterior-superior',
+  'serratus-posterior-inferior',
+  'iliocostalis-lumborum',
+  'longissimus-thoracis',
+  'semimembranosus',
+]);
+
+/** Whether an end, of which this share is tendon, ends in a point on its bone and not in a sheet. */
+export const endsInTip = (slug: string, tendon: number): boolean =>
+  tendon >= TIP_FROM && tendon < 1 && !SHEETS.has(slug);

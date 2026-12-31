@@ -248,7 +248,7 @@ The decisions are D-67 to D-71.
 
 The brief gives Phase 5 these references: F-34–38; INT-126–130; DR-21, DR-36, DR-37. What the
 recordings and screenshots show was read on 28 December 2026 (ADD-85 to ADD-89); a look at the
-reference the same night tried the tools themselves (ADD-90 to ADD-98). The decisions are D-72
+reference the same night tried the tools themselves (ADD-90 to ADD-97). The decisions are D-72
 to D-77.
 
 | ID                                           | What it asks or what was seen                                                                                                                                                                                                                                | Status                                                                                                                            |
@@ -260,7 +260,7 @@ to D-77.
 | F-37, DR-37, INT-130, ADD-88, ADD-94         | Pen: 2D on the screen, 3D on the bone; six colours, four widths, a slider; clear for the way in use                                                                                                                                                          | done (D-75)                                                                                                                       |
 | F-38a, DR-37, ADD-95, ADD-96                 | Textbox and Sketch                                                                                                                                                                                                                                           | done (D-76)                                                                                                                       |
 | F-38b, ADD-97                                | Growth, Spurs, Pain                                                                                                                                                                                                                                          | **not built**: the brief says to ask first                                                                                        |
-| F-38c, ADD-98                                | Import                                                                                                                                                                                                                                                       | done as **our design** (D-77): GLB or OBJ from the user's own disk                                                                |
+| F-38c, ADD-97                                | Import                                                                                                                                                                                                                                                       | done as **our design** (D-77): GLB or OBJ from the user's own disk                                                                |
 | ADD-89                                       | What stays after DONE                                                                                                                                                                                                                                        | seen since (ADD-91 to ADD-96) and built so                                                                                        |
 | DR-24, DR-25, F-32                           | Undo and Redo for everything a tool does, also after DONE                                                                                                                                                                                                    | done; one drag, one visit to a text box and one cut are one step each                                                             |
 | DR-26, DR-41                                 | Escape and the keyboard                                                                                                                                                                                                                                      | Escape leaves the tool (ADD-94). **Partial**: labels, texts and import work from the keyboard; drawing and cutting need a pointer |
@@ -299,26 +299,26 @@ INT-131 to INT-133.
 | INT-133, ADD-105 | The quizzes and the card "New Quiz" in the library under Content                                                       | done; what the card opens is **our design** (D-89)                          |
 | ADD-107          | A quiz in Recents                                                                                                      | done                                                                        |
 
-## 11. Phase 8: the muscular system, step A
+## 11. Phase 8: the muscular system
 
 The brief gives Phase 8 these references: DR-47 to DR-52 and F-49 to F-57; recordings 15 and 16
-show them in INT-156 to INT-190. Step A is the muscles on the model; origin and insertion (B) and
-movement (C) follow.
+show them in INT-156 to INT-190. It was built in three steps: the muscles on the model, origin and
+insertion, and movement.
 
-| ID                        | What                                                                                   | Status                                                                                         |
-| ------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| F-49, INT-156, INT-184    | Seven layers, from the deepest to the surface, with + and -                            | done (D-92); the layer of a muscle that no recording shows is ours                             |
-| F-50, INT-159, INT-182    | A chosen muscle is orange, its tendons yellow                                          | done in our own colours (D-91); where a tendon begins is an estimate                           |
-| INT-157, INT-158, INT-166 | The tree: regions, compartments, muscles, heads and parts                              | done; groups no recording opened follow Terminologia Anatomica                                 |
-| INT-160, INT-181, INT-182 | A click selects the part, with its Latin name, its tabs and its other names            | done for Description, Isolate, Slices and Models                                               |
-| F-54, INT-161             | Quick Facts: origin, insertion, action, nerve, artery                                  | done in our own words, **not checked** by an anatomist (D-94); the longer sections are missing |
-| INT-176, INT-179, INT-180 | Fade and Hide uncover what lies below; the badge; one step for Undo each               | done                                                                                           |
-| INT-178                   | Isolate: the muscle in its own red with the bones it is attached to                    | done                                                                                           |
-| INT-188                   | A region keeps the layers                                                              | done                                                                                           |
-| F-57, DR-46               | The download says how far it is and can be given up                                    | done (D-93)                                                                                    |
-| F-52, INT-164             | Origin and insertion on the bones                                                      | step B                                                                                         |
-| F-51, INT-162, INT-163    | Movement                                                                               | step C                                                                                         |
-| F-53, F-55                | Nerves and arteries of a muscle; the detailed models Skeletal Muscle, Fiber and Tendon | not begun: they need the later systems and models of their own                                 |
+| ID                            | What                                                                                   | Status                                                                                         |
+| ----------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| F-49, INT-156, INT-184        | Seven layers, from the deepest to the surface, with + and -                            | done (D-92); the layer of a muscle that no recording shows is ours                             |
+| F-50, INT-159, INT-182        | A chosen muscle is orange, its tendons yellow                                          | done in our own colours (D-91); where a tendon begins is an estimate                           |
+| INT-157, INT-158, INT-166     | The tree: regions, compartments, muscles, heads and parts                              | done; groups no recording opened follow Terminologia Anatomica                                 |
+| INT-160, INT-181, INT-182     | A click selects the part, with its Latin name, its tabs and its other names            | done for Description, Isolate, Slices and Models                                               |
+| F-54, INT-161                 | Quick Facts: origin, insertion, action, nerve, artery                                  | done in our own words, **not checked** by an anatomist (D-94); the longer sections are missing |
+| INT-176, INT-179, INT-180     | Fade and Hide uncover what lies below; the badge; one step for Undo each               | done                                                                                           |
+| INT-178                       | Isolate: the muscle in its own red with the bones it is attached to                    | done                                                                                           |
+| INT-188                       | A region keeps the layers                                                              | done                                                                                           |
+| F-57, DR-46                   | The download says how far it is and can be given up                                    | done (D-93)                                                                                    |
+| F-52, DR-50, INT-164          | Origin and insertion on the bones                                                      | done (D-95); where a place lies is measured on the model and approximate (D-96)                |
+| F-51, DR-51, INT-162, INT-163 | Movement: list, player, slider, angle, range of motion                                 | done for elbow, forearm, shoulder and knee (D-97); the other joints do not move yet            |
+| F-53, F-55                    | Nerves and arteries of a muscle; the detailed models Skeletal Muscle, Fiber and Tendon | not begun: they need the later systems and models of their own                                 |
 
 ## 12. Deferred to later phases (nothing built)
 
@@ -327,4 +327,4 @@ movement (C) follow.
 | 5 · tools                 | F-36 and F-38b (Fracture, Growth, Spurs, Pain): waiting for the owner                       |
 | 6 · what is still missing | DR-12 (a female body), DR-07; recordings of the names, real videos, further detailed models |
 | 7 · what is still missing | questions written by the user; a check by an anatomist                                      |
-| 8 · what is still missing | F-51 to F-53, F-55; see section 11                                                          |
+| 8 · what is still missing | F-53, F-55, and F-51 for the other joints; see section 11                                   |

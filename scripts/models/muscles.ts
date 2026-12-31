@@ -1,12 +1,9 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { NodeIO } from '@gltf-transform/core';
-import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
-import { PATHS, readJson, ROOT } from '../../content-src/files';
+import { PATHS, ROOT } from '../../content-src/files';
 import { ATTACHMENTS, type Attachment, endOf } from '../../content-src/muscular/attachments';
-import { assetManifestSchema } from '../../src/domain/assets/manifest';
 import { BP3D, loadPartFiles } from './bodyparts3d';
 import { loadLevels, saveLevels } from './cache';
 import { type Ends, fibresOf, ringFibres } from './fibres';
@@ -32,7 +29,8 @@ import {
   weld,
   withoutFragments,
 } from './mesh';
-import { type MuscleSource, muscleSources } from './muscleSources';
+import { endsInTip, type MuscleSource, muscleSources } from './muscleSources';
+import { readSkeleton } from './skeletonMeshes';
 import { writeGlb } from './writeGlb';
 
 /**
@@ -68,21 +66,6 @@ const LIGHT = {
 } as const;
 /** Change it when the code of step 1 changes: the parts on disk are then made again. */
 const VERSION = 2;
-/** A tendon at least this long (share of the fibre) ends in a point, unless it is a sheet. */
-const TIP_FROM = 0.25;
-/** Muscles that end in a broad sheet however long it is. */
-const SHEETS: ReadonlySet<string> = new Set([
-  'latissimus-dorsi',
-  'external-oblique',
-  'internal-oblique',
-  'transversus-abdominis',
-  'diaphragm',
-  'serratus-posterior-superior',
-  'serratus-posterior-inferior',
-  'iliocostalis-lumborum',
-  'longissimus-thoracis',
-  'semimembranosus',
-]);
 /** Muscles whose fibres run round an opening. */
 const RINGS: Readonly<Record<string, 'y' | 'z'>> = {
   'orbicularis-oris': 'z',
@@ -113,31 +96,6 @@ const log = (message: string): void => {
 };
 
 // --- The skeleton the muscles are put on -----------------------------------------
-
-/** The meshes of a level of the finished skeleton, by mesh ID. */
-async function readSkeleton(level: number): Promise<Map<string, TriMesh>> {
-  const manifest = assetManifestSchema.parse(readJson(PATHS.assetManifest));
-  const file = manifest.files
-    .find(({ id }) => id === 'skeletal')
-    ?.lods.find((lod) => lod.level === level)?.file;
-  if (!file) throw new Error('No skeleton in the manifest. Run "pnpm models:build" first.');
-  const io = new NodeIO()
-    .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
-    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-  const document = await io.read(join(ROOT, 'public', 'assets', file));
-  const meshes = new Map<string, TriMesh>();
-  for (const node of document.getRoot().listNodes()) {
-    const primitive = node.getMesh()?.listPrimitives()[0];
-    const positions = primitive?.getAttribute('POSITION')?.getArray();
-    const indices = primitive?.getIndices()?.getArray();
-    if (!positions || !indices) continue;
-    meshes.set(node.getName(), {
-      positions: new Float32Array(positions),
-      indices: new Uint32Array(indices),
-    });
-  }
-  return meshes;
-}
 
 const readPart = (file: string): TriMesh =>
   fromBodyParts3d(parseObj(readFileSync(join(BP3D.objDir, `${file}.obj`), 'utf8')));
@@ -229,13 +187,11 @@ function prepare(
   const size = Math.min(1, Math.max(0.3, diagonalOf(boundsOf(outline)) / 0.1));
   const mesh = simplify(outline, FINE * size);
   const ring = RINGS[source.slug];
-  const isTip = (share: number): boolean =>
-    share >= TIP_FROM && share < 1 && !SHEETS.has(source.slug);
   const ends: Ends = {
     origin: targetsOf(origin, source.side, near),
     insertion: targetsOf(insertion, source.side, near),
-    originIsTip: isTip(tendonAtOrigin),
-    insertionIsTip: isTip(tendonAtInsertion),
+    originIsTip: endsInTip(source.slug, tendonAtOrigin),
+    insertionIsTip: endsInTip(source.slug, tendonAtInsertion),
   };
   const fibres = ring ? ringFibres(mesh, ring) : fibresOf(mesh, ends);
   const count = vertexCount(mesh);

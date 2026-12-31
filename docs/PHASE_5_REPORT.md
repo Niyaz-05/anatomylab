@@ -29,7 +29,7 @@ be done from the keyboard. The face of a cut is one flat colour, as in the refer
 not show the inside of the bone.
 
 How the reference was used: a recording of the research (ADD-85 to ADD-89) and a look on 28
-December through its normal interface, which you allowed (ADD-90 to ADD-98). Store, Settings
+December through its normal interface, which you allowed (ADD-90 to ADD-97). Store, Settings
 and the account were not opened, nothing was saved and no picture was kept. Nothing of it was
 copied.
 
@@ -91,9 +91,9 @@ Taken with `pnpm screenshots phase5` at 1102 x 866 and at 882 x 693 (`docs/scree
 | `08`, `09` Loop              | ADD-92                           | Same: a hole through everything                                                                  |
 | `10`, `11` Pen               | recording 13, ADD-88, ADD-94     | Same frame and overlay, our own colours                                                          |
 | `12` to `14` Textbox, Sketch | ADD-95, ADD-96                   | Same behaviour. In a small window our box covers a part of the chest until it is moved           |
-| `15`, `16` Import            | —                                | Our design; nothing could be seen in the reference (ADD-98)                                      |
+| `15`, `16` Import            | —                                | Our design; nothing could be seen in the reference (ADD-97)                                      |
 
-The observations ADD-90 to ADD-98 are written notes. No picture of the reference was kept, so
+The observations ADD-90 to ADD-97 are written notes. No picture of the reference was kept, so
 that comparison is with the notes and not picture beside picture.
 
 ## 5. Status of each research ID

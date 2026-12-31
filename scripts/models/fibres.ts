@@ -491,23 +491,24 @@ function carryInto(
   }
 }
 
-/** The fibres of a muscle that runs from one end to the other. */
-export function fibresOf(mesh: TriMesh, ends: Ends): Fibres {
-  const graph = graphOf(mesh);
+/** The two ends of one connected piece of a muscle, as vertices of its mesh. */
+interface PieceEnds {
+  /** All the vertices of the piece. */
+  readonly members: readonly number[];
+  readonly start: readonly number[];
+  readonly finish: readonly number[];
+}
+
+/** Finds the ends of every piece of a muscle: where it touches the bones it is attached to. */
+function endsOfPieces(mesh: TriMesh, graph: Graph, ends: Ends): PieceEnds[] {
   const { piece, pieces } = piecesOf(graph);
   const originGap = gapTo(mesh, ends.origin);
   const insertionGaps = ends.insertion.map((target) => gapTo(mesh, [target]));
   const originGaps = ends.originIsTip ? ends.origin.map((target) => gapTo(mesh, [target])) : [];
-  const middle = new Float32Array(graph.count * 3);
-  const along = new Float32Array(graph.count);
-  const length = new Float32Array(graph.count);
-  const value = new Float32Array(graph.count).fill(0.5);
-  const down = new Float32Array(graph.count);
-  const up = new Float32Array(graph.count);
   const membersOf: number[][] = Array.from({ length: pieces }, () => []);
   for (let v = 0; v < graph.count; v += 1) membersOf[piece[v] ?? 0]?.push(v);
 
-  for (const members of membersOf) {
+  return membersOf.map((members) => {
     const reach = (distance: Float32Array): number => {
       let most = 0;
       for (const v of members) {
@@ -546,6 +547,33 @@ export function fibresOf(mesh: TriMesh, ends: Ends): Fibres {
       });
       if (tips.length > 0) start = tips;
     }
+    return { members, start, finish };
+  });
+}
+
+/**
+ * The vertices of a muscle that lie on its origin and on its insertion. An end
+ * that reaches no bone is where the muscle stops.
+ */
+export function endsOf(mesh: TriMesh, ends: Ends): { origin: number[]; insertion: number[] } {
+  const found = endsOfPieces(mesh, graphOf(mesh), ends);
+  return {
+    origin: found.flatMap(({ start }) => [...start]),
+    insertion: found.flatMap(({ finish }) => [...finish]),
+  };
+}
+
+/** The fibres of a muscle that runs from one end to the other. */
+export function fibresOf(mesh: TriMesh, ends: Ends): Fibres {
+  const graph = graphOf(mesh);
+  const middle = new Float32Array(graph.count * 3);
+  const along = new Float32Array(graph.count);
+  const length = new Float32Array(graph.count);
+  const value = new Float32Array(graph.count).fill(0.5);
+  const down = new Float32Array(graph.count);
+  const up = new Float32Array(graph.count);
+
+  for (const { members, start, finish } of endsOfPieces(mesh, graph, ends)) {
     const fixed = new Map<number, number>();
     for (const v of start) fixed.set(v, 0);
     // Where both ends touch the same place, the insertion is the smaller one and wins.

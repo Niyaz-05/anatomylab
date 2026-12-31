@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useViewerAccess } from '@/features/viewport/viewerAccess';
-import type { StagePaint, ViewDirection } from '@/viewer';
+import type { SnapshotRequest, StagePaint, ViewDirection } from '@/viewer';
 import { schedulePicture } from './pictureQueue';
 
 export interface ThumbnailProps {
@@ -9,6 +9,8 @@ export interface ThumbnailProps {
   direction: ViewDirection;
   /** Places to paint on the structures for this picture (see `StagePaint`). */
   paint?: StagePaint | undefined;
+  /** A joint in some position (see `StageMotion`). */
+  motion?: SnapshotRequest['motion'];
   /** Side of the square picture in CSS pixels. */
   size: number;
   className?: string | undefined;
@@ -22,7 +24,7 @@ const sharpness = (): number => Math.min(window.devicePixelRatio || 1, 2);
  * (see `ViewerHandle.snapshot`). It is decoration beside a label that says
  * the same, so it is hidden from assistive technology.
  */
-export function Thumbnail({ meshIds, direction, paint, size, className }: ThumbnailProps) {
+export function Thumbnail({ meshIds, direction, paint, motion, size, className }: ThumbnailProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handle = useViewerAccess((access) => access.handle);
   const revision = useViewerAccess((access) => access.revision);
@@ -34,11 +36,11 @@ export function Thumbnail({ meshIds, direction, paint, size, className }: Thumbn
     if (canvas.width !== pixels) canvas.width = pixels;
     if (canvas.height !== pixels) canvas.height = pixels;
     return schedulePicture(() => {
-      if (handle.snapshot({ meshIds, direction, paint, into: canvas })) {
+      if (handle.snapshot({ meshIds, direction, paint, motion, into: canvas })) {
         canvas.dataset.drawn = 'true';
       }
     });
-  }, [handle, revision, meshIds, direction, paint, size]);
+  }, [handle, revision, meshIds, direction, paint, motion, size]);
 
   return (
     <canvas

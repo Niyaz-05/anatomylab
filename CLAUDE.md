@@ -114,6 +114,12 @@ site, without asking again.
   (`features/viewport/useLaterSystem.ts`, D-93). A layer is part of what is shown
   (`stores/visibility.ts`, D-92). Fibres and tendons are an estimate drawn by the shader from the
   attribute `_FIBRE` (D-91). A muscle's facts are in `content/facts`, not in a file of its own (D-94).
+- **O/I and Motion** are two more stages of the 3D view, for a muscle and not for the group of its
+  heads (INT-159). Where a muscle lies on a bone is measured by `pnpm models:attachments` (about an
+  hour, D-96) and painted by the shader. The joints are measured by `pnpm models:joints` (seconds, D-97)
+  from the list in `content-src/muscular/motions.ts`; a muscle is bent by `viewer/motion/bend.ts`.
+  After a change there look at the movement at both of its ends: the unit tests cannot see a muscle
+  that sinks into the ribs.
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on

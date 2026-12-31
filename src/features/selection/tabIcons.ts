@@ -1,5 +1,6 @@
 import {
   Activity,
+  Anchor,
   Box,
   Dumbbell,
   FileText,
@@ -8,6 +9,7 @@ import {
   Layers2,
   type LucideIcon,
   MapPin,
+  Move3d,
   PersonStanding,
   Puzzle,
   Ruler,
@@ -24,10 +26,12 @@ import type { TabId } from '@/domain/content/tabs';
 export const TAB_ICONS: Readonly<Record<TabId, LucideIcon>> = {
   description: FileText,
   isolate: Focus,
+  motion: Move3d,
   parts: Puzzle,
   surfaces: Layers2,
   landmarks: MapPin,
   slices: Layers,
+  attachments: Anchor,
   models: Box,
   sutures: Spline,
   craniometrics: Ruler,

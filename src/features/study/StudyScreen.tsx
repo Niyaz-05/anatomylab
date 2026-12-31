@@ -1,6 +1,8 @@
 import { table } from '@/features/anatomy/anatomy';
 import type { StudyMode } from '@/stores/study';
+import { AttachmentViewer } from './AttachmentViewer';
 import { IsolateMode } from './IsolateMode';
+import { MotionViewer } from './MotionViewer';
 import { RegionViewer } from './RegionViewer';
 import { SlicesMode } from './SlicesMode';
 
@@ -10,5 +12,9 @@ export function StudyScreen({ mode }: { mode: StudyMode }) {
   if (!node) return null;
   if (mode.kind === 'isolate') return <IsolateMode node={node} />;
   if (mode.kind === 'slices') return <SlicesMode node={node} slice={mode.slice} />;
+  if (mode.kind === 'attachments') {
+    return <AttachmentViewer node={node} placeId={mode.placeId} bare={mode.bare} />;
+  }
+  if (mode.kind === 'motion') return <MotionViewer node={node} motionId={mode.motionId} />;
   return <RegionViewer node={node} family={mode.family} regionId={mode.regionId} />;
 }

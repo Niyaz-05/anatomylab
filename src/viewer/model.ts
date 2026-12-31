@@ -6,6 +6,7 @@ import {
   DoubleSide,
   Group,
   type Material,
+  type Matrix4,
   Mesh,
   MeshStandardMaterial,
   type Object3D,
@@ -334,6 +335,15 @@ interface CutMesh {
   readonly shapes: Map<BufferGeometry, BufferGeometry>;
 }
 
+/** A mesh drawn as a copy of itself: painted (regions/paint.ts), or in another shape. */
+interface Copy {
+  readonly painted: BufferGeometry;
+  /** The level it was made from. */
+  readonly from: BufferGeometry;
+  /** It keeps the colours of the mesh. */
+  readonly plain?: boolean;
+}
+
 /**
  * The 3D model: one mesh per mesh ID, all in one group. It is created outside
  * React and changed through `apply`, so a change of selection or visibility
@@ -358,7 +368,7 @@ export class Model {
   private readonly materials: MaterialSet;
   private readonly theme: ViewerTheme;
   /** Meshes drawn as a painted copy, with the geometry each copy was made from. */
-  private readonly paints = new Map<string, { painted: BufferGeometry; from: BufferGeometry }>();
+  private readonly paints = new Map<string, Copy>();
   /** Surface patches drawn in a colour of their own, and the materials for those colours. */
   private readonly patchColours = new Map<string, string>();
   private readonly colourMaterials = new Map<string, Material>();
@@ -596,6 +606,36 @@ export class Model {
       // The level it was painted at is the level it was looked at with.
       mesh.geometry = this.cutShape(meshId, before.from);
     }
+  }
+
+  /**
+   * Draws a mesh in another shape, made from `from`, in its own colours: a
+   * muscle beside a joint that is bent. `paintMesh` with null ends it.
+   */
+  shapeMesh(meshId: string, shape: BufferGeometry, from: BufferGeometry): void {
+    if (this.meshes.has(meshId)) this.paints.set(meshId, { painted: shape, from, plain: true });
+  }
+
+  /** Moves a mesh as it is; the matrix of nothing puts it back. */
+  placeMesh(meshId: string, matrix: Matrix4): void {
+    const mesh = this.meshes.get(meshId);
+    if (!mesh) return;
+    mesh.matrix.copy(matrix);
+    mesh.matrixWorldNeedsUpdate = true;
+  }
+
+  /** The box round the given meshes as they stand at the moment, moved and bent. */
+  placedBounds(meshIds: Iterable<string>): Box3 | null {
+    const box = new Box3();
+    for (const meshId of meshIds) {
+      const mesh = this.meshes.get(meshId);
+      if (!mesh) continue;
+      const position = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < position.count; i += 1) {
+        box.expandByPoint(this.scratch.fromBufferAttribute(position, i).applyMatrix4(mesh.matrix));
+      }
+    }
+    return box.isEmpty() ? null : box;
   }
 
   /** Whether a painted copy is on the model at the moment. */
@@ -873,6 +913,7 @@ export class Model {
       const colour = this.patchColours.get(meshId);
       if (paint) {
         mesh.geometry = paint.painted;
+        if (paint.plain) continue;
         mesh.material = isPatch ? this.materials.paintedPatch : this.materials.painted;
       } else if (colour !== undefined) {
         mesh.material = this.colourMaterial(colour);

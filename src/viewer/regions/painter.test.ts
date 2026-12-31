@@ -101,6 +101,25 @@ beforeEach(() => {
 });
 
 describe('the painter', () => {
+  it('paints measured places on several bones, also one smaller than a triangle', () => {
+    const own = model.mesh('bone.b')?.geometry;
+    // The triangles of the test bones are 25 mm wide; the dabs reach 3 mm.
+    const dab = (x: number) => ({ type: 'dabs', points: [x, 0.013, 0], radius: 0.003 }) as const;
+    painter.apply(
+      paint('places', {
+        also: [
+          { meshId: 'bone.a', area: dab(0.012), colour: CHOSEN },
+          { meshId: 'bone.b', area: dab(0.113), colour: CHOSEN },
+        ],
+      }),
+    );
+    // Painted and unpainted corners on both.
+    expect(tintsOf('bone.a').size).toBe(2);
+    expect(tintsOf('bone.b').size).toBe(2);
+    painter.apply(null);
+    expect(model.mesh('bone.b')?.geometry).toBe(own);
+  });
+
   it('draws the bone as a painted copy and gives it its own geometry and material back', () => {
     const own = model.mesh('bone.a')?.geometry;
     const plain = model.mesh('bone.a')?.material;

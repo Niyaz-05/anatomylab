@@ -1,6 +1,6 @@
 import { table } from '@/features/anatomy/anatomy';
 import { structureIdsOf, visibilityIdsOf } from '@/features/anatomy/visibility';
-import type { StagePaint } from '@/viewer';
+import type { StageMotion, StagePaint, ViewDirection } from '@/viewer';
 
 /**
  * What the 3D view shows while a study mode is open: the stage. The view is
@@ -16,6 +16,13 @@ export interface StudyStage {
   readonly markedMeshIds: readonly string[];
   /** The places painted on the stage: those of one list of a bone (see regions.ts). */
   readonly paint?: StagePaint | undefined;
+  /** The joint that moves (see motion.ts). */
+  readonly motion?: StageMotion | undefined;
+  /**
+   * How the view opens when it is not to show the whole stage from the front:
+   * which part of it, and from where. After that the user moves it.
+   */
+  readonly opening?: { readonly meshIds: readonly string[]; readonly direction: ViewDirection };
 }
 
 const meshIdsOf = (structureIds: readonly string[]): string[] =>

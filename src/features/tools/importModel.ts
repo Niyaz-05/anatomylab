@@ -15,7 +15,7 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 
 /**
  * Reads a 3D file of the user's own (F-38, D-77: our design, nothing of the
- * import of the reference could be seen, ADD-98). The file is read here in the
+ * import of the reference could be seen, ADD-97). The file is read here in the
  * browser and goes nowhere. A file can name others by address, on any server;
  * such an address is never followed (hard rule 10).
  */

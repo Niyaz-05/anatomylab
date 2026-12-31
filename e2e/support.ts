@@ -502,6 +502,8 @@ export interface Picture {
   readonly bone: number;
   /** Share of the picture in the selection colour. */
   readonly selection: number;
+  /** Share of the picture in the yellow of a muscle's origin or insertion, or of a chosen tendon. */
+  readonly attachment: number;
 }
 
 /**
@@ -535,16 +537,19 @@ export async function picture(page: Page): Promise<Picture> {
     const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
     let bone = 0;
     let selection = 0;
+    let attachment = 0;
     for (let i = 0; i < data.length; i += 4) {
       const r = data[i] ?? 0;
       const g = data[i + 1] ?? 0;
       const b = data[i + 2] ?? 0;
+      // A strong yellow, with hardly any blue: where a muscle lies on a bone.
+      if (r > 120 && g > 90 && r >= g && b < g * 0.5) attachment += 1;
       // Ivory is warm: red above blue.
       if (r > 110 && g > 100 && r > b + 8) bone += 1;
       else if (b > 130 && b > r * 1.6 && g > r) selection += 1;
     }
     const total = data.length / 4;
-    return { bone: bone / total, selection: selection / total };
+    return { bone: bone / total, selection: selection / total, attachment: attachment / total };
   }, png.toString('base64'));
 }
 

@@ -21,6 +21,16 @@ export type StudyMode =
       /** The entry of the list that is shown. */
       readonly regionId: string;
     }
+  | {
+      readonly kind: 'attachments';
+      readonly nodeId: string;
+      /** The origin or insertion that is shown. */
+      readonly placeId: string;
+      /** Only the bones with the place on them, without the muscle that covers it. */
+      readonly bare: boolean;
+    }
+  /** A muscle at work: one of its movements. */
+  | { readonly kind: 'motion'; readonly nodeId: string; readonly motionId: string }
   | { readonly kind: 'slices'; readonly nodeId: string; readonly slice: number };
 
 /** A direction the view of a mode is sent to; `request` tells one sending from the next. */
@@ -33,10 +43,14 @@ export interface StudyTurn {
 /** The place, or the slice, a mode showed when it was left. */
 export type RecentEntry =
   | { readonly nodeId: string; readonly regionId: string }
+  | { readonly nodeId: string; readonly placeId: string }
+  | { readonly nodeId: string; readonly motionId: string }
   | { readonly nodeId: string; readonly slice: number };
 
 const recentOf = (mode: StudyMode | null): RecentEntry | null => {
   if (mode?.kind === 'regions') return { nodeId: mode.nodeId, regionId: mode.regionId };
+  if (mode?.kind === 'attachments') return { nodeId: mode.nodeId, placeId: mode.placeId };
+  if (mode?.kind === 'motion') return { nodeId: mode.nodeId, motionId: mode.motionId };
   if (mode?.kind === 'slices') return { nodeId: mode.nodeId, slice: mode.slice };
   return null;
 };
@@ -68,6 +82,11 @@ interface StudyState {
   setCovered: (width: number) => void;
   /** Shows another entry of the same list of the same bone. */
   chooseRegion: (regionId: string) => void;
+  /** Shows another origin or insertion of the same muscle. */
+  choosePlace: (placeId: string) => void;
+  setBare: (bare: boolean) => void;
+  /** Shows another movement of the same muscle. */
+  chooseMotion: (motionId: string) => void;
   chooseSlice: (slice: number) => void;
 }
 
@@ -110,6 +129,19 @@ export const useStudyStore = create<StudyState>()((set) => ({
     set((state) =>
       state.mode?.kind === 'regions' ? { mode: { ...state.mode, regionId } } : state,
     );
+  },
+  choosePlace(placeId) {
+    set((state) =>
+      state.mode?.kind === 'attachments' ? { mode: { ...state.mode, placeId } } : state,
+    );
+  },
+  setBare(bare) {
+    set((state) =>
+      state.mode?.kind === 'attachments' ? { mode: { ...state.mode, bare } } : state,
+    );
+  },
+  chooseMotion(motionId) {
+    set((state) => (state.mode?.kind === 'motion' ? { mode: { ...state.mode, motionId } } : state));
   },
   chooseSlice(slice) {
     set((state) => (state.mode?.kind === 'slices' ? { mode: { ...state.mode, slice } } : state));

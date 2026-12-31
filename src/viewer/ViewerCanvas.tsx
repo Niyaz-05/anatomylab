@@ -32,6 +32,7 @@ import {
   tubeOfOutline,
 } from './pictureQueries';
 import { positionsOf } from './regions/arrays';
+import { Mover } from './motion/mover';
 import { Painter } from './regions/painter';
 import { StrokeLayer } from './strokes';
 import type {
@@ -40,6 +41,7 @@ import type {
   MeshDisplayState,
   SnapshotRequest,
   Stage,
+  StageMotion,
   StagePaint,
   StageTurn,
   SurfaceStroke,
@@ -96,6 +98,8 @@ export interface ViewerCanvasProps {
   covered?: number | undefined;
   /** Places to paint on the model: the places of one list of a bone (see `StagePaint`). */
   paint?: StagePaint | undefined;
+  /** A joint that can be turned (see `StageMotion` and `ViewerHandle.turnJoint`). */
+  motion?: StageMotion | undefined;
   /** What was cut away from the model (see cut.ts). A new list is a change of what is shown. */
   cuts?: readonly CutShape[] | undefined;
   /** Lines drawn on the surface of the model. */
@@ -430,6 +434,7 @@ function drawSnapshot(
     readonly controller: CameraController;
     readonly from: ViewPose;
     readonly painter: Painter;
+    readonly mover: Mover;
     /** The paint the view itself shows, which is put back afterwards. */
     readonly paint: StagePaint | null;
     /** What stands beside the model or lies on it: no part of a small picture. */
@@ -440,13 +445,19 @@ function drawSnapshot(
   const { into } = request;
   if (!(into instanceof HTMLCanvasElement)) return false;
   const context = into.getContext('2d');
-  const box = model.boundsOf(request.meshIds);
+  const still = model.boundsOf(request.meshIds);
   const buffer = renderer.getDrawingBufferSize(new Vector2());
   const { width, height } = into;
-  if (!context || !box || width === 0 || height === 0) return false;
+  if (!context || !still || width === 0 || height === 0) return false;
   // The picture is drawn in a corner of the canvas of the view and copied from there.
   if (buffer.x < width || buffer.y < height) return false;
 
+  // A joint in another position reaches elsewhere: the picture is fitted to that.
+  const moved = view.mover.shown;
+  if (moved || request.motion) {
+    view.mover.apply(request.motion?.motion ?? null, request.motion?.angle, true);
+  }
+  const box = request.motion ? (model.placedBounds(request.meshIds) ?? still) : still;
   const framing = frameBox(
     box,
     { width, height, tanHalfFov: Math.tan((camera.fov * Math.PI) / 360) },
@@ -499,6 +510,7 @@ function drawSnapshot(
     model.apply(view.shown.states, view.shown.selected, view.shown.verdicts);
   }
   view.painter.apply(view.paint);
+  if (moved || request.motion) view.mover.apply(moved?.motion ?? null, moved?.angle);
   // The camera goes back to the view, and the view is drawn again before the
   // browser shows the canvas: the corner is never seen.
   view.controller.refresh();
@@ -519,6 +531,7 @@ function Scene({
   stageTurn,
   covered,
   paint,
+  motion,
   cuts = NO_CUTS,
   strokes = NO_STROKES,
   guests = NO_GUESTS,
@@ -567,6 +580,15 @@ function Scene({
       painterRef.current = { model: shown, painter: new Painter(shown) };
     }
     return painterRef.current.painter;
+  };
+  // The same for what moves its joints.
+  const moverRef = useRef<{ model: Model; mover: Mover } | null>(null);
+  const moverOf = (shown: Model): Mover => {
+    if (moverRef.current?.model !== shown) {
+      moverRef.current?.mover.dispose();
+      moverRef.current = { model: shown, mover: new Mover(shown) };
+    }
+    return moverRef.current.mover;
   };
   const [strokeLayer] = useState(() => new StrokeLayer());
   const [guestLayer] = useState(() => new GuestLayer());
@@ -679,6 +701,12 @@ function Scene({
     // The places of a list are painted at once, without a fade: only colours change.
     if (was.model !== model || was.paintKey !== paint?.key) {
       if (paint || painterRef.current) painterOf(model).apply(paint ?? null);
+      invalidate();
+    }
+    // From here on `turnJoint` says how far the joint is turned.
+    const wasMoved = moverRef.current?.model === model ? moverRef.current.mover.shown : null;
+    if (wasMoved?.motion.key !== motion?.key) {
+      moverOf(model).apply(motion ?? null, motion?.start);
       invalidate();
     }
     shownRef.current = {
@@ -799,6 +827,7 @@ function Scene({
           controller: created,
           from: latest.current.pose,
           painter: painterOf(latest.current.model),
+          mover: moverOf(latest.current.model),
           paint: latest.current.paint,
           extras: [strokeLayer.group, guestLayer.group],
         });
@@ -810,6 +839,11 @@ function Scene({
       bounds: (meshIds) => {
         const box = latest.current.model.boundsOf(meshIds);
         return box ? { min: box.min.toArray(), max: box.max.toArray() } : null;
+      },
+      turnJoint: (angle) => {
+        if (moverRef.current?.model !== latest.current.model) return;
+        moverRef.current.mover.turn(angle);
+        invalidate();
       },
       section: (level) => latest.current.model.sectionAt(level),
       setPointerTool: (tool) => {
@@ -873,6 +907,8 @@ function Scene({
       fadeRef.current = null;
       painterRef.current?.painter.dispose();
       painterRef.current = null;
+      moverRef.current?.mover.dispose();
+      moverRef.current = null;
     },
     [fadeRef],
   );
@@ -883,6 +919,7 @@ function Scene({
     () =>
       model.subscribe(() => {
         painterRef.current?.painter.refresh();
+        moverRef.current?.mover.refresh();
         invalidate();
       }),
     [model, invalidate],
@@ -938,6 +975,10 @@ function Scene({
       centre: () => model.centre,
       stage: () => shownRef.current.stageKey ?? null,
       paint: () => painterRef.current?.painter.shown?.key ?? null,
+      joint: () => {
+        const moved = moverRef.current?.mover.shown;
+        return moved ? { key: moved.motion.key, angle: moved.angle } : null;
+      },
       tintedShare: (meshId) => tintedShare(model, meshId),
       leftOf: (meshId) => leftOf(model, meshId),
       picture: (width, height) => smallPicture(renderer, scene, camera, beside, width, height),

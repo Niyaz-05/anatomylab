@@ -1,0 +1,945 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "pnpm models:joints - do not edit by hand",
+  "joints": {
+    "elbow": {
+      "axis": {
+        "left": {
+          "point": [
+            0.2136,
+            1.0631,
+            -0.0571
+          ],
+          "direction": [
+            -0.9973,
+            -0.073,
+            -0.0014
+          ]
+        },
+        "right": {
+          "point": [
+            -0.2135,
+            1.063,
+            -0.0571
+          ],
+          "direction": [
+            -0.998,
+            0.0599,
+            -0.0222
+          ]
+        }
+      },
+      "rest": {
+        "left": 13.9,
+        "right": 13.8
+      },
+      "turning": [
+        {
+          "ids": [
+            "bone.radius",
+            "bone.ulna",
+            "group.bones-of-hand"
+          ],
+          "share": 1
+        }
+      ]
+    },
+    "forearm-out": {
+      "axis": {
+        "left": {
+          "point": [
+            0.2231,
+            1.039,
+            -0.0539
+          ],
+          "direction": [
+            -0.1024,
+            0.9715,
+            -0.214
+          ]
+        },
+        "right": {
+          "point": [
+            -0.2227,
+            1.0392,
+            -0.0532
+          ],
+          "direction": [
+            -0.1047,
+            -0.971,
+            0.2149
+          ]
+        }
+      },
+      "rest": {
+        "left": 88.3,
+        "right": 93.8
+      },
+      "turning": [
+        {
+          "ids": [
+            "bone.radius",
+            "group.bones-of-hand"
+          ],
+          "share": 1
+        }
+      ]
+    },
+    "forearm-in": {
+      "axis": {
+        "left": {
+          "point": [
+            0.2231,
+            1.039,
+            -0.0539
+          ],
+          "direction": [
+            0.1024,
+            -0.9715,
+            0.214
+          ]
+        },
+        "right": {
+          "point": [
+            -0.2227,
+            1.0392,
+            -0.0532
+          ],
+          "direction": [
+            0.1047,
+            0.971,
+            -0.2149
+          ]
+        }
+      },
+      "rest": {
+        "left": -88.3,
+        "right": -93.8
+      },
+      "turning": [
+        {
+          "ids": [
+            "bone.radius",
+            "group.bones-of-hand"
+          ],
+          "share": 1
+        }
+      ]
+    },
+    "shoulder-flexion": {
+      "axis": {
+        "left": {
+          "point": [
+            0.1618,
+            1.3298,
+            -0.0482
+          ],
+          "direction": [
+            -1,
+            0,
+            0
+          ]
+        },
+        "right": {
+          "point": [
+            -0.1616,
+            1.3298,
+            -0.0482
+          ],
+          "direction": [
+            -1,
+            0,
+            0
+          ]
+        }
+      },
+      "rest": {
+        "left": -1.9,
+        "right": -1.9
+      },
+      "turning": [
+        {
+          "ids": [
+            "bone.humerus",
+            "bone.radius",
+            "bone.ulna",
+            "group.bones-of-hand"
+          ],
+          "share": 1
+        }
+      ]
+    },
+    "shoulder-extension": {
+      "axis": {
+        "left": {
+          "point": [
+            0.1618,
+            1.3298,
+            -0.0482
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ]
+        },
+        "right": {
+          "point": [
+            -0.1616,
+            1.3298,
+            -0.0482
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      "rest": {
+        "left": 1.9,
+        "right": 1.9
+      },
+      "turning": [
+        {
+          "ids": [
+            "bone.humerus",
+            "bone.radius",
+            "bone.ulna",
+            "group.bones-of-hand"
+          ],
+          "share": 1
+        }
+      ]
+    },
+    "shoulder-abduction": {
+      "axis": {
+        "left": {
+          "point": [
+            0.1618,
+            1.3298,
+            -0.0482
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ]
+        },
+        "right": {
+          "point": [
+            -0.1616,
+            1.3298,
+            -0.0482
+          ],
+          "direction": [
+            0,
+            0,
+            -1
+          ]
+        }
+      },
+      "rest": {
+        "left": 11,
+        "right": 11
+      },
+      "turning": [
+        {
+          "ids": [
+            "bone.humerus",
+            "bone.radius",
+            "bone.ulna",
+            "group.bones-of-hand"
+          ],
+          "share": 1
+        }
+      ]
+    },
+    "shoulder-lateral": {
+      "axis": {
+        "left": {
+          "point": [
+            0.1618,
+            1.3298,
+            -0.0482
+          ],
+          "direction": [
+            -0.1905,
+            0.9811,
+            0.033
+          ]
+        },
+        "right": {
+          "point": [
+            -0.1616,
+            1.3298,
+            -0.0482
+          ],
+          "direction": [
+            -0.1907,
+            -0.9811,
+            -0.0327
+          ]
+        }
+      },
+      "rest": {
+        "left": 0,
+        "right": 0
+      },
+      "turning": [
+        {
+          "ids": [
+            "bone.humerus",
+            "bone.radius",
+            "bone.ulna",
+            "group.bones-of-hand"
+          ],
+          "share": 1
+        }
+      ]
+    },
+    "shoulder-medial": {
+      "axis": {
+        "left": {
+          "point": [
+            0.1618,
+            1.3298,
+            -0.0482
+          ],
+          "direction": [
+            0.1905,
+            -0.9811,
+            -0.033
+          ]
+        },
+        "right": {
+          "point": [
+            -0.1616,
+            1.3298,
+            -0.0482
+          ],
+          "direction": [
+            0.1907,
+            0.9811,
+            0.0327
+          ]
+        }
+      },
+      "rest": {
+        "left": 0,
+        "right": 0
+      },
+      "turning": [
+        {
+          "ids": [
+            "bone.humerus",
+            "bone.radius",
+            "bone.ulna",
+            "group.bones-of-hand"
+          ],
+          "share": 1
+        }
+      ]
+    },
+    "knee": {
+      "axis": {
+        "left": {
+          "point": [
+            0.0757,
+            0.4268,
+            -0.0511
+          ],
+          "direction": [
+            0.9998,
+            0.0011,
+            -0.0205
+          ]
+        },
+        "right": {
+          "point": [
+            -0.0757,
+            0.4267,
+            -0.0511
+          ],
+          "direction": [
+            0.9996,
+            -0.0028,
+            0.0281
+          ]
+        }
+      },
+      "rest": {
+        "left": -1.8,
+        "right": -1.8
+      },
+      "turning": [
+        {
+          "ids": [
+            "bone.tibia",
+            "bone.fibula",
+            "group.bones-of-foot"
+          ],
+          "share": 1
+        },
+        {
+          "ids": [
+            "bone.patella"
+          ],
+          "share": 0.62
+        }
+      ]
+    }
+  },
+  "motions": [
+    {
+      "id": "shoulder-flexion",
+      "name": "Shoulder Flexion",
+      "readout": "Flexion",
+      "joint": "shoulder-flexion",
+      "from": 0,
+      "to": 90,
+      "range": "0°–180°",
+      "note": "Beyond 90° the shoulder blade turns as well. Only the shoulder joint itself is shown.",
+      "facing": 60,
+      "muscles": [
+        {
+          "slug": "muscle.clavicular-part-of-deltoid",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.clavicular-head-of-pectoralis-major",
+          "passes": "pull",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.coracobrachialis",
+          "passes": "turn",
+          "along": [
+            0,
+            0.3
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.long-head-of-biceps-brachii",
+          "passes": "turn",
+          "along": [
+            0,
+            0.3
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.short-head-of-biceps-brachii",
+          "passes": "turn",
+          "along": [
+            0,
+            0.3
+          ],
+          "share": 1
+        }
+      ]
+    },
+    {
+      "id": "shoulder-extension",
+      "name": "Shoulder Extension",
+      "readout": "Extension",
+      "joint": "shoulder-extension",
+      "from": 0,
+      "to": 50,
+      "range": "0°–50°",
+      "facing": 120,
+      "muscles": [
+        {
+          "slug": "muscle.scapular-spinal-part-of-deltoid",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.latissimus-dorsi",
+          "passes": "pull",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.teres-major",
+          "passes": "pull",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.long-head-of-triceps-brachii",
+          "passes": "turn",
+          "along": [
+            0,
+            0.3
+          ],
+          "share": 1
+        }
+      ]
+    },
+    {
+      "id": "shoulder-abduction",
+      "name": "Shoulder Abduction",
+      "readout": "Abduction",
+      "joint": "shoulder-abduction",
+      "from": 0,
+      "to": 90,
+      "range": "0°–180°",
+      "note": "Beyond 90° the shoulder blade turns as well. Only the shoulder joint itself is shown.",
+      "facing": 180,
+      "muscles": [
+        {
+          "slug": "muscle.acromial-part-of-deltoid",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.supraspinatus",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        }
+      ]
+    },
+    {
+      "id": "shoulder-lateral-rotation",
+      "name": "Shoulder Lateral Rotation",
+      "readout": "Lateral Rotation",
+      "joint": "shoulder-lateral",
+      "from": 0,
+      "to": 80,
+      "range": "0°–80°",
+      "facing": 135,
+      "muscles": [
+        {
+          "slug": "muscle.infraspinatus",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.teres-minor",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.scapular-spinal-part-of-deltoid",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        }
+      ]
+    },
+    {
+      "id": "shoulder-medial-rotation",
+      "name": "Shoulder Medial Rotation",
+      "readout": "Medial Rotation",
+      "joint": "shoulder-medial",
+      "from": 0,
+      "to": 70,
+      "range": "0°–70°",
+      "facing": 45,
+      "muscles": [
+        {
+          "slug": "muscle.subscapularis",
+          "passes": "pull",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.teres-major",
+          "passes": "pull",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.latissimus-dorsi",
+          "passes": "pull",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.clavicular-head-of-pectoralis-major",
+          "passes": "pull",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.sternocostal-head-of-pectoralis-major",
+          "passes": "pull",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.clavicular-part-of-deltoid",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        }
+      ]
+    },
+    {
+      "id": "forearm-supination",
+      "name": "Forearm Supination",
+      "readout": "Supination",
+      "joint": "forearm-out",
+      "from": 0,
+      "to": 85,
+      "range": "0°–85°",
+      "note": "It begins in the middle position, with the thumb to the front.",
+      "facing": 30,
+      "muscles": [
+        {
+          "slug": "muscle.long-head-of-biceps-brachii",
+          "passes": "turn",
+          "along": [
+            0.75,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.short-head-of-biceps-brachii",
+          "passes": "turn",
+          "along": [
+            0.75,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.supinator",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        }
+      ]
+    },
+    {
+      "id": "forearm-pronation",
+      "name": "Forearm Pronation",
+      "readout": "Pronation",
+      "joint": "forearm-in",
+      "from": 0,
+      "to": 80,
+      "range": "0°–80°",
+      "note": "It begins in the middle position, with the thumb to the front.",
+      "facing": -50,
+      "muscles": [
+        {
+          "slug": "muscle.humeral-head-of-pronator-teres",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.ulnar-head-of-pronator-teres",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.pronator-quadratus",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        }
+      ]
+    },
+    {
+      "id": "elbow-flexion",
+      "name": "Elbow Flexion",
+      "readout": "Flexion",
+      "joint": "elbow",
+      "from": 0,
+      "to": 150,
+      "range": "0°–150°",
+      "facing": 60,
+      "muscles": [
+        {
+          "slug": "muscle.long-head-of-biceps-brachii",
+          "passes": "hinge",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.short-head-of-biceps-brachii",
+          "passes": "hinge",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.brachialis",
+          "passes": "hinge",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.brachioradialis",
+          "passes": "hinge",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.humeral-head-of-pronator-teres",
+          "passes": "hinge",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        }
+      ]
+    },
+    {
+      "id": "elbow-extension",
+      "name": "Elbow Extension",
+      "readout": "Flexion",
+      "joint": "elbow",
+      "from": 150,
+      "to": 0,
+      "range": "150°–0°",
+      "facing": 120,
+      "muscles": [
+        {
+          "slug": "muscle.long-head-of-triceps-brachii",
+          "passes": "turn",
+          "along": [
+            0.75,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.lateral-head-of-triceps-brachii",
+          "passes": "turn",
+          "along": [
+            0.75,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.medial-head-of-triceps-brachii",
+          "passes": "turn",
+          "along": [
+            0.75,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.anconeus",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        }
+      ]
+    },
+    {
+      "id": "knee-flexion",
+      "name": "Knee Flexion",
+      "readout": "Flexion",
+      "joint": "knee",
+      "from": 0,
+      "to": 135,
+      "range": "0°–135°",
+      "facing": 120,
+      "muscles": [
+        {
+          "slug": "muscle.long-head-of-biceps-femoris",
+          "passes": "hinge",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.short-head-of-biceps-femoris",
+          "passes": "hinge",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.semitendinosus",
+          "passes": "hinge",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.semimembranosus",
+          "passes": "hinge",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.gracilis",
+          "passes": "hinge",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.sartorius",
+          "passes": "hinge",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        },
+        {
+          "slug": "muscle.popliteus",
+          "passes": "turn",
+          "along": [
+            0,
+            1
+          ],
+          "share": 1
+        }
+      ]
+    },
+    {
+      "id": "knee-extension",
+      "name": "Knee Extension",
+      "readout": "Flexion",
+      "joint": "knee",
+      "from": 135,
+      "to": 0,
+      "range": "135°–0°",
+      "facing": 60,
+      "muscles": [
+        {
+          "slug": "muscle.rectus-femoris",
+          "passes": "turn",
+          "along": [
+            0.75,
+            1
+          ],
+          "share": 0.62
+        },
+        {
+          "slug": "muscle.vastus-lateralis",
+          "passes": "turn",
+          "along": [
+            0.75,
+            1
+          ],
+          "share": 0.62
+        },
+        {
+          "slug": "muscle.vastus-intermedius",
+          "passes": "turn",
+          "along": [
+            0.75,
+            1
+          ],
+          "share": 0.62
+        },
+        {
+          "slug": "muscle.vastus-medialis",
+          "passes": "turn",
+          "along": [
+            0.75,
+            1
+          ],
+          "share": 0.62
+        }
+      ]
+    }
+  ]
+}

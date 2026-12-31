@@ -68,7 +68,16 @@ describe('anatomy data of the app', () => {
 
   it('gives a muscle and a band of tendon their tabs (INT-160, INT-182)', () => {
     const tabs = ['description', 'isolate', 'slices', 'models'];
-    expect(tabsOf(table.require('muscle.short-head-of-biceps-brachii.left'))).toEqual(tabs);
+    expect(tabsOf(table.require('muscle.short-head-of-biceps-brachii.left'))).toEqual([
+      'description',
+      'isolate',
+      'motion',
+      'slices',
+      'attachments',
+      'models',
+    ]);
+    // A muscle none of whose joints can be moved yet (D-97).
+    expect(tabsOf(table.require('muscle.iliacus.left'))).not.toContain('motion');
     expect(tabsOf(table.require('tendon.linea-alba'))).toEqual(tabs);
     // The group of the two heads shows Description, Isolate and Models (INT-159).
     expect(tabsOf(table.require('group.biceps-brachii.left'))).toEqual([

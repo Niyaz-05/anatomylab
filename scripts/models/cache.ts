@@ -57,7 +57,8 @@ export function saveLevels(file: string, key: string, levels: readonly CachedPie
   writeFileSync(file, Buffer.concat(chunks));
 }
 
-export function loadLevels(file: string, key: string): CachedPiece[][] | null {
+/** What a file holds, if it was made with this key. Without a key: whatever it holds. */
+export function loadLevels(file: string, key?: string): CachedPiece[][] | null {
   if (!existsSync(file)) return null;
   const data = readFileSync(file);
   const length = data.readUInt32LE(0);
@@ -65,7 +66,7 @@ export function loadLevels(file: string, key: string): CachedPiece[][] | null {
     key: string;
     levels: Entry[][];
   };
-  if (header.key !== key) return null;
+  if (key !== undefined && header.key !== key) return null;
   let at = 4 + length;
   const take = <T extends Float32Array | Uint32Array>(
     Type: new (buffer: ArrayBuffer) => T,

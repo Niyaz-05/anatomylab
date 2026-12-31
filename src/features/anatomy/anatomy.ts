@@ -7,7 +7,8 @@ import {
 } from '@/domain/content/tabs';
 import { loadAnatomy } from '@/domain/hierarchy/load';
 import { type AnatomyNode, TREE_KINDS } from '@/domain/hierarchy/schema';
-import { contentKeyOf } from '@/domain/ids';
+import { contentKeyOf, stripSide } from '@/domain/ids';
+import { movingSlugs } from './motionFile';
 
 /**
  * The anatomy data of the app: the hierarchy and the content index, read from
@@ -103,6 +104,34 @@ export function hasSlices(node: AnatomyNode): boolean {
   );
 }
 
+/**
+ * The group of which a muscle is a head or a part: the long head of the biceps
+ * belongs to the biceps, while the biceps and the brachialis share a
+ * compartment and are two muscles. The IDs say which it is.
+ */
+export function wholeMuscleOf(node: AnatomyNode): AnatomyNode | undefined {
+  const parent = node.parentId === null ? undefined : table.get(node.parentId);
+  const whole = parent?.kind === 'group' ? parent.id.split('.')[1] : undefined;
+  const own = node.id.split('.')[1] ?? '';
+  return whole !== undefined && own.endsWith(`-of-${whole}`) ? parent : undefined;
+}
+
+/**
+ * The muscles whose origins, insertions and movements are listed for a muscle:
+ * all heads of the muscle it belongs to, as the reference lists them (INT-164),
+ * or the muscle alone. Empty for everything else, also for the group of the
+ * heads, which has no such sections (INT-159).
+ */
+export function headsOf(node: AnatomyNode): readonly AnatomyNode[] {
+  if (node.kind !== 'muscle') return [];
+  const whole = wholeMuscleOf(node);
+  if (!whole) return node.meshIds.length > 0 ? [node] : [];
+  // A muscle of the midline or of the trunk has the heads of both sides in one group.
+  return table
+    .children(whole.id)
+    .filter((head) => head.kind === 'muscle' && head.side === node.side);
+}
+
 /** Rows shown under a node in the anatomy tree. */
 export function treeChildrenOf(nodeId: string): readonly AnatomyNode[] {
   return table.children(nodeId).filter((node) => TREE_KINDS.has(node.kind));
@@ -120,6 +149,9 @@ export function tabsOf(node: AnatomyNode): TabId[] {
   const derived: TabId[] = table.meshIds(node.id).length > 0 ? ['models'] : [];
   if (jointSurfacesOf(node).length > 0) derived.push('surfaces');
   if (hasSlices(node)) derived.push('slices');
+  const heads = headsOf(node);
+  if (heads.length > 0) derived.push('attachments');
+  if (heads.some((head) => movingSlugs.has(stripSide(head.id)))) derived.push('motion');
   return getAvailableTabs({
     hasMeshes: node.kind !== 'system' && table.meshIds(node.id).length > 0,
     contentTabs: contentIndex.entries[contentKeyOf(node)]?.tabs,

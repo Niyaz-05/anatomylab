@@ -50,6 +50,12 @@ export type PaintArea =
   | { readonly type: 'facingFrom'; readonly meshIds: readonly string[]; readonly inward?: boolean }
   /** Everything within `within` metres of other meshes. */
   | { readonly type: 'near'; readonly meshIds: readonly string[]; readonly within: number }
+  /**
+   * Everything within `radius` metres of any of the points (x, y, z one after
+   * the other, in metres of the model): a place that was measured, such as the
+   * attachment of a muscle (D-96).
+   */
+  | { readonly type: 'dabs'; readonly points: readonly number[]; readonly radius: number }
   /** Inside every one of the areas. */
   | { readonly type: 'all'; readonly of: readonly PaintArea[] }
   /** Inside at least one of the areas. */
@@ -276,6 +282,13 @@ export function fieldOf(area: PaintArea, subject: AreaSubject): Float32Array {
       const nearest = new NearestVertex(lists, area.within * 2);
       for (let i = 0; i < count; i += 1) {
         field[i] = area.within - nearest.distance(px(i), py(i), pz(i));
+      }
+      return field;
+    }
+    case 'dabs': {
+      const nearest = new NearestVertex([area.points], area.radius * 2);
+      for (let i = 0; i < count; i += 1) {
+        field[i] = area.radius - nearest.distance(px(i), py(i), pz(i));
       }
       return field;
     }

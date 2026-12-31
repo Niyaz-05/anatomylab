@@ -209,13 +209,15 @@ describe('content schema', () => {
 
 describe('tab rules', () => {
   it('lists the tabs in the on-screen order with a label for each', () => {
-    expect(TAB_IDS.slice(0, 7)).toEqual([
+    expect(TAB_IDS.slice(0, 9)).toEqual([
       'description',
       'isolate',
+      'motion',
       'parts',
       'surfaces',
       'landmarks',
       'slices',
+      'attachments',
       'models',
     ]);
     for (const tab of TAB_IDS) expect(TAB_LABELS[tab]).toBeTruthy();
