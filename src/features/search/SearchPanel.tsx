@@ -6,6 +6,7 @@ import { LibraryCard } from '@/features/library/LibraryCard';
 import { PANEL_BUTTON } from '@/features/sidebar/panelRegion';
 import { openStudy } from '@/features/study/open';
 import { useLibraryStore } from '@/stores/library';
+import { useQuizShelf } from '@/stores/quizShelf';
 import { useUiStore } from '@/stores/ui';
 import {
   type CardHit,
@@ -25,6 +26,7 @@ const FIRST_ROWS = 40;
 /** The results for the word that was looked for last, once everything is there. */
 function useResults(searched: string): SearchResults | null {
   const saved = useLibraryStore((state) => state.screens);
+  const ownQuizzes = useQuizShelf((state) => state.own);
   const [entries, setEntries] = useState<Awaited<ReturnType<typeof loadEntries>> | null>(null);
   const wanted = searched !== '';
   useEffect(() => {
@@ -39,8 +41,8 @@ function useResults(searched: string): SearchResults | null {
   }, [wanted]);
   return useMemo(() => {
     if (!wanted) return NO_RESULTS;
-    return entries ? searchAll(searched, entries, saved) : null;
-  }, [wanted, searched, entries, saved]);
+    return entries ? searchAll(searched, entries, saved, ownQuizzes) : null;
+  }, [wanted, searched, entries, saved, ownQuizzes]);
 }
 
 function choose(hit: StructureHit): void {
@@ -154,6 +156,8 @@ export function SearchPanel() {
     ? [
         { id: 'all', label: 'All' },
         ...(results.structures > 0 ? [{ id: 'structures', label: 'Structures' }] : []),
+        ...(results.questions.length > 0 ? [{ id: 'questions', label: 'Questions' }] : []),
+        ...(results.quizzes.length > 0 ? [{ id: 'quizzes', label: 'Quizzes' }] : []),
         ...(results.screens.length > 0 ? [{ id: 'screens', label: 'Screens' }] : []),
         ...(results.videos.length > 0 ? [{ id: 'videos', label: 'Videos' }] : []),
       ]
@@ -207,6 +211,12 @@ export function SearchPanel() {
                   <Rows key={`${searched}:${group.title}`} group={group} />
                 ))
               : null}
+            {has('questions') && results.questions.length > 0 ? (
+              <Cards title="Questions" hits={results.questions} />
+            ) : null}
+            {has('quizzes') && results.quizzes.length > 0 ? (
+              <Cards title="Quizzes" hits={results.quizzes} />
+            ) : null}
             {has('screens') && results.screens.length > 0 ? (
               <Cards title="Screens" hits={results.screens} />
             ) : null}

@@ -280,16 +280,30 @@ addendum, ADD-99 to ADD-108.
 | F-22, INT-116, ADD-102                         | The Models tab of a bone                                                                            | done                                                                                                          |
 | F-25, F-26, INT-065, INT-066, INT-115, ADD-106 | Treatments, Conditions, Exercises, Stretches; the player with speed, line, volume and captions      | the player is done (D-82). **Partial**: the lists hold our sample texts, and the only video is a test pattern |
 | F-14, DR-40, INT-053, INT-120                  | Hearing a name                                                                                      | done with the voice of the device (D-82); no recordings                                                       |
-| F-39, INT-131, ADD-103, ADD-104                | Search over everything                                                                              | done for structures, places, screens and videos (D-83); questions and quizzes with Phase 7                    |
+| F-39, INT-131, ADD-103, ADD-104                | Search over everything                                                                              | done for structures, places, screens and videos (D-83); questions and quizzes: section 10                     |
 | F-41, INT-133, ADD-105                         | Library: tabs, Sort, Filter, cards                                                                  | done (D-84); Courses and Radiology are empty                                                                  |
 | F-43, DR-38, INT-135, ADD-108                  | Save Screen: title, place, picture, model, description                                              | done (D-85), on this device only                                                                              |
 | F-44, INT-002, INT-004, ADD-107                | Hub and Recents                                                                                     | done (D-86); Brain Sections, Radiology and Courses are dimmed                                                 |
 
-## 10. Deferred to later phases (nothing built)
+## 10. Phase 7: quizzes
+
+The brief gives Phase 7 these references: DR-39, F-40; the recording of 24 July shows them in
+INT-131 to INT-133.
+
+| ID               | What                                                                                                                   | Status                                                                      |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| F-40, INT-132    | The start panel: 0/8, title, level, round button, Description, Objectives, author; the cross leads back to the library | done (D-87)                                                                 |
+| F-40             | The questions and the result                                                                                           | done as **our design**: nobody has seen them in the reference (D-87)        |
+| DR-39            | Quizzes as content: level, description, objectives, questions with explanations                                        | done for ten quizzes of our own, marked as samples; nobody has checked them |
+| INT-131, ADD-103 | Questions and Quizzes in the search                                                                                    | done; of the questions only those whose words say what they are about       |
+| INT-133, ADD-105 | The quizzes and the card "New Quiz" in the library under Content                                                       | done; what the card opens is **our design** (D-89)                          |
+| ADD-107          | A quiz in Recents                                                                                                      | done                                                                        |
+
+## 11. Deferred to later phases (nothing built)
 
 | Phase                     | IDs                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------- |
 | 5 · tools                 | F-36 and F-38b (Fracture, Growth, Spurs, Pain): waiting for the owner                       |
 | 6 · what is still missing | DR-12 (a female body), DR-07; recordings of the names, real videos, further detailed models |
-| 7 · quizzes               | DR-39; F-40                                                                                 |
+| 7 · what is still missing | questions written by the user; a check by an anatomist                                      |
 | 8 · muscular system       | DR-47–52; F-49–57                                                                           |

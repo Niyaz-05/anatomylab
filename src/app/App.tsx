@@ -7,6 +7,7 @@ import { createBrowserStorage } from '@/platform/storage';
 import { registerServiceWorker } from '@/platform/pwa/registerServiceWorker';
 import { useLibraryStore } from '@/stores/library';
 import { usePreferencesStore } from '@/stores/preferences';
+import { useQuizShelf } from '@/stores/quizShelf';
 import { AppShell } from './AppShell';
 import { APP_NAME, STORAGE_NAMESPACE } from './config';
 import { AboutPage } from './pages/AboutPage';
@@ -24,6 +25,7 @@ function usePreferences(): void {
     const storage = createBrowserStorage(STORAGE_NAMESPACE);
     void usePreferencesStore.getState().hydrate(storage);
     void useLibraryStore.getState().hydrate(storage);
+    void useQuizShelf.getState().hydrate(storage);
   }, []);
 
   useEffect(() => {

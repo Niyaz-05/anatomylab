@@ -12,11 +12,12 @@ the open **BodyParts3D** data set (© The Database Center for Life Science, CC B
 **Status:** Phase 0 (foundation), Phase 1 (viewer and camera), Phase 2 (Anatomy Tree,
 search, path and selection sheet), Phase 3 (hide, fade, the others, system layers and Undo
 for all of it), Phase 4 (Isolate, the places of a bone, Slices), Phase 5 (labels, cut, pen,
-text box, sketch, import) and Phase 6 (models picker, a detailed model of bone tissue, search,
-library, Save Screen, Hub) are built, and the placeholder skeleton has been replaced by a real
-model. See `docs/PHASE_0_REPORT.md`, `docs/SKELETON_MODEL_REPORT.md`,
+text box, sketch, import), Phase 6 (models picker, a detailed model of bone tissue, search,
+library, Save Screen, Hub) and Phase 7 (quizzes) are built, and the placeholder skeleton has been
+replaced by a real model. See `docs/PHASE_0_REPORT.md`, `docs/SKELETON_MODEL_REPORT.md`,
 `docs/PHASE_1_REPORT.md`, `docs/PHASE_2_REPORT.md`, `docs/PHASE_3_REPORT.md`,
-`docs/PHASE_4_REPORT.md`, `docs/PHASE_5_REPORT.md` and `docs/PHASE_6_REPORT.md`.
+`docs/PHASE_4_REPORT.md`, `docs/PHASE_5_REPORT.md`, `docs/PHASE_6_REPORT.md` and
+`docs/PHASE_7_REPORT.md`.
 
 ## Run it
 
@@ -52,7 +53,7 @@ Then open <http://localhost:5173>.
 | `pnpm models:fetch`  | Download the BodyParts3D source files the skeleton is built from (about 41 MB) |
 | `pnpm models:build`  | Build the model files in `public/assets/` from them (about nine minutes)       |
 | `pnpm models:detail` | Compute the detailed model of bone tissue (about ten minutes)                  |
-| `pnpm pictures`      | Take the pictures of the models and the atlas from the running app             |
+| `pnpm pictures`      | Take the pictures of the models, atlas and quizzes from the app                |
 | `pnpm icons:build`   | Re-render the app icons from `public/favicon.svg`                              |
 | `pnpm verify`        | lint, typecheck, content check, assets check and unit tests in one go          |
 

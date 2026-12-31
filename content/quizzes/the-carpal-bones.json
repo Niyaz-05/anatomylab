@@ -1,0 +1,121 @@
+{
+  "id": "quiz.the-carpal-bones",
+  "order": 6,
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project"
+  },
+  "title": "The Carpal Bones",
+  "level": "intermediate",
+  "regionId": "model.upper-limb-right",
+  "description": "The eight small bones of the wrist, seen from the palm.",
+  "objectives": [
+    "Find and name the carpal bones",
+    "Know the two rows they lie in",
+    "Say which of them meet the radius"
+  ],
+  "cover": "group.carpal-bones.right",
+  "parts": ["hand"],
+  "view": {
+    "show": ["group.bones-of-hand.right"],
+    "frame": ["group.carpal-bones.right", "group.metacarpal-bones.right"]
+  },
+  "questions": [
+    {
+      "type": "name-structure",
+      "key": "scaphoid",
+      "prompt": "Which bone of the wrist is marked?",
+      "subject": "bone.scaphoid-bone.right",
+      "others": ["bone.lunate-bone", "bone.trapezium-bone", "bone.capitate-bone"],
+      "explanation": "The scaphoid lies on the side of the thumb. It is the carpal bone that breaks most often."
+    },
+    {
+      "type": "identify-structure",
+      "key": "pisiform",
+      "prompt": "Find the pisiform bone.",
+      "answer": "bone.pisiform-bone",
+      "explanation": "The pisiform is small and round like a pea. It lies on the palm side of the triquetrum, inside a tendon."
+    },
+    {
+      "type": "name-structure",
+      "key": "hamate",
+      "prompt": "Which bone of the wrist is marked?",
+      "subject": "bone.hamate-bone.right",
+      "others": ["bone.capitate-bone", "bone.triquetrum-bone", "bone.trapezoid-bone"],
+      "explanation": "The hamate lies on the side of the little finger. The hook on its palm side gives it its name."
+    },
+    {
+      "type": "identify-structure",
+      "key": "capitate",
+      "prompt": "Find the capitate bone.",
+      "answer": "bone.capitate-bone",
+      "explanation": "The capitate is the largest carpal bone. It stands in the middle of the wrist, in line with the middle finger."
+    },
+    {
+      "type": "single-choice",
+      "key": "number",
+      "prompt": "How many carpal bones does each hand have?",
+      "options": [
+        {
+          "key": "8",
+          "text": "8"
+        },
+        {
+          "key": "5",
+          "text": "5"
+        },
+        {
+          "key": "7",
+          "text": "7"
+        },
+        {
+          "key": "10",
+          "text": "10"
+        }
+      ],
+      "answer": "8",
+      "explanation": "They lie in two rows of four."
+    },
+    {
+      "type": "name-structure",
+      "key": "lunate",
+      "prompt": "Which bone of the wrist is marked?",
+      "subject": "bone.lunate-bone.right",
+      "others": ["bone.scaphoid-bone", "bone.triquetrum-bone", "bone.capitate-bone"],
+      "explanation": "The lunate lies in the middle of the row next to the forearm. From the side it is shaped like a half moon."
+    },
+    {
+      "type": "identify-structure",
+      "key": "trapezium",
+      "prompt": "Find the trapezium.",
+      "answer": "bone.trapezium-bone",
+      "explanation": "The trapezium carries the metacarpal bone of the thumb. The saddle joint between them lets the thumb face the fingers."
+    },
+    {
+      "type": "single-choice",
+      "key": "radius",
+      "prompt": "Which carpal bones lie against the lower end of the radius?",
+      "options": [
+        {
+          "key": "scaphoid-and-lunate",
+          "text": "Scaphoid and lunate"
+        },
+        {
+          "key": "trapezium-and-trapezoid",
+          "text": "Trapezium and trapezoid"
+        },
+        {
+          "key": "pisiform-and-hamate",
+          "text": "Pisiform and hamate"
+        },
+        {
+          "key": "capitate-and-hamate",
+          "text": "Capitate and hamate"
+        }
+      ],
+      "answer": "scaphoid-and-lunate",
+      "explanation": "The scaphoid and the lunate meet the radius. The triquetrum faces the disc beside it."
+    }
+  ]
+}

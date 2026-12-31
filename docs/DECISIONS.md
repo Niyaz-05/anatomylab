@@ -1560,6 +1560,49 @@ The behaviour follows the research and the look of 28 December (ADD-99 to ADD-10
 - Recents keeps the last twelve things on this device. Ours: the number was not seen.
 - What has nothing behind it (Brain Sections, Radiology, Courses) is dimmed and says so.
 
+## Quizzes (Phase 7)
+
+The owner has seen the question screens as a demo before they were built
+(`docs/PHASE_7_PROPOSAL.md`) and answered "Build it" on 30 December 2026.
+
+### D-87 A quiz takes the whole window
+
+- **As in the reference (INT-131 to INT-133)**: the start panel, the cards in the library under
+  Content and in the search, the card "New Quiz" in front of them.
+- **Ours**: everything from the first question to the result. Four kinds of question: find a bone
+  by clicking it, name a marked bone, name a marked place, and a written question.
+- The model is a `stage`, as in a study mode (D-67): the main view, the selection, what is hidden
+  and what is written on it are not touched, and nothing in a quiz is a step for Undo. It is
+  always the body; a detailed model that was open is there again afterwards.
+- Nothing on the screen says the name that is asked for: no path, sheet, tree or search. The box
+  under "Find it" says that a bone is chosen, not which one.
+- **From where a bone is seen** is written once for each group of bones
+  (`src/features/quiz/scenes.ts`), and for a place on a bone in `placeSides.ts`. A test draws every
+  one of these views and counts the pixels of what is marked (`scripts/quizzes.test.ts`). The three
+  ossicles of the ear and the palatine bone are never marked: they cannot be seen well enough from
+  outside.
+- "Find it" begins with the view of the whole quiz, so that the view does not tell where to look.
+  After a wrong answer it turns to the right bone; Home brings back how the question began.
+- Right is green and wrong is red, always with a sign and a word beside the colour.
+- Two small buttons go through the bones from the top down, for those who cannot click on the
+  model.
+
+### D-88 What is kept of a quiz
+
+- The last and the best result of each quiz, and the quizzes of one's own, in the browser of this
+  device. Nothing is sent anywhere (hard rule 10).
+- Only a whole round counts as a result. "Only the wrong ones", and a single question opened from
+  the search, do not.
+- Leaving in the middle asks first, because the answers of that round are not kept.
+
+### D-89 New Quiz
+
+- **Ours**; only the card was seen (INT-133). It asks for a part of the body, a title, the kinds of
+  question and their number, and puts the questions together from the tree, from the places of the
+  bones and from the written questions of our own quizzes.
+- Wrong names come from the same group of bones first, so that they are worth thinking about.
+- Writing questions of one's own is not part of it.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
@@ -1653,10 +1696,15 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-84 | **No download sign and no choosing of several cards**                                                                                             | Nothing to download; the second was seen, not tried                                                                 |
 | D-85 | **What a saved screen holds, and that its picture leaves out what is laid over the view**                                                         | Not looked at                                                                                                       |
 | D-86 | **Recents keeps twelve entries; the Hub has a tile for Help & About**                                                                             | The number was not seen                                                                                             |
+| D-87 | **The questions, the answer and the result of a quiz**                                                                                            | No question was seen; approved by the owner as a demo                                                               |
+| D-87 | **Two buttons that go through the bones in view**                                                                                                 | A way without a mouse; approved with the demo                                                                       |
+| D-87 | **A question found by the search is asked alone**                                                                                                 | Seen as a card (INT-131), not tried                                                                                 |
+| D-88 | **The last and the best result, on this device only**                                                                                             | Not seen                                                                                                            |
+| D-89 | **What "New Quiz" asks for**                                                                                                                      | Only the card was seen                                                                                              |
 
 ## Open questions
 
 Collected in the section "Questions for you" of each report: `docs/PHASE_0_REPORT.md`,
 `docs/SKELETON_MODEL_REPORT.md`, `docs/PHASE_1_REPORT.md`, `docs/PHASE_2_REPORT.md`,
-`docs/PHASE_3_REPORT.md`, `docs/PHASE_4_REPORT.md`, `docs/PHASE_5_REPORT.md` and
-`docs/PHASE_6_REPORT.md`.
+`docs/PHASE_3_REPORT.md`, `docs/PHASE_4_REPORT.md`, `docs/PHASE_5_REPORT.md`,
+`docs/PHASE_6_REPORT.md` and `docs/PHASE_7_REPORT.md`.

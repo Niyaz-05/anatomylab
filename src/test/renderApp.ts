@@ -10,6 +10,8 @@ import { setViewerHandle, setViewerUnavailable } from '@/features/viewport/viewe
 import { actions, resetModelState, setCameraFramer } from '@/stores/actions';
 import { resetLibrary } from '@/stores/library';
 import { DEFAULT_PREFERENCES, usePreferencesStore } from '@/stores/preferences';
+import { resetQuizState } from '@/stores/quiz';
+import { resetQuizShelf } from '@/stores/quizShelf';
 import { resetStudyState } from '@/stores/study';
 import { resetToolsState } from '@/stores/tools';
 import { DEFAULT_TAB, useUiStore } from '@/stores/ui';
@@ -32,6 +34,8 @@ export function resetApp(): void {
   resetStudyState();
   resetToolsState();
   resetLibrary();
+  resetQuizState();
+  resetQuizShelf();
   resetSearch();
   forgetParked();
   usePlayerStore.getState().close();

@@ -44,6 +44,7 @@ import type {
   StageTurn,
   SurfaceStroke,
   Vec3Tuple,
+  Verdict,
   ViewerDebugApi,
   ViewerHandle,
   ViewerTheme,
@@ -61,6 +62,8 @@ export interface ViewerCanvasProps {
   /** Meshes that are not listed are visible. */
   displayStates: ReadonlyMap<string, MeshDisplayState>;
   selectedMeshIds: ReadonlySet<string>;
+  /** Meshes marked as a right or a wrong answer; they lose the colour of the selection for it. */
+  verdicts?: ReadonlyMap<string, Verdict> | undefined;
   /** The pose the view starts in, and the pose it is asked to move to. */
   pose: ViewPose;
   /** Raise this number to move the view to `pose`. */
@@ -130,6 +133,7 @@ const KEPT_PICTURE_STYLE = {
 } as const;
 
 const NO_MESHES: ReadonlySet<string> = new Set();
+const NO_VERDICTS: ReadonlyMap<string, Verdict> = new Map();
 const NO_CUTS: readonly CutShape[] = [];
 const NO_STROKES: readonly SurfaceStroke[] = [];
 const NO_GUESTS: readonly GuestObject[] = [];
@@ -254,6 +258,7 @@ interface Shown {
   readonly model: Model | null;
   readonly states: ReadonlyMap<string, MeshDisplayState>;
   readonly selected: ReadonlySet<string>;
+  readonly verdicts: ReadonlyMap<string, Verdict>;
   readonly stageKey: string | undefined;
   readonly turn: number | undefined;
   readonly paintKey: string | undefined;
@@ -362,26 +367,50 @@ function leftOf(model: Model, meshId: string): number | null {
   return whole && shown ? areaOf(shown) / areaOf(whole) : null;
 }
 
+/** The view of a stage, and what goes with it. */
+interface StageView {
+  readonly pose: ViewPose;
+  /** What zooming is measured against. */
+  readonly scope: { readonly home: ViewPose; readonly centre: Vec3Tuple };
+  /** What the view is fitted to: its middle. */
+  readonly centre: Vec3Tuple;
+  /** Fitted to a part of the stage the view turns about that part; otherwise about the stage. */
+  readonly pivot: Vec3Tuple | null;
+}
+
 /**
- * The view that shows a stage from one side, in the part of the canvas that
- * is left free. Null when none of its meshes has a shape.
+ * The view that shows a stage from the side it was last sent to, and from the
+ * front before that, in the part of the canvas that is left free. It can be
+ * fitted to a part of the stage; zooming is then still measured against all of
+ * it. Null when none of the meshes has a shape.
  */
-function frameStage(
+function viewOfStage(
   model: Model,
   stage: Stage,
+  turn: StageTurn | undefined,
   element: HTMLElement,
   camera: PerspectiveCamera,
   covered: number,
-  side: FrameOptions['side'],
   from: ViewPose,
-): Framing | null {
-  const box = model.boundsOf(stage.meshIds);
-  if (!box) return null;
-  return frameBox(
-    box,
-    { ...freeSizeOf(element, covered), tanHalfFov: Math.tan((camera.fov * Math.PI) / 360) },
-    { side, from, minHeight: STAGE_MIN_HEIGHT },
-  );
+): StageView | null {
+  const fitted = (meshIds: readonly string[], side: FrameOptions['side']): Framing | null => {
+    const box = model.boundsOf(meshIds);
+    if (!box) return null;
+    return frameBox(
+      box,
+      { ...freeSizeOf(element, covered), tanHalfFov: Math.tan((camera.fov * Math.PI) / 360) },
+      { side, from, minHeight: STAGE_MIN_HEIGHT },
+    );
+  };
+  const framing = fitted(turn?.meshIds ?? stage.meshIds, turn?.direction ?? 'front');
+  if (!framing) return null;
+  const whole = turn?.meshIds ? (fitted(stage.meshIds, 'front') ?? framing) : framing;
+  return {
+    pose: framing.pose,
+    scope: { home: whole.pose, centre: whole.centre },
+    centre: framing.centre,
+    pivot: turn?.meshIds ? framing.centre : null,
+  };
 }
 
 /**
@@ -466,7 +495,9 @@ function drawSnapshot(
   for (const extra of view.extras) extra.visible = true;
   camera.near = near;
   takeBack();
-  if (view.shown.model === model) model.apply(view.shown.states, view.shown.selected);
+  if (view.shown.model === model) {
+    model.apply(view.shown.states, view.shown.selected, view.shown.verdicts);
+  }
   view.painter.apply(view.paint);
   // The camera goes back to the view, and the view is drawn again before the
   // browser shows the canvas: the corner is never seen.
@@ -478,6 +509,7 @@ function Scene({
   model,
   displayStates,
   selectedMeshIds,
+  verdicts = NO_VERDICTS,
   pose,
   moveRequest,
   pivot,
@@ -518,6 +550,7 @@ function Scene({
     model: null,
     states: displayStates,
     selected: selectedMeshIds,
+    verdicts,
     stageKey: undefined,
     turn: undefined,
     paintKey: undefined,
@@ -549,6 +582,7 @@ function Scene({
     homePose,
     beside,
     stage,
+    stageTurn,
     covered: covered ?? 0,
     paint: paint ?? null,
     reducedMotion,
@@ -588,19 +622,8 @@ function Scene({
     let stageKey = was.stageKey;
     const freeSize = freeSizeOf(element, current.covered);
     const free = `${freeSize.width}x${freeSize.height}`;
-    /** The stage from the side it was last sent to. */
-    const reframe = (): Framing | null =>
-      stage
-        ? frameStage(
-            model,
-            stage,
-            element,
-            camera,
-            current.covered,
-            stageTurn?.direction ?? 'front',
-            pose,
-          )
-        : null;
+    const reframe = (): StageView | null =>
+      stage ? viewOfStage(model, stage, stageTurn, element, camera, current.covered, pose) : null;
     if (active) {
       active.setDamping(!reducedMotion);
       // What covers the left of the canvas counts like a picture that goes on
@@ -610,9 +633,8 @@ function Scene({
         // Something else is shown: the view takes its place at once, under the fade.
         if (stage) {
           if (was.stageKey === undefined) mainPivotRef.current = active.turnsAbout();
-          const framing = frameStage(model, stage, element, camera, current.covered, 'front', pose);
-          if (framing)
-            active.setScope({ home: framing.pose, centre: framing.centre }, framing.pose);
+          const view = reframe();
+          if (view) active.setScope(view.scope, view.pose, view.pivot);
         } else {
           // The whole model again, as it was left (ADD-77).
           active.setScope(
@@ -627,18 +649,15 @@ function Scene({
         active.setScope({ home: homePose, centre: model.centre }, pose, null);
       } else if (stage) {
         if (stageTurn && stageTurn.request !== was.turn) {
-          const framing = reframe();
-          if (framing) active.moveTo(framing.pose, framing.centre);
+          const view = reframe();
+          if (view) active.moveTo(view.pose, view.centre);
         } else if (free !== was.free) {
           // The window has another shape, or the text beside the picture went
           // or came: the structure is fitted to the room there is now, unless
           // the user has chosen a view of their own.
-          const framing = reframe();
-          const setup = framing ? { home: framing.pose, centre: framing.centre } : null;
-          if (framing && setup) {
-            if (active.movedByUser) active.setLimits(setup);
-            else active.setScope(setup, framing.pose);
-          }
+          const view = reframe();
+          if (view && active.movedByUser) active.setLimits(view.scope);
+          else if (view) active.setScope(view.scope, view.pose, view.pivot);
         }
       } else if (moveRequest !== previous.moveRequest) {
         active.moveTo(pose, pivot);
@@ -651,9 +670,10 @@ function Scene({
       cutAnew ||
       was.model !== model ||
       was.states !== displayStates ||
-      was.selected !== selectedMeshIds
+      was.selected !== selectedMeshIds ||
+      was.verdicts !== verdicts
     ) {
-      model.apply(displayStates, selectedMeshIds);
+      model.apply(displayStates, selectedMeshIds, verdicts);
       invalidate();
     }
     // The places of a list are painted at once, without a fade: only colours change.
@@ -665,6 +685,7 @@ function Scene({
       model,
       states: displayStates,
       selected: selectedMeshIds,
+      verdicts,
       stageKey,
       turn: stageTurn?.request,
       paintKey: paint?.key,
@@ -716,16 +737,16 @@ function Scene({
     );
     // A view that begins with a stage (the page was built with one open) frames it now.
     if (start.stage) {
-      const framing = frameStage(
+      const view = viewOfStage(
         start.model,
         start.stage,
+        start.stageTurn,
         element,
         camera,
         start.covered,
-        'front',
         start.pose,
       );
-      if (framing) created.setScope({ home: framing.pose, centre: framing.centre }, framing.pose);
+      if (view) created.setScope(view.scope, view.pose, view.pivot);
       shownRef.current = { ...shownRef.current, stageKey: start.stage.key };
     }
     controllerRef.current = created;
@@ -903,6 +924,7 @@ function Scene({
         model.hit(camera, (x / size.width) * 2 - 1, 1 - (y / size.height) * 2)?.meshId ?? null,
       displayOf: (meshId) => model.displayOf(meshId) ?? null,
       marked: (meshId) => model.isMarked(meshId),
+      verdictOf: (meshId) => model.verdictOf(meshId),
       project: (point) => {
         camera.updateMatrixWorld();
         const seen = new Vector3(...point).project(camera);

@@ -1,0 +1,82 @@
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.field input,
+.field select {
+  min-height: var(--size-control);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  padding: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.choice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--size-control-sm);
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.choice[data-none] {
+  color: var(--color-text-subtle);
+  cursor: default;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+.count {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--size-control);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.count:has(:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-surface-3);
+  font-weight: var(--weight-semibold);
+}
+
+.count:has(:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.note {
+  min-height: 1.4em;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

@@ -1,14 +1,18 @@
 import clsx from 'clsx';
-import { ArrowDownUp, ListFilter, Search } from 'lucide-react';
+import { ArrowDownUp, CirclePlus, ListFilter, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { Button, IconButton, SearchField, TabList, TabPanel, TabsRoot } from '@/design-system';
 import { findWords, wordsOf } from '@/domain/search/textMatch';
 import { placeInPicker, titleOf } from '@/features/models/catalogue';
+import { NewQuizDialog } from '@/features/quiz/NewQuizDialog';
+import { openQuiz } from '@/features/quiz/open';
 import { useLibraryStore } from '@/stores/library';
+import { useQuizShelf } from '@/stores/quizShelf';
 import { cardsOf, type SortId, sortCards, SORTS } from './cards';
 import styles from './Library.module.css';
 import { LibraryCard } from './LibraryCard';
-import { belongsTo, EMPTY, LIBRARY_TABS } from './shelves';
+import { belongsTo, EMPTY, LIBRARY_TABS, SHELF_OF_QUIZZES } from './shelves';
 
 interface Filter {
   /** Null: every model. */
@@ -24,16 +28,24 @@ const NO_FILTER: Filter = { modelId: null, favourites: false, groupId: null };
  * line with the number found, and the cards. Escape closes the sort list or
  * the filter that is open; otherwise it belongs to the page.
  */
-export function LibraryScreen({ startTab = 'atlas' }: { startTab?: string | undefined }) {
+export function LibraryScreen({
+  tab,
+  onTabChange,
+}: {
+  readonly tab: string;
+  readonly onTabChange: (id: string) => void;
+}) {
   const saved = useLibraryStore((state) => state.screens);
+  const ownQuizzes = useQuizShelf((state) => state.own);
   const groups = useLibraryStore((state) => state.groups);
   const favourites = useLibraryStore((state) => state.favourites);
-  const [tab, setTab] = useState(startTab);
   const [sort, setSort] = useState<SortId>('suggested');
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [open, setOpen] = useState<'sort' | 'filter' | null>(null);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
+  const [making, setMaking] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (open === null) return;
@@ -48,7 +60,10 @@ export function LibraryScreen({ startTab = 'atlas' }: { startTab?: string | unde
     };
   }, [open]);
 
-  const inTab = useMemo(() => cardsOf(saved).filter((card) => belongsTo(card, tab)), [saved, tab]);
+  const inTab = useMemo(
+    () => cardsOf(saved, ownQuizzes).filter((card) => belongsTo(card, tab)),
+    [saved, ownQuizzes, tab],
+  );
   const words = wordsOf(query);
   const found = sortCards(
     inTab.filter(
@@ -69,7 +84,7 @@ export function LibraryScreen({ startTab = 'atlas' }: { startTab?: string | unde
     <TabsRoot
       value={tab}
       onValueChange={(id) => {
-        setTab(id);
+        onTabChange(id);
         setOpen(null);
         setFilter(NO_FILTER);
       }}
@@ -208,6 +223,20 @@ export function LibraryScreen({ startTab = 'atlas' }: { startTab?: string | unde
                   {found.length === 1 ? '1 result' : `${found.length} results`}
                 </p>
                 <ul className={styles.cards}>
+                  {tab === 'content' ? (
+                    // It comes before the quizzes, as in the reference (INT-133).
+                    <li className={clsx(styles.card, styles.make)}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMaking(true);
+                        }}
+                      >
+                        <CirclePlus aria-hidden="true" />
+                        New Quiz
+                      </button>
+                    </li>
+                  ) : null}
                   {found.map((card) => (
                     <LibraryCard key={card.id} card={card} />
                   ))}
@@ -217,6 +246,17 @@ export function LibraryScreen({ startTab = 'atlas' }: { startTab?: string | unde
           </>
         )}
       </TabPanel>
+      {making ? (
+        <NewQuizDialog
+          onClose={() => {
+            setMaking(false);
+          }}
+          onMade={(quiz) => {
+            setMaking(false);
+            if (openQuiz(quiz.id, SHELF_OF_QUIZZES)) void navigate('/');
+          }}
+        />
+      ) : null}
     </TabsRoot>
   );
 }

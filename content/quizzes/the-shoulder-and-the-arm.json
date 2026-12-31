@@ -1,0 +1,123 @@
+{
+  "id": "quiz.the-shoulder-and-the-arm",
+  "order": 4,
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project"
+  },
+  "title": "The Shoulder and the Arm",
+  "level": "beginner",
+  "regionId": "model.upper-limb-right",
+  "description": "The large bones from the shoulder to the wrist.",
+  "objectives": [
+    "Find the bones of the shoulder and the arm",
+    "Tell the radius from the ulna",
+    "Know which bones meet in the shoulder joint"
+  ],
+  "cover": "bone.humerus.right",
+  "parts": ["arm"],
+  "view": {
+    "show": ["group.bones-of-upper-limb.right"]
+  },
+  "questions": [
+    {
+      "type": "identify-structure",
+      "key": "clavicle",
+      "prompt": "Find the collarbone (clavicle).",
+      "answer": "bone.clavicle",
+      "explanation": "The clavicle lies across the top of the chest, between the sternum and the scapula."
+    },
+    {
+      "type": "name-structure",
+      "key": "scapula",
+      "prompt": "Which bone is marked?",
+      "subject": "bone.scapula.right",
+      "others": ["bone.clavicle", "bone.humerus", "bone.radius"],
+      "explanation": "The scapula, the shoulder blade, lies behind the chest. It carries the socket of the shoulder joint."
+    },
+    {
+      "type": "identify-structure",
+      "key": "ulna",
+      "prompt": "Find the ulna.",
+      "answer": "bone.ulna",
+      "explanation": "The ulna lies on the side of the little finger. Its upper end forms the point of the elbow."
+    },
+    {
+      "type": "single-choice",
+      "key": "thumb-side",
+      "prompt": "Which bone of the forearm lies on the side of the thumb?",
+      "options": [
+        {
+          "key": "radius",
+          "text": "Radius"
+        },
+        {
+          "key": "ulna",
+          "text": "Ulna"
+        },
+        {
+          "key": "humerus",
+          "text": "Humerus"
+        },
+        {
+          "key": "scaphoid-bone",
+          "text": "Scaphoid bone"
+        }
+      ],
+      "answer": "radius",
+      "explanation": "The radius lies on the side of the thumb. It turns round the ulna when the palm is turned down."
+    },
+    {
+      "type": "name-place",
+      "key": "greater-tubercle",
+      "prompt": "Which landmark of the humerus is marked?",
+      "subject": "bone.humerus.right",
+      "family": "landmarks",
+      "answer": "greater-tubercle",
+      "others": ["lesser-tubercle", "medial-epicondyle", "olecranon-fossa"],
+      "explanation": "The greater tubercle stands at the outer side of the upper end. Muscles that lift and turn the arm are attached to it."
+    },
+    {
+      "type": "name-structure",
+      "key": "humerus",
+      "prompt": "Which bone is marked?",
+      "subject": "bone.humerus.right",
+      "others": ["bone.radius", "bone.ulna", "bone.scapula"],
+      "explanation": "The humerus is the only bone of the upper arm."
+    },
+    {
+      "type": "single-choice",
+      "key": "shoulder-joint",
+      "prompt": "Which two bones form the shoulder joint?",
+      "options": [
+        {
+          "key": "scapula-and-humerus",
+          "text": "Scapula and humerus"
+        },
+        {
+          "key": "clavicle-and-humerus",
+          "text": "Clavicle and humerus"
+        },
+        {
+          "key": "clavicle-and-scapula",
+          "text": "Clavicle and scapula"
+        },
+        {
+          "key": "humerus-and-radius",
+          "text": "Humerus and radius"
+        }
+      ],
+      "answer": "scapula-and-humerus",
+      "explanation": "The head of the humerus moves in the shallow socket of the scapula."
+    },
+    {
+      "type": "name-structure",
+      "key": "radius",
+      "prompt": "Which bone is marked?",
+      "subject": "bone.radius.right",
+      "others": ["bone.ulna", "bone.humerus", "bone.clavicle"],
+      "explanation": "The radius is slender at the elbow and broad at the wrist. The ulna is the other way round."
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "id": "quiz.the-skull",
+  "order": 1,
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project"
+  },
+  "title": "The Skull",
+  "level": "beginner",
+  "regionId": "model.head-and-neck",
+  "description": "The large bones of the skull: those that enclose the brain, and those of the face.",
+  "objectives": [
+    "Find the bones of the face on the model",
+    "Name the bones round the brain",
+    "Say which bones meet at the sagittal suture"
+  ],
+  "cover": "group.bones-of-head",
+  "parts": ["skull"],
+  "view": {
+    "show": ["group.bones-of-head"],
+    "turn": 35
+  },
+  "questions": [
+    {
+      "type": "identify-structure",
+      "key": "mandible",
+      "prompt": "Find the lower jaw (mandible).",
+      "answer": "bone.mandible",
+      "explanation": "The mandible carries the lower teeth. It is the only large bone of the skull that moves."
+    },
+    {
+      "type": "name-structure",
+      "key": "frontal",
+      "prompt": "Which bone of the skull is marked?",
+      "subject": "bone.frontal-bone",
+      "others": ["bone.parietal-bone", "bone.occipital-bone", "bone.temporal-bone"],
+      "explanation": "The frontal bone forms the forehead and the roof of the orbits."
+    },
+    {
+      "type": "identify-structure",
+      "key": "zygomatic",
+      "prompt": "Find the cheekbone (zygomatic bone).",
+      "answer": "bone.zygomatic-bone",
+      "explanation": "It forms the prominence of the cheek and a part of the outer wall of the orbit."
+    },
+    {
+      "type": "name-structure",
+      "key": "temporal",
+      "prompt": "Which bone of the skull is marked?",
+      "subject": "bone.temporal-bone.left",
+      "others": ["bone.parietal-bone", "bone.sphenoid-bone", "bone.occipital-bone"],
+      "explanation": "The temporal bone holds the middle and the inner ear. Its zygomatic process reaches forward to the cheekbone."
+    },
+    {
+      "type": "single-choice",
+      "key": "sagittal-suture",
+      "prompt": "Which two bones meet at the sagittal suture?",
+      "options": [
+        {
+          "key": "the-left-and-the-right-parietal-bone",
+          "text": "The left and the right parietal bone"
+        },
+        {
+          "key": "the-frontal-bone-and-a-parietal-bone",
+          "text": "The frontal bone and a parietal bone"
+        },
+        {
+          "key": "a-parietal-bone-and-the-occipital-bone",
+          "text": "A parietal bone and the occipital bone"
+        },
+        {
+          "key": "a-parietal-bone-and-a-temporal-bone",
+          "text": "A parietal bone and a temporal bone"
+        }
+      ],
+      "answer": "the-left-and-the-right-parietal-bone",
+      "explanation": "The sagittal suture runs along the midline of the roof of the skull, between the two parietal bones."
+    },
+    {
+      "type": "name-structure",
+      "key": "occipital",
+      "prompt": "Which bone of the skull is marked?",
+      "subject": "bone.occipital-bone",
+      "others": ["bone.temporal-bone", "bone.sphenoid-bone", "bone.parietal-bone"],
+      "explanation": "The occipital bone forms the back of the skull. The spinal cord passes through its large opening, the foramen magnum."
+    },
+    {
+      "type": "identify-structure",
+      "key": "nasal",
+      "prompt": "Find a nasal bone.",
+      "answer": "bone.nasal-bone",
+      "explanation": "The two small nasal bones form the bridge of the nose."
+    },
+    {
+      "type": "single-choice",
+      "key": "round-the-brain",
+      "prompt": "Which of these bones takes part in enclosing the brain?",
+      "options": [
+        {
+          "key": "sphenoid-bone",
+          "text": "Sphenoid bone"
+        },
+        {
+          "key": "maxilla",
+          "text": "Maxilla"
+        },
+        {
+          "key": "zygomatic-bone",
+          "text": "Zygomatic bone"
+        },
+        {
+          "key": "mandible",
+          "text": "Mandible"
+        }
+      ],
+      "answer": "sphenoid-bone",
+      "explanation": "The sphenoid bone lies in the middle of the base of the skull. The other three belong to the face."
+    }
+  ]
+}

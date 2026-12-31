@@ -1,0 +1,122 @@
+{
+  "id": "quiz.the-leg-and-the-foot",
+  "order": 8,
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project"
+  },
+  "title": "The Leg and the Foot",
+  "level": "intermediate",
+  "regionId": "model.lower-limb-right",
+  "description": "The two bones of the lower leg, the tarsal bones and the bones of the forefoot.",
+  "objectives": [
+    "Find the bones of the leg and the ankle",
+    "Name the tarsal bones",
+    "Know what each of them carries"
+  ],
+  "cover": "group.bones-of-foot.right",
+  "parts": ["foot"],
+  "view": {
+    "show": ["bone.tibia.right", "bone.fibula.right", "group.bones-of-foot.right"],
+    "turn": -35,
+    "tilt": 80
+  },
+  "questions": [
+    {
+      "type": "identify-structure",
+      "key": "fibula",
+      "prompt": "Find the fibula.",
+      "answer": "bone.fibula",
+      "explanation": "The fibula is the slender bone at the outer side of the leg. Its lower end forms the outer ankle."
+    },
+    {
+      "type": "name-structure",
+      "key": "calcaneus",
+      "prompt": "Which bone of the foot is marked?",
+      "subject": "bone.calcaneus.right",
+      "others": ["bone.talus", "bone.cuboid-bone", "bone.navicular-bone"],
+      "explanation": "The calcaneus is the heel bone, the largest bone of the foot."
+    },
+    {
+      "type": "identify-structure",
+      "key": "talus",
+      "prompt": "Find the talus.",
+      "answer": "bone.talus",
+      "explanation": "The talus lies between the bones of the leg and the calcaneus. It carries the weight of the body to the foot."
+    },
+    {
+      "type": "single-choice",
+      "key": "weight",
+      "prompt": "Which bone of the lower leg carries most of the weight?",
+      "options": [
+        {
+          "key": "tibia",
+          "text": "Tibia"
+        },
+        {
+          "key": "fibula",
+          "text": "Fibula"
+        },
+        {
+          "key": "patella",
+          "text": "Patella"
+        },
+        {
+          "key": "talus",
+          "text": "Talus"
+        }
+      ],
+      "answer": "tibia",
+      "explanation": "The tibia carries the weight from the knee to the ankle. The fibula takes only a small share."
+    },
+    {
+      "type": "name-structure",
+      "key": "navicular",
+      "prompt": "Which bone of the foot is marked?",
+      "subject": "bone.navicular-bone.right",
+      "others": ["bone.cuboid-bone", "bone.medial-cuneiform-bone", "bone.talus"],
+      "explanation": "The navicular lies on the inner side, between the talus and the three cuneiform bones."
+    },
+    {
+      "type": "identify-structure",
+      "key": "metatarsal-1",
+      "prompt": "Find the metatarsal bone of the great toe.",
+      "answer": "bone.metatarsal-1",
+      "explanation": "The first metatarsal bone is the shortest and the thickest of the five."
+    },
+    {
+      "type": "single-choice",
+      "key": "cuneiform",
+      "prompt": "How many cuneiform bones does a foot have?",
+      "options": [
+        {
+          "key": "3",
+          "text": "3"
+        },
+        {
+          "key": "1",
+          "text": "1"
+        },
+        {
+          "key": "2",
+          "text": "2"
+        },
+        {
+          "key": "4",
+          "text": "4"
+        }
+      ],
+      "answer": "3",
+      "explanation": "The medial, the intermediate and the lateral cuneiform bone lie side by side in front of the navicular."
+    },
+    {
+      "type": "name-structure",
+      "key": "cuboid",
+      "prompt": "Which bone of the foot is marked?",
+      "subject": "bone.cuboid-bone.right",
+      "others": ["bone.navicular-bone", "bone.lateral-cuneiform-bone", "bone.calcaneus"],
+      "explanation": "The cuboid lies on the outer side, between the calcaneus and the fourth and fifth metatarsal bones."
+    }
+  ]
+}

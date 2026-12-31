@@ -23,7 +23,7 @@ import {
 } from '../../src/domain/content/schema';
 import { sectionRulesSchema } from '../../src/domain/content/sections';
 import { validateHierarchy } from '../../src/domain/hierarchy/validate';
-import { stripSide } from '../../src/domain/ids';
+import { contentKeyOf, stripSide } from '../../src/domain/ids';
 import type { CheckIssue } from './assetsCheck';
 
 const isPublicPath = (src: string): boolean => src.startsWith('/');
@@ -199,15 +199,65 @@ export function checkContent(): CheckIssue[] {
     }
   }
 
+  // A name without its side stands for the left and the right one.
+  const known = (id: string): boolean => nodeIds.has(id) || nodeIds.has(`${id}.left`);
+  const plainNameOf = (id: string): string | undefined => {
+    const node = nodes.find((one) => one.id === id || one.id === `${id}.left`);
+    return node?.name.replace(/ \((Left|Right)\)$/, '');
+  };
+  const orders = new Set<number>();
   for (const quiz of quizzes.items) {
+    if (orders.has(quiz.order)) error(`quiz ${quiz.id}: another quiz has the order ${quiz.order}`);
+    orders.add(quiz.order);
+    if (!nodeIds.has(quiz.cover)) error(`quiz ${quiz.id}: unknown node ${quiz.cover}`);
+    if (quiz.regionId !== undefined && !models.items.some((one) => one.id === quiz.regionId)) {
+      error(`quiz ${quiz.id}: ${quiz.regionId} is no model`);
+    }
+    for (const id of [...quiz.view.show, ...(quiz.view.frame ?? [])]) {
+      if (!nodeIds.has(id)) error(`quiz ${quiz.id}: unknown node ${id} in its view`);
+    }
+    const keys = quiz.questions.map((question) => question.key);
+    if (new Set(keys).size < keys.length) error(`quiz ${quiz.id}: two questions have one key`);
     for (const question of quiz.questions) {
       const where = `quiz ${quiz.id} / ${question.key}`;
+      for (const id of [...(question.view?.show ?? []), ...(question.view?.frame ?? [])]) {
+        if (!nodeIds.has(id)) error(`${where}: unknown node ${id} in its view`);
+      }
       if (question.type === 'single-choice') {
         if (!question.options.some((option) => option.key === question.answer)) {
           error(`${where}: the answer is not one of the options`);
         }
-      } else if (!contentKeys.has(question.answer)) {
-        error(`${where}: answer ${question.answer} is not a structure`);
+        for (const id of question.marked ?? []) {
+          if (!known(id)) error(`${where}: unknown node ${id}`);
+        }
+      } else if (question.type === 'identify-structure') {
+        if (!known(question.answer)) {
+          error(`${where}: answer ${question.answer} is not a structure`);
+        }
+      } else if (question.type === 'name-structure') {
+        const ids = [question.subject, ...question.others];
+        if (!nodeIds.has(question.subject)) error(`${where}: unknown node ${question.subject}`);
+        for (const id of question.others) if (!known(id)) error(`${where}: unknown node ${id}`);
+        if (new Set(ids.map(plainNameOf)).size < ids.length) {
+          error(`${where}: two of the answers have the same name`);
+        }
+      } else {
+        const subject = nodes.find((node) => node.id === question.subject);
+        const content = contents.items.find(
+          (item) => subject !== undefined && item.key === contentKeyOf(subject),
+        );
+        const list: readonly { key: string; name: string }[] =
+          (question.family === 'craniometrics'
+            ? content?.craniometricPoints
+            : content?.[question.family]) ?? [];
+        const names = [question.answer, ...question.others].map((key) => {
+          const entry = list.find((one) => one.key === key);
+          if (!entry) error(`${where}: ${question.subject} has no "${key}" in ${question.family}`);
+          return entry?.name;
+        });
+        if (new Set(names).size < names.length) {
+          error(`${where}: two of the answers have the same name`);
+        }
       }
     }
   }

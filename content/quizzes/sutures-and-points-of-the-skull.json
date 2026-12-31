@@ -1,0 +1,163 @@
+{
+  "id": "quiz.sutures-and-points-of-the-skull",
+  "order": 10,
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Sutures and Points of the Skull",
+  "level": "advanced",
+  "regionId": "model.head-and-neck",
+  "description": "The seams between the bones of the skull, and the points it is measured by.",
+  "objectives": [
+    "Name the sutures round the parietal bone",
+    "Name the points where sutures meet",
+    "Say why the pterion matters"
+  ],
+  "cover": "bone.parietal-bone.left",
+  "parts": ["skull"],
+  "view": {
+    "show": ["group.bones-of-head"],
+    "turn": 60,
+    "tilt": 75
+  },
+  "questions": [
+    {
+      "type": "name-place",
+      "key": "sagittal",
+      "prompt": "Which suture is marked?",
+      "subject": "bone.parietal-bone.left",
+      "family": "sutures",
+      "answer": "sagittal-suture",
+      "others": ["coronal-suture", "lambdoid-suture", "squamous-suture"],
+      "explanation": "The sagittal suture runs along the midline, between the two parietal bones.",
+      "hint": "The blue band on the left parietal bone.",
+      "view": {
+        "show": ["group.bones-of-head"],
+        "turn": 150,
+        "tilt": 40
+      }
+    },
+    {
+      "type": "name-place",
+      "key": "bregma",
+      "prompt": "Which point of the skull is marked?",
+      "subject": "bone.parietal-bone.left",
+      "family": "craniometrics",
+      "answer": "bregma",
+      "others": ["lambda", "pterion", "asterion"],
+      "explanation": "At the bregma the coronal and the sagittal suture meet. In a newborn child there is a gap here.",
+      "hint": "The blue spot on the left parietal bone."
+    },
+    {
+      "type": "name-place",
+      "key": "lambdoid",
+      "prompt": "Which suture is marked?",
+      "subject": "bone.parietal-bone.left",
+      "family": "sutures",
+      "answer": "lambdoid-suture",
+      "others": ["coronal-suture", "sagittal-suture", "squamous-suture"],
+      "explanation": "The lambdoid suture lies between the parietal bones and the occipital bone.",
+      "hint": "The blue band on the left parietal bone.",
+      "view": {
+        "show": ["group.bones-of-head"],
+        "turn": 155,
+        "tilt": 80
+      }
+    },
+    {
+      "type": "single-choice",
+      "key": "lambda",
+      "prompt": "Which bones meet at the lambda?",
+      "options": [
+        {
+          "key": "both-parietal-bones-and-the-occipital-bone",
+          "text": "Both parietal bones and the occipital bone"
+        },
+        {
+          "key": "the-frontal-bone-and-both-parietal-bones",
+          "text": "The frontal bone and both parietal bones"
+        },
+        {
+          "key": "the-frontal-the-parietal-the-sphenoid-and-the-temporal-bone",
+          "text": "The frontal, the parietal, the sphenoid and the temporal bone"
+        },
+        {
+          "key": "the-parietal-the-occipital-and-the-temporal-bone",
+          "text": "The parietal, the occipital and the temporal bone"
+        }
+      ],
+      "answer": "both-parietal-bones-and-the-occipital-bone",
+      "explanation": "At the lambda the sagittal suture reaches the lambdoid suture."
+    },
+    {
+      "type": "name-place",
+      "key": "squamous",
+      "prompt": "Which suture is marked?",
+      "subject": "bone.parietal-bone.left",
+      "family": "sutures",
+      "answer": "squamous-suture",
+      "others": ["coronal-suture", "sagittal-suture", "lambdoid-suture"],
+      "explanation": "In the squamous suture the temporal bone overlaps the lower edge of the parietal bone.",
+      "hint": "The blue band on the left parietal bone.",
+      "view": {
+        "show": ["group.bones-of-head"],
+        "turn": 90,
+        "tilt": 85
+      }
+    },
+    {
+      "type": "name-place",
+      "key": "nasion",
+      "prompt": "Which point of the skull is marked?",
+      "subject": "bone.frontal-bone",
+      "family": "craniometrics",
+      "answer": "nasion",
+      "others": ["glabella", "bregma", "dacryon-left"],
+      "explanation": "The nasion is the point where the frontal bone meets the two nasal bones.",
+      "hint": "The blue spot on the frontal bone.",
+      "view": {
+        "show": ["group.bones-of-head"],
+        "turn": 20,
+        "tilt": 90
+      }
+    },
+    {
+      "type": "name-place",
+      "key": "asterion",
+      "prompt": "Which point of the skull is marked?",
+      "subject": "bone.parietal-bone.left",
+      "family": "craniometrics",
+      "answer": "asterion",
+      "others": ["bregma", "lambda", "pterion"],
+      "explanation": "At the asterion the parietal, the occipital and the temporal bone meet.",
+      "hint": "The blue spot on the left parietal bone."
+    },
+    {
+      "type": "single-choice",
+      "key": "pterion",
+      "prompt": "Why does a blow to the pterion, at the temple, matter?",
+      "options": [
+        {
+          "key": "the-bone-is-thin-there-and-an-artery-runs-along-its-inner-side",
+          "text": "The bone is thin there, and an artery runs along its inner side"
+        },
+        {
+          "key": "the-bone-is-at-its-thickest-there",
+          "text": "The bone is at its thickest there"
+        },
+        {
+          "key": "the-nerve-of-the-eye-leaves-the-skull-there",
+          "text": "The nerve of the eye leaves the skull there"
+        },
+        {
+          "key": "the-joint-of-the-jaw-lies-there",
+          "text": "The joint of the jaw lies there"
+        }
+      ],
+      "answer": "the-bone-is-thin-there-and-an-artery-runs-along-its-inner-side",
+      "explanation": "The middle meningeal artery runs along the inner side. When it tears, blood presses on the brain."
+    }
+  ]
+}

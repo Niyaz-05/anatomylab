@@ -1,0 +1,104 @@
+{
+  "id": "quiz.landmarks-of-the-long-bones",
+  "order": 9,
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project"
+  },
+  "title": "Landmarks of the Long Bones",
+  "level": "advanced",
+  "description": "What stands out on the humerus and the femur: heads, condyles, tubercles and fossae.",
+  "objectives": [
+    "Name the landmarks at both ends of the humerus",
+    "Name the landmarks at both ends of the femur",
+    "Recognise a place from an unusual side"
+  ],
+  "cover": "bone.femur.left",
+  "parts": ["pelvis"],
+  "view": {
+    "show": ["bone.humerus.left", "bone.femur.left"]
+  },
+  "questions": [
+    {
+      "type": "name-place",
+      "key": "lesser-trochanter",
+      "prompt": "Which landmark of the femur is marked?",
+      "subject": "bone.femur.left",
+      "family": "landmarks",
+      "answer": "lesser-trochanter",
+      "others": ["greater-trochanter", "linea-aspera"],
+      "explanation": "The lesser trochanter stands at the inner back side, below the neck."
+    },
+    {
+      "type": "name-place",
+      "key": "medial-epicondyle",
+      "prompt": "Which landmark of the humerus is marked?",
+      "subject": "bone.humerus.left",
+      "family": "landmarks",
+      "answer": "medial-epicondyle",
+      "others": ["lateral-epicondyle", "trochlea", "capitulum"],
+      "explanation": "The medial epicondyle is the larger of the two. The ulnar nerve runs behind it."
+    },
+    {
+      "type": "name-place",
+      "key": "linea-aspera",
+      "prompt": "Which landmark of the femur is marked?",
+      "subject": "bone.femur.left",
+      "family": "landmarks",
+      "answer": "linea-aspera",
+      "others": ["greater-trochanter", "lesser-trochanter"],
+      "explanation": "The linea aspera is a rough ridge along the back of the shaft."
+    },
+    {
+      "type": "name-place",
+      "key": "olecranon-fossa",
+      "prompt": "Which landmark of the humerus is marked?",
+      "subject": "bone.humerus.left",
+      "family": "landmarks",
+      "answer": "olecranon-fossa",
+      "others": ["capitulum", "trochlea", "lesser-tubercle"],
+      "explanation": "The olecranon of the ulna fits into this hollow when the elbow is stretched."
+    },
+    {
+      "type": "name-place",
+      "key": "neck",
+      "prompt": "Which part of the femur is marked?",
+      "subject": "bone.femur.left",
+      "family": "parts",
+      "answer": "neck",
+      "others": ["head", "shaft", "medial-condyle"],
+      "explanation": "The neck joins the head to the shaft. In old age it breaks easily."
+    },
+    {
+      "type": "name-place",
+      "key": "capitulum",
+      "prompt": "Which landmark of the humerus is marked?",
+      "subject": "bone.humerus.left",
+      "family": "landmarks",
+      "answer": "capitulum",
+      "others": ["trochlea", "lateral-epicondyle", "lesser-tubercle"],
+      "explanation": "The capitulum is the round knob at the outer side of the lower end. The head of the radius turns on it."
+    },
+    {
+      "type": "name-place",
+      "key": "medial-condyle",
+      "prompt": "Which part of the femur is marked?",
+      "subject": "bone.femur.left",
+      "family": "parts",
+      "answer": "medial-condyle",
+      "others": ["lateral-condyle", "head", "neck"],
+      "explanation": "The condyles rest on the tibia. The medial one is on the inner side."
+    },
+    {
+      "type": "name-place",
+      "key": "lesser-tubercle",
+      "prompt": "Which landmark of the humerus is marked?",
+      "subject": "bone.humerus.left",
+      "family": "landmarks",
+      "answer": "lesser-tubercle",
+      "others": ["greater-tubercle", "capitulum", "medial-epicondyle"],
+      "explanation": "The lesser tubercle points forward. A groove for a tendon of the biceps parts it from the greater one."
+    }
+  ]
+}

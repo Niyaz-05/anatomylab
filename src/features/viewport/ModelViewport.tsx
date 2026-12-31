@@ -4,6 +4,8 @@ import { table } from '@/features/anatomy/anatomy';
 import { rootOfDetailed, titleOf } from '@/features/models/catalogue';
 import { ModelLoader } from '@/features/models/ModelLoader';
 import { detailedModelArrived } from '@/features/models/open';
+import { clickInQuiz } from '@/features/quiz/open';
+import { useQuizStage } from '@/features/quiz/useQuizStage';
 import { useReducedMotion } from '@/features/settings/useReducedMotion';
 import { useStudyStage } from '@/features/study/useStudyStage';
 import { guestsOf, useImportedObjects } from '@/features/tools/importedObjects';
@@ -11,6 +13,7 @@ import { actions, setCameraFramer, setCameraGestureFlusher } from '@/stores/acti
 import { useAnnotationsStore } from '@/stores/annotations';
 import { CAMERA_FOV, useCameraStore } from '@/stores/camera';
 import { usePreferencesStore } from '@/stores/preferences';
+import { quizIsOpen } from '@/stores/quiz';
 import { BODY, useSceneStore } from '@/stores/scene';
 import { useSelectionStore } from '@/stores/selection';
 import { useStudyStore } from '@/stores/study';
@@ -192,22 +195,24 @@ function useModel(
  */
 const inStudy = (): boolean => useStudyStore.getState().mode !== null;
 
-// A click selects and leaves the camera alone (ADD-28).
+// A click selects and leaves the camera alone (ADD-28). In a quiz it answers the question.
 const pick = (meshId: string): void => {
   if (inStudy()) return;
   const node = table.nodeForMesh(meshId);
-  if (node) actions.select(node.id, node.name);
+  if (quizIsOpen()) clickInQuiz(node);
+  else if (node) actions.select(node.id, node.name);
 };
 // A double-click also goes to the structure, without turning the view (ADD-30).
 const pickTwice = (meshId: string): void => {
-  if (inStudy()) return;
+  if (inStudy() || quizIsOpen()) return;
   const node = table.nodeForMesh(meshId);
   if (node) actions.select(node.id, node.name, { frame: 'keep' });
 };
 const miss = (): void => {
-  if (!inStudy()) actions.clearSelection();
+  if (!inStudy() && !quizIsOpen()) actions.clearSelection();
 };
 const commit = (pose: ViewPose): void => {
+  if (quizIsOpen()) return;
   // In a mode the view is no longer the one a preset stands for.
   if (inStudy()) useStudyStore.getState().clearPreset();
   else actions.commitCameraGesture(pose);
@@ -230,6 +235,8 @@ const MAIN_LABEL =
   '3D model of the human skeleton. Arrow keys turn the view, plus and minus zoom. Use the Anatomy Tree or Search to choose a structure with the keyboard.';
 const STAGE_LABEL =
   '3D model of the structure shown by itself. Arrow keys turn the view, plus and minus zoom.';
+const QUIZ_LABEL =
+  '3D model for the quiz. Arrow keys turn the view, plus and minus zoom. The question beside it says what to do.';
 const detailedLabel = (title: string): string =>
   `3D model: ${title}. Arrow keys turn the view, plus and minus zoom. Use the Anatomy Tree to choose a structure with the keyboard.`;
 // Test hook: lets end-to-end tests find a structure on screen. Not in production builds.
@@ -294,25 +301,30 @@ export default function ModelViewport() {
   const mode = useStudyStore((store) => store.mode);
   const turn = useStudyStore((store) => store.turn);
   const covered = useStudyStore((store) => (store.enlarged ? 0 : store.covered));
-  const stage = useStudyStage(mode);
-  const stageTurn = useMemo(
+  const studyStage = useStudyStage(mode);
+  const studyTurn = useMemo(
     () =>
       turn ? { direction: { theta: turn.theta, phi: turn.phi }, request: turn.request } : undefined,
     [turn],
   );
+  // A quiz is one more stage of the same view, always of the body (D-87).
+  const quiz = useQuizStage();
+  const stage = quiz ?? studyStage;
+  const shownMeshIds = stage?.meshIds;
+  const markedMeshIds = stage?.markedMeshIds;
   // The frame of the 3D view, once it is on the page.
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const beside = useBeside(frame);
   const displayStates = useMemo(
     () =>
-      stage
-        ? stageDisplayStates(stage.meshIds)
+      shownMeshIds
+        ? stageDisplayStates(shownMeshIds)
         : createDisplayStates({ overrides, systems, others, region }),
-    [stage, overrides, systems, others, region],
+    [shownMeshIds, overrides, systems, others, region],
   );
   const selectedMeshIds = useMemo(
-    () => (stage ? new Set(stage.markedMeshIds) : selectedMeshIdsOf(cutting ?? selectedIds)),
-    [stage, cutting, selectedIds],
+    () => (markedMeshIds ? new Set(markedMeshIds) : selectedMeshIdsOf(cutting ?? selectedIds)),
+    [markedMeshIds, cutting, selectedIds],
   );
   // A mode shows a structure whole and by itself (our reading: no tool was used
   // in the reference before a mode was opened).
@@ -365,7 +377,8 @@ export default function ModelViewport() {
     );
   }
   // Which model is in view is decided by the store; the detailed one is there by then.
-  const shown = modelId !== BODY && detailed.state.phase === 'ready' ? detailed.state : state;
+  const shown =
+    !quiz && modelId !== BODY && detailed.state.phase === 'ready' ? detailed.state : state;
   return (
     <div
       ref={setFrame}
@@ -380,19 +393,27 @@ export default function ModelViewport() {
           model={shown.model}
           theme={viewportTokens}
           label={
-            stage ? STAGE_LABEL : modelId === BODY ? MAIN_LABEL : detailedLabel(titleOf(modelId))
+            quiz
+              ? QUIZ_LABEL
+              : stage
+                ? STAGE_LABEL
+                : modelId === BODY
+                  ? MAIN_LABEL
+                  : detailedLabel(titleOf(modelId))
           }
           fieldOfView={CAMERA_FOV}
           displayStates={displayStates}
           selectedMeshIds={selectedMeshIds}
+          verdicts={quiz?.verdicts}
           pose={pose}
           moveRequest={moveRequest}
           pivot={pivot}
           homePose={home}
-          beside={beside}
+          // The panel of a quiz stands beside the view, not over the model.
+          beside={quiz ? undefined : beside}
           stage={stage ?? undefined}
-          stageTurn={stageTurn}
-          covered={covered}
+          stageTurn={quiz ? quiz.turn : studyTurn}
+          covered={quiz ? 0 : covered}
           paint={stage?.paint}
           cuts={cutShapes}
           strokes={strokes}
@@ -408,7 +429,7 @@ export default function ModelViewport() {
         />
       </ViewportErrorBoundary>
       {/* The note of the empty view speaks of the main view, which a mode replaces. */}
-      {mode ? null : <AllOffNote />}
+      {mode || quiz ? null : <AllOffNote />}
       {wanted ? (
         <ModelLoader
           key={wanted.id}

@@ -233,7 +233,7 @@
   "craniometricPoints": [],
   "relatedModels": ["model.lower-limb-left"],
   "media": ["media.sample-clip"],
-  "quizzes": ["quiz.sample-femur"],
+  "quizzes": ["quiz.the-pelvis-and-the-thigh"],
   "treatments": [],
   "conditions": [
     {

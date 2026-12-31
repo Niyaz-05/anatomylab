@@ -163,8 +163,7 @@ export function paintOf(
   regions: readonly Region[],
   chosenId: string | null,
 ): StagePaint | undefined {
-  const [meshId] = owner.meshIds;
-  if (meshId === undefined || regions.length === 0) return undefined;
+  if (regions.length === 0) return undefined;
   const family = regions[0]?.family;
   const { regionChosen, regionOther, partTints } = viewportTokens;
   const colourOf = (region: Region): string =>
@@ -179,18 +178,42 @@ export function paintOf(
     family === 'parts' ? a.rank - b.rank : Number(b.id === chosenId) - Number(a.id === chosenId),
   );
 
+  return paintRegions(
+    owner,
+    `${owner.id}:${family ?? ''}:${chosenId ?? ''}`,
+    ordered.map((region) => ({
+      region,
+      colour: colourOf(region),
+      chosen: region.id === chosenId,
+    })),
+  );
+}
+
+/** A place with the colour it is painted in; a chosen one shows whole, also under a joint surface. */
+export interface PaintedRegion {
+  readonly region: Region;
+  readonly colour: string;
+  readonly chosen: boolean;
+}
+
+/** Paints places of a bone: where two overlap, the first of them shows. */
+export function paintRegions(
+  owner: AnatomyNode,
+  key: string,
+  painted: readonly PaintedRegion[],
+): StagePaint | undefined {
+  const [meshId] = owner.meshIds;
+  if (meshId === undefined) return undefined;
   const areas: StagePaint['areas'][number][] = [];
   const patches: StagePaint['patches'][number][] = [];
   const points: StagePaint['points'][number][] = [];
-  for (const region of ordered) {
-    const colour = colourOf(region);
-    const chosen = region.id === chosenId;
+  for (const { region, colour, chosen } of painted) {
     if (region.shape.kind === 'area') areas.push({ area: region.shape.area, colour, chosen });
     else if (region.shape.kind === 'patch') patches.push({ meshId: region.shape.meshId, colour });
     else points.push({ place: region.shape.place, colour, chosen });
   }
   return {
-    key: `${owner.id}:${family ?? ''}:${chosenId ?? ''}`,
+    key,
     meshId,
     mirrored: owner.side === 'R',
     areas,

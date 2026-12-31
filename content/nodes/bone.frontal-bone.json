@@ -642,15 +642,7 @@
       "key": "glabella",
       "name": "Glabella",
       "definition": "Most forward point of the forehead in the midline, between the superciliary arches.",
-      "place": {
-        "type": "extreme",
-        "toward": [0, 0, 1],
-        "within": {
-          "type": "box",
-          "min": [0.46, 0.15, 0.5],
-          "max": [0.54, 0.3, 2]
-        }
-      }
+      "place": { "type": "at", "point": [0.5, 0.28, 1] }
     },
     {
       "key": "dacryon-left",

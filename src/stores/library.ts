@@ -113,9 +113,9 @@ export type SavedScreen = z.infer<typeof savedScreenSchema>;
 export const screenGroupSchema = z.object({ id, name: z.string().min(1) });
 export type ScreenGroup = z.infer<typeof screenGroupSchema>;
 
-/** Something that was opened: a model, a screen or a video. */
+/** Something that was opened: a model, a screen, a video or a quiz. */
 export const recentSchema = z.object({
-  kind: z.enum(['model', 'screen', 'video']),
+  kind: z.enum(['model', 'screen', 'video', 'quiz']),
   id,
   openedAt: z.string(),
 });
@@ -124,7 +124,13 @@ export type Recent = z.infer<typeof recentSchema>;
 const shelfSchema = z.object({
   groups: z.array(screenGroupSchema),
   favourites: z.array(id),
-  recents: z.array(recentSchema),
+  // An entry of a kind this version does not know is left out; the rest of the shelf stays.
+  recents: z.array(z.unknown()).transform((entries) =>
+    entries.flatMap((entry) => {
+      const recent = recentSchema.safeParse(entry);
+      return recent.success ? [recent.data] : [];
+    }),
+  ),
 });
 
 const SCREENS = 'screens';
@@ -149,6 +155,8 @@ interface LibraryState {
   /** Takes a group away; its screens go to "My Screens". */
   removeGroup: (groupId: string) => void;
   toggleFavourite: (cardId: string) => void;
+  /** A card is gone for good: its heart and its line in Recents go with it. */
+  forget: (cardId: string) => void;
   opened: (recent: Recent) => void;
 }
 
@@ -244,6 +252,14 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
         favourites: state.favourites.includes(cardId)
           ? state.favourites.filter((card) => card !== cardId)
           : [...state.favourites, cardId],
+      }));
+      keepShelf();
+    },
+
+    forget(cardId) {
+      set((state) => ({
+        favourites: state.favourites.filter((card) => card !== cardId),
+        recents: state.recents.filter((recent) => recent.id !== cardId),
       }));
       keepShelf();
     },

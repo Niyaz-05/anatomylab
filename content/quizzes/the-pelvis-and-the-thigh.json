@@ -1,0 +1,133 @@
+{
+  "id": "quiz.the-pelvis-and-the-thigh",
+  "order": 5,
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project"
+  },
+  "title": "The Pelvis and the Thigh",
+  "level": "beginner",
+  "regionId": "model.pelvis-and-perineum",
+  "description": "The hip bone and its three parts, the femur and the patella.",
+  "objectives": [
+    "Find the bones of the hip and the knee",
+    "Name the three parts of the hip bone",
+    "Name a landmark of the femur"
+  ],
+  "cover": "group.hip-bone.left",
+  "parts": ["pelvis"],
+  "view": {
+    "show": [
+      "group.hip-bone.left",
+      "group.hip-bone.right",
+      "bone.sacrum",
+      "bone.coccyx",
+      "group.bones-of-thigh-and-leg.left",
+      "group.bones-of-thigh-and-leg.right"
+    ],
+    "frame": [
+      "group.hip-bone.left",
+      "group.hip-bone.right",
+      "bone.femur.left",
+      "bone.femur.right",
+      "bone.patella.left",
+      "bone.patella.right"
+    ]
+  },
+  "questions": [
+    {
+      "type": "identify-structure",
+      "key": "femur",
+      "prompt": "Find the thigh bone (femur).",
+      "answer": "bone.femur",
+      "explanation": "The femur is the longest bone of the body."
+    },
+    {
+      "type": "name-structure",
+      "key": "ilium",
+      "prompt": "Which part of the hip bone is marked?",
+      "subject": "bone.ilium.left",
+      "others": ["bone.ischium", "bone.pubis", "bone.sacrum"],
+      "explanation": "The ilium is the broad upper part of the hip bone. Its crest can be felt at the waist."
+    },
+    {
+      "type": "identify-structure",
+      "key": "patella",
+      "prompt": "Find the kneecap (patella).",
+      "answer": "bone.patella",
+      "explanation": "The patella lies in the tendon of the large muscle on the front of the thigh."
+    },
+    {
+      "type": "name-structure",
+      "key": "ischium",
+      "prompt": "Which part of the hip bone is marked?",
+      "subject": "bone.ischium.left",
+      "others": ["bone.ilium", "bone.pubis", "bone.coccyx"],
+      "explanation": "The ischium is the lower back part. We sit on it."
+    },
+    {
+      "type": "single-choice",
+      "key": "hip-bone",
+      "prompt": "Which three bones grow together to form the hip bone?",
+      "options": [
+        {
+          "key": "ilium-ischium-and-pubis",
+          "text": "Ilium, ischium and pubis"
+        },
+        {
+          "key": "ilium-sacrum-and-coccyx",
+          "text": "Ilium, sacrum and coccyx"
+        },
+        {
+          "key": "ischium-pubis-and-femur",
+          "text": "Ischium, pubis and femur"
+        },
+        {
+          "key": "ilium-pubis-and-sacrum",
+          "text": "Ilium, pubis and sacrum"
+        }
+      ],
+      "answer": "ilium-ischium-and-pubis",
+      "explanation": "They meet in the socket of the hip joint and grow together there during youth."
+    },
+    {
+      "type": "name-place",
+      "key": "greater-trochanter",
+      "prompt": "Which landmark of the femur is marked?",
+      "subject": "bone.femur.left",
+      "family": "landmarks",
+      "answer": "greater-trochanter",
+      "others": ["lesser-trochanter", "linea-aspera"],
+      "explanation": "The greater trochanter stands at the outer side and can be felt there. Large muscles of the hip pull on it."
+    },
+    {
+      "type": "single-choice",
+      "key": "knee",
+      "prompt": "Which two bones meet the lower end of the femur?",
+      "options": [
+        {
+          "key": "tibia-and-patella",
+          "text": "Tibia and patella"
+        },
+        {
+          "key": "tibia-and-fibula",
+          "text": "Tibia and fibula"
+        },
+        {
+          "key": "fibula-and-patella",
+          "text": "Fibula and patella"
+        }
+      ],
+      "answer": "tibia-and-patella",
+      "explanation": "The fibula does not take part in the knee joint."
+    },
+    {
+      "type": "identify-structure",
+      "key": "pubis",
+      "prompt": "Find the pubis.",
+      "answer": "bone.pubis",
+      "explanation": "The left and the right pubis meet in front, at the pubic symphysis."
+    }
+  ]
+}

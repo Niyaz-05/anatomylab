@@ -31,6 +31,22 @@
   inset: 0;
 }
 
+/* A quiz has its panel beside the view (Quiz.module.css), and under it in a narrow window. */
+.viewport[data-quiz] {
+  right: var(--size-quiz-panel);
+}
+
+.viewport[data-quiz='find'] canvas {
+  cursor: pointer;
+}
+
+@media (max-width: 43.99rem) {
+  .viewport[data-quiz] {
+    right: 0;
+    bottom: 55%;
+  }
+}
+
 /* A tool that works where the pointer is: the pointer shows the exact place. */
 .viewport:is([data-tool='labels'], [data-tool='cut'], [data-tool='pen']) canvas {
   cursor: crosshair;

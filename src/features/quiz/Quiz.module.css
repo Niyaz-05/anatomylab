@@ -1,0 +1,571 @@
+/*
+ * A quiz takes the whole stage: the 3D view at the left, made smaller by
+ * ModelScreen.module.css, and the panel beside it. Clicks between the two
+ * controls go through to the model.
+ */
+.quiz {
+  display: flex;
+  grid-row: 1 / -1;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.quiz > * {
+  pointer-events: auto;
+}
+
+.home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  min-width: var(--size-control);
+  margin: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.home:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.home svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--size-quiz-panel);
+  height: 100%;
+  min-height: 0;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0 3.25rem;
+}
+
+.bar > button {
+  position: absolute;
+  right: var(--space-2);
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  text-align: center;
+}
+
+.pill {
+  flex: none;
+  padding: 0.125rem var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  font-size: var(--text-sm);
+}
+
+/* The start panel */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.front {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 15.625rem;
+  padding: var(--space-5);
+  background: var(--color-surface-3);
+  text-align: center;
+}
+
+.front h3 {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.front p {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.front .pill {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+}
+
+.play {
+  position: absolute;
+  bottom: -2.125rem;
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  cursor: pointer;
+}
+
+.play:hover {
+  background: var(--color-accent-strong);
+}
+
+.play svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: 0.1875rem;
+  fill: currentcolor;
+}
+
+.about {
+  padding: 3.5rem var(--space-8) var(--space-6);
+  text-align: center;
+}
+
+.about h4 {
+  margin: var(--space-5) 0 var(--space-1);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.about h4:first-child {
+  margin-top: 0;
+}
+
+.about p,
+.about ul {
+  color: var(--color-text-muted);
+}
+
+.about ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about .small {
+  margin-top: var(--space-3);
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+
+/* A question */
+.form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.steps {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 0 var(--space-5);
+}
+
+.steps i {
+  flex: 1;
+  height: 0.3125rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-3);
+}
+
+.steps [data-state='now'] {
+  background: var(--color-text);
+}
+
+.steps [data-state='right'] {
+  background: var(--color-success);
+}
+
+.steps [data-state='wrong'] {
+  background: var(--color-danger);
+}
+
+.steps .pill {
+  margin-left: var(--space-2);
+}
+
+.ask {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-6) var(--space-5) var(--space-3);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  /* Room for the last line above the fade of the buttons. */
+  padding-bottom: 2.25rem;
+}
+
+.ask > [role='status'] {
+  scroll-margin-bottom: 2.25rem;
+}
+
+.kind {
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.prompt {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: 1.375rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+
+/* It takes the keyboard when a question begins, to be read out; it is not a control. */
+.prompt:focus-visible,
+.score h3:focus-visible {
+  outline: none;
+}
+
+.hint {
+  margin-bottom: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.picked {
+  display: flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+}
+
+.picked > p {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) 0;
+}
+
+.dot {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 4px;
+}
+
+.dot[data-mark='chosen'] {
+  background: var(--color-selection);
+}
+
+.dot[data-mark='right'] {
+  background: var(--color-success);
+}
+
+.dot[data-mark='wrong'] {
+  background: var(--color-danger);
+}
+
+.options {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The hidden radio button belongs to its row: with it the row scrolls into view when an answer
+   is chosen by keyboard in a small window. */
+.option {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  cursor: pointer;
+}
+
+.option input {
+  scroll-margin-block: 2rem;
+}
+
+.option:not([data-mark]):hover {
+  border-color: var(--color-border-strong);
+}
+
+.option:has(:checked) {
+  border-color: var(--color-selection);
+}
+
+.option:has(:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.option[data-mark] {
+  cursor: default;
+}
+
+.option[data-mark='rest'] {
+  color: var(--color-text-muted);
+}
+
+.option[data-mark='right'] {
+  border-color: var(--color-success);
+}
+
+.option[data-mark='wrong'] {
+  border-color: var(--color-danger);
+}
+
+.round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 50%;
+  color: var(--color-canvas);
+}
+
+.option:not([data-mark]):has(:checked) .round {
+  border: 0.3125rem solid var(--color-selection);
+}
+
+.option[data-mark='right'] .round {
+  border: none;
+  background: var(--color-success);
+}
+
+.option[data-mark='wrong'] .round {
+  border: none;
+  background: var(--color-danger);
+}
+
+.round svg,
+.sign svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  stroke-width: 3;
+}
+
+.verdict {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.verdict[data-verdict='right'] {
+  border-left-color: var(--color-success);
+}
+
+.verdict h4 {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-danger);
+  font-size: 1.0625rem;
+  font-weight: var(--weight-semibold);
+}
+
+.verdict[data-verdict='right'] h4 {
+  color: var(--color-success);
+}
+
+.verdict h4 svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  stroke-width: 3;
+}
+
+.verdict p {
+  margin-top: var(--space-2);
+}
+
+.line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* What goes on under the buttons fades out, so that a fourth answer is not taken for missing. */
+.foot::before {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 1px);
+  height: 1.75rem;
+  background: linear-gradient(transparent, var(--color-surface-1));
+  content: '';
+  pointer-events: none;
+}
+
+.foot {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.foot > button {
+  justify-content: center;
+  min-height: 2.75rem;
+}
+
+.alone {
+  grid-template-columns: 1fr;
+}
+
+.foot[data-many] {
+  grid-template-columns: 1fr 1fr;
+}
+
+.foot[data-many] > :first-child {
+  grid-column: 1 / -1;
+}
+
+/* The result */
+.score {
+  flex: none;
+  padding: var(--space-6) var(--space-5) var(--space-4);
+  background: var(--color-surface-3);
+  text-align: center;
+}
+
+.score h3 {
+  font-size: 2.75rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.1;
+}
+
+.score p {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.rows {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.rows button {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-3) var(--space-2);
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rows button:hover {
+  background: var(--color-surface-2);
+}
+
+.rows button:focus-visible {
+  outline-offset: -2px;
+}
+
+.rows button > svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-text-subtle);
+}
+
+.sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  background: var(--color-danger);
+  color: var(--color-canvas);
+}
+
+.sign[data-mark='right'] {
+  background: var(--color-success);
+}
+
+.asked {
+  flex: 1;
+  min-width: 0;
+}
+
+.asked small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* A narrow window: the model above, the panel below it (our design). */
+@media (max-width: 43.99rem) {
+  .quiz {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .home {
+    align-self: flex-start;
+  }
+
+  .panel {
+    width: auto;
+    height: 55%;
+    border-top: 1px solid var(--color-border);
+    border-left: none;
+  }
+
+  .front {
+    height: 11rem;
+  }
+
+  .ask {
+    padding-top: var(--space-3);
+  }
+}

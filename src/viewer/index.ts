@@ -29,6 +29,7 @@ export type {
   StageTurn,
   SurfacePoint,
   SurfaceStroke,
+  Verdict,
   ViewDirection,
   ViewerDebugApi,
   ViewerHandle,

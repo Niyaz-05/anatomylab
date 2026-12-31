@@ -105,7 +105,10 @@ site, without asking again.
   hierarchy too: use `bodyStructures`, not `structureNodes`, for "all of the body".
 - What the user keeps (screens, groups, hearts, Recents) is in `stores/library.ts`, on this device
   only (D-85). `public/pictures` is made by `pnpm pictures`; run it after a change of the model,
-  its light, `content/models` or `content/screens`.
+  its light, `content/models`, `content/screens` or `content/quizzes`.
+- A **quiz** (Phase 7) is one more `stage` of the 3D view (D-87): rules in `domain/quiz`, the run in
+  `stores/quiz.ts`, what a question means on the model in `features/quiz/questions.ts`. Results and
+  own quizzes stay on the device (`stores/quizShelf.ts`, D-88).
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on
@@ -140,6 +143,8 @@ site, without asking again.
   line or a hint up by all of it: `Femur (Left) Thigh Bone`, `Muscular System Planned`.
 - `scripts/places.test.ts` applies every place of the content files to the real model and
   fails when one comes out empty or covers its bone: run it after changing an area.
+- `scripts/quizzes.test.ts` draws the view of every question and counts the pixels of what is
+  marked: run it after a change of a quiz, of a view in `features/quiz` or of the model.
 - Keys for the 3D view go to `getByRole('application', { name: /^3D model/ })`; the canvas
   itself cannot take the focus. While the pointer is held down `settledPose` never settles.
 - The voices of the device reach the test browser late or not at all, and with them the speaker

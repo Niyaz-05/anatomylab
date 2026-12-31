@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
+import { useNavigate } from 'react-router';
+import { stepBackFromQuiz } from '@/features/quiz/open';
 import { stepBackFromStudy } from '@/features/study/open';
 import { closeTool } from '@/features/tools/open';
 import { actions } from '@/stores/actions';
+import { quizIsOpen } from '@/stores/quiz';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
 import { useStudyStore } from '@/stores/study';
 import { useToolsStore } from '@/stores/tools';
@@ -29,9 +32,11 @@ import { type FocusPlace, focusPlace, keepFocusAfter } from './keepFocus';
  * In a study mode (Isolate and the viewers that go with it) Escape is one step
  * back out of the mode, and the selection behind it is left alone. Our design:
  * the reference was only seen to leave a mode by its cross. A tool is left as
- * by its "Done", whatever is open in it (ADD-94), and the selection stays.
+ * by its "Done", whatever is open in it (ADD-94), and the selection stays. In a
+ * quiz it does what the cross does (our design, D-87).
  */
 export function useEscapeRule(enabled: boolean): void {
+  const navigate = useNavigate();
   useEffect(() => {
     if (!enabled) return;
     // Where the keyboard focus is as the key goes down, noted before anyone
@@ -48,6 +53,12 @@ export function useEscapeRule(enabled: boolean): void {
       // A dialog that stays open (the key went to a message above it, say)
       // still keeps everything behind it as it is.
       if (document.querySelector('[data-modal]')) return;
+      if (quizIsOpen()) {
+        stepBackFromQuiz((path) => {
+          void navigate(path);
+        });
+        return;
+      }
       if (useStudyStore.getState().mode !== null) {
         stepBackFromStudy();
         return;
@@ -76,7 +87,7 @@ export function useEscapeRule(enabled: boolean): void {
       window.removeEventListener('keydown', note, true);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [enabled]);
+  }, [enabled, navigate]);
 }
 
 /**

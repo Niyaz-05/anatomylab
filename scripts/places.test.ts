@@ -298,6 +298,19 @@ describe('the places of the content files on the model that ships', () => {
     expect(points).toBeGreaterThan(0);
   });
 
+  it('puts the Glabella on the front of the forehead, not on the wall behind it', () => {
+    // The forehead is hollow, and the lightest level has few vertices in front:
+    // the rule "furthest forward in a box" once found one inside.
+    const content = contents.find((item) => item.key === 'bone.frontal-bone');
+    const [owner] = content ? ownersOf(content) : [];
+    const point = content?.craniometricPoints.find((item) => item.key === 'glabella');
+    if (!owner || !point) throw new Error('No glabella');
+    const subject = subjectOf(owner);
+    const found = placeOf(toPaintPlace(table, point.place, owner), subject);
+    expect(found?.[2]).toBeGreaterThan(subject.mesh.max[2] - 0.002);
+    expect(Math.abs(found?.[0] ?? 1)).toBeLessThan(0.007);
+  });
+
   it('puts Bregma in front of Lambda, both in the midline at the top of the skull', () => {
     const content = contents.find((item) => item.key === 'bone.parietal-bone');
     if (!content) throw new Error('No content for the parietal bone');

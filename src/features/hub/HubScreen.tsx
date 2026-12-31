@@ -14,6 +14,7 @@ import {
 import { type ReactNode, useId, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useLibraryStore } from '@/stores/library';
+import { useQuizShelf } from '@/stores/quizShelf';
 import { modelPicture } from '@/features/models/catalogue';
 import { BODY } from '@/stores/scene';
 import styles from './Hub.module.css';
@@ -59,7 +60,12 @@ function Tile({ title, text, icon, to, large = false }: TileProps) {
 function Recents() {
   const recents = useLibraryStore((state) => state.recents);
   const saved = useLibraryStore((state) => state.screens);
-  const entries = useMemo(() => recentEntries(recents, saved), [recents, saved]);
+  // A quiz of one's own that has been deleted, or read from the device since.
+  const ownQuizzes = useQuizShelf((state) => state.own);
+  const entries = useMemo(
+    () => recentEntries(recents, saved, ownQuizzes),
+    [recents, saved, ownQuizzes],
+  );
   const [open, setOpen] = useState(false);
   const listId = useId();
   const navigate = useNavigate();
@@ -84,7 +90,7 @@ function Recents() {
         <h2>Recents</h2>
         {entries.length === 0 ? (
           <p className={styles.nothing}>
-            Models, screens and videos you open are listed here, on this device only.
+            Models, screens, quizzes and videos you open are listed here, on this device only.
           </p>
         ) : (
           <ul className={styles.recentRows}>
@@ -132,7 +138,7 @@ export function HubScreen() {
         <Tile title="Videos" text="Clips to watch" icon={<Play />} to="/library?tab=videos" />
         <Tile
           title="Content"
-          text="Screens you have saved"
+          text="Quizzes, and screens you have saved"
           icon={<Library />}
           to="/library?tab=content"
         />

@@ -223,35 +223,112 @@ export const screenPresetSchema = z.strictObject({
 export type ScreenPreset = z.infer<typeof screenPresetSchema>;
 
 /**
- * Quiz schema. Our design (not observed): the research did not record any quiz
- * question screens, so the question types here are a proposal for Phase 7.
+ * How the model stands while a question is asked. Every part may be left out:
+ * a question then takes it from its quiz.
  */
-export const quizSchema = z.strictObject({
+const quizViewSchema = z.strictObject({
+  /** Node IDs in view; everything else is out of view. */
+  show: z.array(z.string().min(1)).min(1).optional(),
+  /** What the view is fitted to; everything that is in view without it. */
+  frame: z.array(z.string().min(1)).min(1).optional(),
+  /** Degrees, as in a screen: `turn` round the body from the front to its left, `tilt` from above. */
+  turn: z.number().min(-180).max(180).optional(),
+  tilt: z.number().min(0).max(180).optional(),
+});
+export type QuizViewRule = z.infer<typeof quizViewSchema>;
+
+export const PLACE_FAMILIES = [
+  'parts',
+  'surfaces',
+  'landmarks',
+  'sutures',
+  'craniometrics',
+] as const;
+
+const question = {
+  key: slugSchema,
+  prompt: z.string().min(1),
+  /** A line under the question; a general one stands there without it. */
+  hint: z.string().min(1).optional(),
+  /** One or two sentences, shown with the right answer. */
+  explanation: z.string().min(1).optional(),
+  view: quizViewSchema.optional(),
+};
+
+/**
+ * The questions of a quiz (F-40, DR-39). Our design (not observed): the
+ * research reached the start panel of a quiz and none of its questions. The
+ * four kinds were shown to the owner before they were built (D-87).
+ */
+export const questionSchema = z.discriminatedUnion('type', [
+  /** "Find it": the structure is chosen on the model. */
+  z.strictObject({
+    ...question,
+    type: z.literal('identify-structure'),
+    /** A node ID. Written without its side, the left and the right one are both right. */
+    answer: z.string().min(1),
+  }),
+  /** "Name it": a structure is marked, and its name is chosen among others. */
+  z.strictObject({
+    ...question,
+    type: z.literal('name-structure'),
+    subject: z.string().min(1),
+    /** The wrong names, as node IDs; without a side the one of the subject is meant. */
+    others: z.array(z.string().min(1)).min(1),
+  }),
+  /** "Name the place": the same for a part, a surface, a landmark, a suture or a point of a bone. */
+  z.strictObject({
+    ...question,
+    type: z.literal('name-place'),
+    /** The node ID of the bone. */
+    subject: z.string().min(1),
+    family: z.enum(PLACE_FAMILIES),
+    /** Keys of entries of that list in the content file of the bone. */
+    answer: slugSchema,
+    others: z.array(slugSchema).min(1),
+  }),
+  /** "Choose": a written question. */
+  z.strictObject({
+    ...question,
+    type: z.literal('single-choice'),
+    options: z.array(z.strictObject({ key: slugSchema, text: z.string().min(1) })).min(2),
+    answer: slugSchema,
+    /** Node IDs that are marked on the model while it is asked. */
+    marked: z.array(z.string().min(1)).optional(),
+  }),
+]);
+export type QuizQuestion = z.infer<typeof questionSchema>;
+
+export const QUIZ_LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
+
+const quizFields = {
   id: z.string().regex(/^quiz\.[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  title: z.string().min(1),
+  /** The model it belongs to, for the filter of the library: a region, or the whole body without it. */
+  regionId: z.string().min(1).optional(),
+  view: quizViewSchema.required({ show: true }),
+  questions: z.array(questionSchema).min(1),
+};
+
+/** A quiz that comes with the app. */
+export const quizSchema = z.strictObject({
+  ...quizFields,
+  order: z.int().min(1),
   sample: z.boolean().optional(),
   licence: licenceSchema,
-  title: z.string().min(1),
-  questions: z
-    .array(
-      z.discriminatedUnion('type', [
-        z.strictObject({
-          type: z.literal('single-choice'),
-          key: slugSchema,
-          prompt: z.string().min(1),
-          options: z.array(z.strictObject({ key: slugSchema, text: z.string().min(1) })).min(2),
-          answer: slugSchema,
-          explanation: z.string().min(1).optional(),
-        }),
-        z.strictObject({
-          type: z.literal('identify-structure'),
-          key: slugSchema,
-          prompt: z.string().min(1),
-          /** Content key of the structure the learner must select in 3D. */
-          answer: z.string().min(1),
-          explanation: z.string().min(1).optional(),
-        }),
-      ]),
-    )
-    .min(1),
+  level: z.enum(QUIZ_LEVELS),
+  description: z.string().min(1),
+  objectives: z.array(z.string().min(1)).min(1),
+  /** The parts of the body of "New Quiz" that may take its written questions (src/features/quiz/make.ts). */
+  parts: z.array(slugSchema).min(1),
+  /** The node its card shows bright, among the others that are faded. */
+  cover: z.string().min(1),
 });
 export type Quiz = z.infer<typeof quizSchema>;
+
+/** A quiz put together on this device with "New Quiz". */
+export const ownQuizSchema = z.strictObject({ ...quizFields, savedAt: z.string() });
+export type OwnQuiz = z.infer<typeof ownQuizSchema>;
+
+/** What asking the questions needs to know of a quiz, whoever has made it. */
+export type AnyQuiz = Quiz | OwnQuiz;

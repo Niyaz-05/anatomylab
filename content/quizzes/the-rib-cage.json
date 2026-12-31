@@ -1,0 +1,126 @@
+{
+  "id": "quiz.the-rib-cage",
+  "order": 3,
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project"
+  },
+  "title": "The Rib Cage",
+  "level": "beginner",
+  "regionId": "model.thorax",
+  "description": "The sternum and the ribs, and how they are joined.",
+  "objectives": [
+    "Find the sternum and the floating ribs",
+    "Name the parts of the sternum",
+    "Know how the ribs are divided"
+  ],
+  "cover": "group.bones-of-thorax",
+  "parts": ["chest"],
+  "view": {
+    "show": ["group.bones-of-thorax", "group.thoracic-vertebrae"],
+    "turn": 20
+  },
+  "questions": [
+    {
+      "type": "identify-structure",
+      "key": "sternum",
+      "prompt": "Find the breastbone (sternum).",
+      "answer": "bone.sternum",
+      "explanation": "The sternum lies in the middle of the front of the chest."
+    },
+    {
+      "type": "single-choice",
+      "key": "pairs",
+      "prompt": "How many pairs of ribs are there normally?",
+      "options": [
+        {
+          "key": "12",
+          "text": "12"
+        },
+        {
+          "key": "10",
+          "text": "10"
+        },
+        {
+          "key": "11",
+          "text": "11"
+        },
+        {
+          "key": "14",
+          "text": "14"
+        }
+      ],
+      "answer": "12",
+      "explanation": "There are twelve pairs, one for each thoracic vertebra."
+    },
+    {
+      "type": "name-structure",
+      "key": "first",
+      "prompt": "Which rib is marked?",
+      "subject": "bone.rib-1.left",
+      "others": ["bone.rib-2", "bone.rib-3", "bone.rib-12"],
+      "explanation": "The first rib is short, broad and strongly curved. It lies close under the clavicle."
+    },
+    {
+      "type": "identify-structure",
+      "key": "floating",
+      "prompt": "Find a floating rib.",
+      "answer": "group.floating-ribs",
+      "explanation": "The eleventh and the twelfth rib end freely in the wall of the abdomen. No cartilage ties them to the ribs above."
+    },
+    {
+      "type": "single-choice",
+      "key": "true",
+      "prompt": "How many pairs are true ribs, which reach the sternum with a cartilage of their own?",
+      "options": [
+        {
+          "key": "7",
+          "text": "7"
+        },
+        {
+          "key": "5",
+          "text": "5"
+        },
+        {
+          "key": "10",
+          "text": "10"
+        },
+        {
+          "key": "12",
+          "text": "12"
+        }
+      ],
+      "answer": "7",
+      "explanation": "The first seven pairs are the true ribs. The cartilages of the eighth to the tenth join the one above."
+    },
+    {
+      "type": "name-place",
+      "key": "manubrium",
+      "prompt": "Which part of the sternum is marked?",
+      "subject": "bone.sternum",
+      "family": "parts",
+      "answer": "manubrium",
+      "others": ["body", "xiphoid-process"],
+      "explanation": "The manubrium is the upper part. The clavicles and the first ribs meet it."
+    },
+    {
+      "type": "name-structure",
+      "key": "seventh",
+      "prompt": "Which rib is marked?",
+      "subject": "bone.rib-7.left",
+      "others": ["bone.rib-2", "bone.rib-4", "bone.rib-12"],
+      "explanation": "Count down from the first rib. The seventh is the last one with a cartilage of its own to the sternum."
+    },
+    {
+      "type": "name-place",
+      "key": "jugular-notch",
+      "prompt": "Which landmark of the sternum is marked?",
+      "subject": "bone.sternum",
+      "family": "landmarks",
+      "answer": "jugular-notch",
+      "others": ["clavicular-notch", "costal-notches", "sternal-angle"],
+      "explanation": "The jugular notch is the dip at the top of the sternum. It can be felt between the two clavicles."
+    }
+  ]
+}

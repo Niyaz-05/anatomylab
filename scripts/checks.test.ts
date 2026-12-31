@@ -25,16 +25,19 @@ describe('content:check', () => {
   });
 });
 
-describe('the pictures of the models and the screens', () => {
+describe('the pictures of the models, the screens and the quizzes', () => {
   it('are there for each of them, the whole body included', () => {
-    // Made by `pnpm pictures`; the names are those of modelPicture and screenPicture.
+    // Made by `pnpm pictures`; the names are those of modelPicture, screenPicture and quizPicture.
     const names = (folder: string): string[] =>
       readdirSync(join(ROOT, 'content', folder)).map((file) =>
         (readJson(join(ROOT, 'content', folder, file)) as { id: string }).id
           .replace('model.', '')
-          .replace('screen.', 'screen-'),
+          .replace('screen.', 'screen-')
+          .replace('quiz.', 'quiz-'),
       );
-    const wanted = ['body', ...names('models'), ...names('screens')].map((name) => `${name}.jpg`);
+    const wanted = ['body', ...names('models'), ...names('screens'), ...names('quizzes')].map(
+      (name) => `${name}.jpg`,
+    );
     expect(readdirSync(join(ROOT, 'public', 'pictures')).sort()).toEqual(wanted.sort());
   });
 });

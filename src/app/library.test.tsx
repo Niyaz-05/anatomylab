@@ -261,7 +261,9 @@ describe('Save Screen (F-43, DR-38, ADD-108)', () => {
     await user.click(await screen.findByRole('tab', { name: 'Content' }));
     await user.click(screen.getByRole('button', { name: 'Options for Mine' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete this screen' }));
-    expect(screen.getByText(/You have not saved a screen yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mine' })).toBeNull();
+    // What stays are the quizzes, and the card that makes another (INT-133).
+    expect(screen.getByRole('button', { name: 'New Quiz' })).toBeInTheDocument();
   });
 });
 

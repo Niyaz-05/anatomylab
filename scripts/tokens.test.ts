@@ -54,6 +54,15 @@ describe('design tokens', () => {
     );
   });
 
+  it('tells a right answer from a wrong one by lightness too, and both from bone', () => {
+    // The panel says it in words as well; the model has only its colours (D-87).
+    const { verdict, bone } = viewportTokens;
+    expect(contrast(verdict.right, verdict.wrong)).toBeGreaterThanOrEqual(1.2);
+    for (const colour of [verdict.right, verdict.wrong]) {
+      expect(contrast(bone, colour), colour).toBeGreaterThanOrEqual(1.5);
+    }
+  });
+
   it('defines the token families the design system promises', () => {
     for (const name of [
       'space-4',

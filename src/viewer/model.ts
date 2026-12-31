@@ -26,6 +26,7 @@ import type {
   MeshRole,
   ViewerTheme,
   TissueRole,
+  Verdict,
 } from './types';
 
 /** Layer the camera and the ray caster look at, and a layer that neither of them sees. */
@@ -58,6 +59,8 @@ const NEIGHBOUR_REACH = 0.12;
  * many rays a circle gets.
  */
 const PICK_RING = 8;
+
+const NO_VERDICTS: ReadonlyMap<string, Verdict> = new Map();
 
 /** Where a ray met the model. */
 export interface Hit {
@@ -104,6 +107,9 @@ interface LitMaterials {
   readonly selectedPatch: Material;
 }
 
+/** A marked mesh and a marked surface patch, in the colour of an answer. */
+type VerdictMaterials = Readonly<Record<Verdict, { mesh: Material; patch: Material }>>;
+
 interface MaterialSet {
   /** For a mesh whose neighbours are all shown: with the shade they cast. */
   readonly among: LitMaterials;
@@ -117,6 +123,8 @@ interface MaterialSet {
   readonly paintedPatch: Material;
   /** For a mesh that was cut open: it stands alone then, and its inside is the face of the cut. */
   readonly cut: LitMaterials;
+  /** For the answers of a quiz. */
+  readonly verdict: VerdictMaterials;
 }
 
 function createMaterials(theme: ViewerTheme): MaterialSet {
@@ -142,6 +150,22 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
     variation: 0.4,
     emissive: theme.selection,
     emissiveIntensity: 0.16,
+  };
+  const answered = (verdict: Verdict): VerdictMaterials[Verdict] => {
+    const colour = {
+      ...selection,
+      color: theme.verdict[verdict],
+      emissive: theme.verdict[verdict],
+    };
+    return {
+      mesh: createSurfaceMaterial({ ...colour, sceneLight: false }),
+      patch: createSurfaceMaterial({
+        ...colour,
+        lifted: true,
+        occlusion: PATCH_OCCLUSION,
+        sceneLight: false,
+      }),
+    };
   };
   const lit = (sceneLight: boolean, cutOpen = false): LitMaterials => {
     const inside = cutOpen ? { cutColour: theme.cutFace } : {};
@@ -206,6 +230,7 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
     among: lit(true),
     alone: lit(false),
     cut: lit(false, true),
+    verdict: { right: answered('right'), wrong: answered('wrong') },
     faded: {
       bone: ghost(theme.bone, theme.fadedOpacity),
       tooth: ghost(theme.tooth, theme.fadedOpacity),
@@ -298,6 +323,7 @@ export class Model {
   private cuts = new Map<string, CutMesh>();
   private shownStates: ReadonlyMap<string, MeshDisplayState> = new Map();
   private shownSelection: ReadonlySet<string> = new Set();
+  private shownVerdicts: ReadonlyMap<string, Verdict> = NO_VERDICTS;
   private readonly raycaster = new Raycaster();
   private readonly pointer = new Vector2();
   private readonly scratch = new Vector3();
@@ -538,7 +564,7 @@ export class Model {
 
   /** Draws the model again as it was last told to, with the paint as it is now. */
   repaint(): void {
-    this.apply(this.shownStates, this.shownSelection);
+    this.apply(this.shownStates, this.shownSelection, this.shownVerdicts);
   }
 
   /**
@@ -638,6 +664,14 @@ export class Model {
     );
   }
 
+  /** Whether a mesh is marked as a right or a wrong answer at the moment. */
+  verdictOf(meshId: string): Verdict | null {
+    const material = this.meshes.get(meshId)?.material;
+    const { right, wrong } = this.materials.verdict;
+    if (material === right.mesh || material === right.patch) return 'right';
+    return material === wrong.mesh || material === wrong.patch ? 'wrong' : null;
+  }
+
   /** The mesh ID of something a ray hit, if it belongs to this model. */
   meshIdOf(object: Object3D): string | undefined {
     const meshId: unknown = object.userData.meshId;
@@ -701,10 +735,18 @@ export class Model {
     return states;
   }
 
-  /** Shows the given display states and selection. Meshes without an entry are visible. */
-  apply(states: ReadonlyMap<string, MeshDisplayState>, selected: ReadonlySet<string>): void {
+  /**
+   * Shows the given display states and selection. Meshes without an entry are
+   * visible. A mesh with a verdict has its colour in place of the selection's.
+   */
+  apply(
+    states: ReadonlyMap<string, MeshDisplayState>,
+    selected: ReadonlySet<string>,
+    verdicts: ReadonlyMap<string, Verdict> = NO_VERDICTS,
+  ): void {
     this.shownStates = states;
     this.shownSelection = selected;
+    this.shownVerdicts = verdicts;
     // The places of everything that is hidden or faded (see NEIGHBOUR_REACH).
     const gone: Box3[] = [];
     for (const [meshId, state] of states) {
@@ -744,6 +786,8 @@ export class Model {
           : lit.selected
         : lit.base[isPatch ? 'patch' : role];
       mesh.renderOrder = 0;
+      const verdict = verdicts.get(meshId);
+      if (verdict) mesh.material = this.materials.verdict[verdict][isPatch ? 'patch' : 'mesh'];
       // Places painted on a mesh, and a patch in a colour of its own, come last.
       const paint = this.paints.get(meshId);
       const colour = this.patchColours.get(meshId);
@@ -787,6 +831,10 @@ export class Model {
     }
     for (const material of [...Object.values(this.materials.faded), this.materials.selectedFaded]) {
       material.dispose();
+    }
+    for (const { mesh, patch } of Object.values(this.materials.verdict)) {
+      mesh.dispose();
+      patch.dispose();
     }
     this.materials.painted.dispose();
     this.materials.paintedPatch.dispose();

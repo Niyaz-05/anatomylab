@@ -82,6 +82,8 @@
   --size-rail: 4.5rem;
   --size-system-bar: 4.75rem;
   --size-panel: 22.5rem;
+  /* The panel of a quiz beside the model: about a third of the window. */
+  --size-quiz-panel: clamp(20rem, 34vw, 30rem);
   /* The list of the tools while one is in use. */
   --size-tool-list: 13.75rem;
   /* Wide layout: the list of sections of a selection, and the section beside it. */

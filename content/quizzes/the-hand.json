@@ -1,0 +1,150 @@
+{
+  "id": "quiz.the-hand",
+  "order": 7,
+  "sample": true,
+  "licence": {
+    "name": "Sample content - replace before release",
+    "holder": "AnatomyLab project"
+  },
+  "title": "The Hand",
+  "level": "intermediate",
+  "regionId": "model.upper-limb-right",
+  "description": "The metacarpal bones and the phalanges.",
+  "objectives": [
+    "Find and name the bones of the palm and the fingers",
+    "Know how many bones the thumb and the hand have",
+    "Name the joint at the base of a finger"
+  ],
+  "cover": "group.bones-of-hand.right",
+  "parts": ["hand"],
+  "view": {
+    "show": ["group.bones-of-hand.right"]
+  },
+  "questions": [
+    {
+      "type": "identify-structure",
+      "key": "metacarpal-1",
+      "prompt": "Find the metacarpal bone of the thumb.",
+      "answer": "bone.metacarpal-1",
+      "explanation": "The first metacarpal bone is the shortest and the most mobile of the five."
+    },
+    {
+      "type": "name-structure",
+      "key": "proximal-index",
+      "prompt": "Which bone of the hand is marked?",
+      "subject": "bone.proximal-phalanx-of-index-finger.right",
+      "others": [
+        "bone.middle-phalanx-of-index-finger",
+        "bone.distal-phalanx-of-index-finger",
+        "bone.metacarpal-2"
+      ],
+      "explanation": "The proximal phalanx is the one next to the palm."
+    },
+    {
+      "type": "single-choice",
+      "key": "thumb",
+      "prompt": "How many phalanges does the thumb have?",
+      "options": [
+        {
+          "key": "2",
+          "text": "2"
+        },
+        {
+          "key": "1",
+          "text": "1"
+        },
+        {
+          "key": "3",
+          "text": "3"
+        },
+        {
+          "key": "4",
+          "text": "4"
+        }
+      ],
+      "answer": "2",
+      "explanation": "The thumb has two, each of the other fingers three."
+    },
+    {
+      "type": "name-structure",
+      "key": "metacarpal-5",
+      "prompt": "Which bone of the hand is marked?",
+      "subject": "bone.metacarpal-5.right",
+      "others": [
+        "bone.metacarpal-1",
+        "bone.metacarpal-3",
+        "bone.proximal-phalanx-of-little-finger"
+      ],
+      "explanation": "The metacarpal bones are counted from the thumb. The fifth carries the little finger."
+    },
+    {
+      "type": "identify-structure",
+      "key": "distal-middle",
+      "prompt": "Find the bone at the tip of the middle finger (distal phalanx).",
+      "answer": "bone.distal-phalanx-of-middle-finger",
+      "explanation": "The distal phalanx carries the nail."
+    },
+    {
+      "type": "single-choice",
+      "key": "all",
+      "prompt": "How many bones does a hand have, without the sesamoid bones?",
+      "options": [
+        {
+          "key": "27",
+          "text": "27"
+        },
+        {
+          "key": "19",
+          "text": "19"
+        },
+        {
+          "key": "24",
+          "text": "24"
+        },
+        {
+          "key": "30",
+          "text": "30"
+        }
+      ],
+      "answer": "27",
+      "explanation": "Eight carpal bones, five metacarpal bones and fourteen phalanges."
+    },
+    {
+      "type": "name-structure",
+      "key": "middle-ring",
+      "prompt": "Which bone of the hand is marked?",
+      "subject": "bone.middle-phalanx-of-ring-finger.right",
+      "others": [
+        "bone.middle-phalanx-of-middle-finger",
+        "bone.middle-phalanx-of-little-finger",
+        "bone.proximal-phalanx-of-ring-finger"
+      ],
+      "explanation": "The middle phalanx lies between the proximal and the distal one. The thumb has none."
+    },
+    {
+      "type": "single-choice",
+      "key": "joint",
+      "prompt": "Which joint lies between a metacarpal bone and the proximal phalanx of a finger?",
+      "options": [
+        {
+          "key": "metacarpophalangeal-joint",
+          "text": "Metacarpophalangeal joint"
+        },
+        {
+          "key": "proximal-interphalangeal-joint",
+          "text": "Proximal interphalangeal joint"
+        },
+        {
+          "key": "distal-interphalangeal-joint",
+          "text": "Distal interphalangeal joint"
+        },
+        {
+          "key": "carpometacarpal-joint",
+          "text": "Carpometacarpal joint"
+        }
+      ],
+      "answer": "metacarpophalangeal-joint",
+      "explanation": "These are the knuckles that stand out when a fist is made."
+    }
+  ]
+}

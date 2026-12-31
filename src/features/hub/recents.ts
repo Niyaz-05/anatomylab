@@ -4,6 +4,8 @@ import { modelById, modelPicture, titleOf } from '@/features/models/catalogue';
 import { showModel } from '@/features/models/open';
 import { atlasScreen, screenPicture } from '@/features/library/cards';
 import { openCard } from '@/features/library/screens';
+import type { OwnQuiz } from '@/domain/content/schema';
+import { kindLabelOf, quizPicture, quizzes } from '@/features/quiz/catalogue';
 import type { Recent, SavedScreen } from '@/stores/library';
 import { BODY } from '@/stores/scene';
 
@@ -17,7 +19,13 @@ export interface RecentEntry {
   readonly open: () => boolean;
 }
 
-function entryOf(recent: Recent, saved: readonly SavedScreen[]): RecentEntry | null {
+const HUB = '/hub';
+
+function entryOf(
+  recent: Recent,
+  saved: readonly SavedScreen[],
+  ownQuizzes: readonly OwnQuiz[],
+): RecentEntry | null {
   const { kind, id } = recent;
   const key = `${kind}:${id}`;
   if (kind === 'model') {
@@ -48,6 +56,17 @@ function entryOf(recent: Recent, saved: readonly SavedScreen[]): RecentEntry | n
       },
     };
   }
+  if (kind === 'quiz') {
+    const quiz = quizzes.find((one) => one.id === id) ?? ownQuizzes.find((one) => one.id === id);
+    if (!quiz) return null;
+    return {
+      key,
+      kindLabel: kindLabelOf(quiz),
+      title: quiz.title,
+      picture: quizPicture(quiz),
+      open: () => openCard({ id, kind }, HUB),
+    };
+  }
   const atlas = atlasScreen(id);
   if (atlas) {
     return {
@@ -55,7 +74,7 @@ function entryOf(recent: Recent, saved: readonly SavedScreen[]): RecentEntry | n
       kindLabel: 'Screen',
       title: atlas.title,
       picture: screenPicture(id),
-      open: () => openCard({ id, kind: 'atlas' }),
+      open: () => openCard({ id, kind: 'atlas' }, HUB),
     };
   }
   const own = saved.find((screen) => screen.id === id);
@@ -65,7 +84,7 @@ function entryOf(recent: Recent, saved: readonly SavedScreen[]): RecentEntry | n
     kindLabel: 'My Screen',
     title: own.title,
     picture: own.picture,
-    open: () => openCard({ id, kind: 'screen' }),
+    open: () => openCard({ id, kind: 'screen' }, HUB),
   };
 }
 
@@ -73,8 +92,9 @@ function entryOf(recent: Recent, saved: readonly SavedScreen[]): RecentEntry | n
 export const recentEntries = (
   recents: readonly Recent[],
   saved: readonly SavedScreen[],
+  ownQuizzes: readonly OwnQuiz[],
 ): readonly RecentEntry[] =>
   recents.flatMap((recent) => {
-    const entry = entryOf(recent, saved);
+    const entry = entryOf(recent, saved, ownQuizzes);
     return entry ? [entry] : [];
   });

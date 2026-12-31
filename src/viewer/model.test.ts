@@ -15,6 +15,7 @@ import type { LoadedGeometries, MeshDescriptor, ViewerTheme } from './types';
 const THEME: ViewerTheme = {
   background: '#101010',
   selection: '#3090ff',
+  verdict: { right: '#30c080', wrong: '#ff6050' },
   bone: '#e0d8c0',
   cartilage: '#e8e8e0',
   jointCartilage: '#b0c0d0',

@@ -1,5 +1,6 @@
 import { type FocusEvent, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import { quizIsOpen, useQuizStore } from '@/stores/quiz';
 import { ModelScreen } from './ModelScreen';
 import styles from './AppShell.module.css';
 import { useEscapeRule } from './useEscapeRule';
@@ -11,15 +12,22 @@ import { useGlobalShortcuts } from './useGlobalShortcuts';
  * the previous view). Other routes are drawn over it.
  */
 export function AppShell() {
-  const onModel = useLocation().pathname === '/';
+  const { pathname } = useLocation();
+  const onModel = pathname === '/';
   const lastFocus = useRef<HTMLElement | null>(null);
   // Keys that act on the model, only while the model is the page in view.
   useGlobalShortcuts(onModel);
   useEscapeRule(onModel);
 
-  // Coming back from a page, the focus returns to where it was in the model view.
+  // Whoever goes to another page, by the button "Back" of the browser say, has left the quiz.
   useEffect(() => {
-    if (onModel && lastFocus.current?.isConnected) lastFocus.current.focus();
+    if (pathname !== '/') useQuizStore.getState().close();
+  }, [pathname]);
+
+  // Coming back from a page, the focus returns to where it was in the model view.
+  // A quiz that opens puts it on its start button.
+  useEffect(() => {
+    if (onModel && !quizIsOpen() && lastFocus.current?.isConnected) lastFocus.current.focus();
   }, [onModel]);
 
   const rememberFocus = (event: FocusEvent<HTMLDivElement>): void => {

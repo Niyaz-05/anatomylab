@@ -191,6 +191,13 @@ describe('content schema', () => {
       id: 'quiz.test',
       licence,
       title: 'Quiz',
+      order: 1,
+      level: 'beginner',
+      description: 'A quiz.',
+      objectives: ['Find a bone'],
+      cover: 'bone.test',
+      parts: ['skull'],
+      view: { show: ['bone.test'] },
       questions: [
         { type: 'identify-structure', key: 'q1', prompt: 'Select it.', answer: 'bone.test' },
       ],

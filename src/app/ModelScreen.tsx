@@ -5,6 +5,7 @@ import { AnnotationLayer } from '@/features/annotations/AnnotationLayer';
 import { SaveScreenDialog } from '@/features/library/SaveScreenDialog';
 import { ModelsPicker } from '@/features/models/ModelsPicker';
 import { SceneName } from '@/features/models/SceneName';
+import { QuizScreen } from '@/features/quiz/QuizScreen';
 import { SearchPanel } from '@/features/search/SearchPanel';
 import { SelectionActions } from '@/features/selection/SelectionActions';
 import { SelectionSheet } from '@/features/selection/SelectionSheet';
@@ -17,6 +18,8 @@ import { ToolScreen } from '@/features/tools/ToolScreen';
 import { ToolsPanel } from '@/features/tools/ToolsPanel';
 import { TopBar } from '@/features/topbar/TopBar';
 import { TreePanel } from '@/features/tree/TreePanel';
+import { questionOf } from '@/domain/quiz/run';
+import { useQuizStore } from '@/stores/quiz';
 import { selectPrimaryId, useSelectionStore } from '@/stores/selection';
 import { useStudyStore } from '@/stores/study';
 import { useToolsStore } from '@/stores/tools';
@@ -49,6 +52,8 @@ const PANELS: Readonly<Record<PanelId, () => JSX.Element>> = {
  * place of the side bar, the panels and the bar of the systems. What the tools
  * leave on the view is there with and without a tool, but not in a mode.
  *
+ * A quiz replaces all of it too, and the 3D view gives way to its panel (D-87).
+ *
  * The picker of the models comes in from the left over all of it (ADD-99).
  */
 export function ModelScreen() {
@@ -59,8 +64,10 @@ export function ModelScreen() {
   const saving = useUiStore((state) => state.saving);
   const mode = useStudyStore((state) => state.mode);
   const active = useToolsStore((state) => state.active);
+  const run = useQuizStore((state) => state.run);
+  const finding = run?.phase === 'question' && questionOf(run)?.type === 'identify-structure';
   // A mode is opened from the main screen only, where no tool is in use.
-  const tool = mode ? null : active;
+  const tool = mode || run ? null : active;
   const node = selectedId === undefined ? undefined : table.get(selectedId);
   const OpenPanel = openPanel === null ? null : PANELS[openPanel];
 
@@ -68,7 +75,7 @@ export function ModelScreen() {
     <div className={styles.screen}>
       <h1 className="visually-hidden">3D model</h1>
       <div className={styles.stage}>
-        {mode || tool ? null : (
+        {mode || tool || run ? null : (
           <div className={styles.top}>
             <SceneName />
             <TopBar />
@@ -79,7 +86,8 @@ export function ModelScreen() {
           className={styles.viewport}
           aria-label="3D model"
           data-tool={tool ?? undefined}
-          inert={mode?.kind === 'slices'}
+          data-quiz={run ? (finding ? 'find' : 'look') : undefined}
+          inert={!run && mode?.kind === 'slices'}
         >
           <Suspense
             fallback={
@@ -90,9 +98,11 @@ export function ModelScreen() {
           >
             <ModelViewport />
           </Suspense>
-          {mode ? null : <AnnotationLayer />}
+          {mode || run ? null : <AnnotationLayer />}
         </main>
-        {mode ? (
+        {run ? (
+          <QuizScreen />
+        ) : mode ? (
           <StudyScreen mode={mode} />
         ) : tool ? (
           <ToolScreen key={tool} tool={tool} />
@@ -127,8 +137,8 @@ export function ModelScreen() {
           }}
         />
       ) : null}
-      {mode === null && tool === null ? <Sidebar /> : null}
-      {mode?.kind === 'slices' ? (
+      {mode === null && tool === null && run === null ? <Sidebar /> : null}
+      {mode?.kind === 'slices' && run === null ? (
         <div className={styles.resting} inert>
           <Sidebar />
         </div>

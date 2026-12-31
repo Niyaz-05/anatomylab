@@ -28,6 +28,9 @@ export interface MeshDescriptor {
 
 export type MeshDisplayState = 'visible' | 'faded' | 'hidden';
 
+/** What an answer has turned out to be: a mesh can be marked with it in place of the selection. */
+export type Verdict = 'right' | 'wrong';
+
 export type Vec3Tuple = readonly [number, number, number];
 
 export interface ViewPose {
@@ -60,6 +63,8 @@ export interface Stage {
 /** Sends the view of a stage to a direction; raise `request` to send it again. */
 export interface StageTurn {
   readonly direction: ViewDirection;
+  /** What the view is fitted to: some of the stage, or all of it without this. */
+  readonly meshIds?: readonly string[] | undefined;
   readonly request: number;
 }
 
@@ -194,6 +199,7 @@ export interface GeometrySource {
 export interface ViewerTheme {
   readonly background: string;
   readonly selection: string;
+  readonly verdict: Readonly<Record<Verdict, string>>;
   readonly bone: string;
   /** Cartilage that is a mesh of its own, such as a costal cartilage. */
   readonly cartilage: string;
@@ -322,6 +328,8 @@ export interface ViewerDebugApi {
   displayOf(meshId: string): MeshDisplayState | null;
   /** Whether the mesh is drawn in the colour of the selection at the moment. */
   marked(meshId: string): boolean;
+  /** Whether the mesh is marked as a right or a wrong answer at the moment. */
+  verdictOf(meshId: string): Verdict | null;
   /** How much of a mesh is left after the cuts, 0 to 1, by the area of its surface. */
   leftOf(meshId: string): number | null;
   /** Where a point of the model is drawn (CSS pixels from the top-left corner of the canvas); null behind the eye. */

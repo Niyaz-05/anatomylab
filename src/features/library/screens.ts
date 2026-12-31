@@ -1,6 +1,7 @@
 import { showModel } from '@/features/models/open';
 import { keepIdsOf, modelById } from '@/features/models/catalogue';
 import { playVideo } from '@/features/media/playerStore';
+import { openQuestion, openQuiz } from '@/features/quiz/open';
 import { visibilityIdsOf } from '@/features/anatomy/visibility';
 import { actions } from '@/stores/actions';
 import { NO_ANNOTATIONS, useAnnotationsStore } from '@/stores/annotations';
@@ -112,8 +113,16 @@ export function openAtlasScreen(id: string): void {
   else showModel(BODY, open);
 }
 
-/** Opens a card, of whatever kind. True when it shows something in the 3D view. */
-export function openCard(card: Pick<Card, 'id' | 'kind'>): boolean {
+/**
+ * Opens a card, of whatever kind, from the page `origin`, to which a quiz goes
+ * back. True when it shows something in the 3D view.
+ */
+export function openCard(card: Pick<Card, 'id' | 'kind'>, origin: string): boolean {
+  if (card.kind === 'quiz') return openQuiz(card.id, origin);
+  if (card.kind === 'question') {
+    const [quizId = '', key = ''] = card.id.split('/');
+    return openQuestion(quizId, key, origin);
+  }
   if (card.kind === 'video') {
     playVideo(card.id);
     return false;

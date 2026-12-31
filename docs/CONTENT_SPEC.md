@@ -94,7 +94,7 @@ File: `content/nodes/<key>.json`, where `<key>` is the node ID without its side
 | `craniometricPoints`                                 | Craniometrics   | `{ key, name, definition, place }`                                                                         |
 | `relatedModels`                                      | Models          | IDs of `content/models` files                                                                              |
 | `media`                                              | (Description)   | IDs of `content/media` files                                                                               |
-| `quizzes`                                            | (Phase 7)       | IDs of `content/quizzes` files                                                                             |
+| `quizzes`                                            | (none yet)      | IDs of `content/quizzes` files                                                                             |
 | `treatments`, `conditions`, `exercises`, `stretches` | same-named tabs | `{ key, title, summary, mediaId? }`                                                                        |
 
 Quick Facts fields: `location`, `boneType`, `keyFeatures[]`, `articulatesWith[]`,
@@ -173,9 +173,28 @@ a bone counts as long, and the bones without the tab.
 - **Screens** (`screen.<name>`): `title`, `description`, `regionId`, the `nodeIds` the view is
   fitted to, `hiddenNodeIds`, and the `direction` in degrees: `turn` round the body (0 is the
   front) and `tilt` from the top (90 is level) (D-84). Run `pnpm pictures` after a change.
-- **Quizzes** (`quiz.<name>`): `title`, `questions[]` of type `single-choice` or
-  `identify-structure`. Our design (not observed): no quiz question screen was recorded; the
-  question types will be proposed in Phase 7 before anything is built.
+- **Quizzes** (`quiz.<name>`): `order`, `title`, `level` (`beginner`, `intermediate`,
+  `advanced`), `description`, `objectives[]`, `cover` (the structure on its card), `parts[]` (the
+  parts of the body of "New Quiz" that may take its written questions), `regionId?`, the `view` it
+  opens with and `questions[]`. A quiz nobody has checked is marked `sample`.
+
+A view has `show[]` (what is there), `frame[]?` (what it is fitted to), `turn` and `tilt` in
+degrees as in a screen. A question has a `key`, a `prompt`, and optionally a `hint`, an
+`explanation` and a `view` of its own. Its `type` says what else it needs (D-87):
+
+| `type`               | Fields                                             | The learner                        |
+| -------------------- | -------------------------------------------------- | ---------------------------------- |
+| `identify-structure` | `answer`                                           | clicks the structure on the model  |
+| `name-structure`     | `subject`, `others[]`                              | names the marked bone              |
+| `name-place`         | `subject`, `family`, `answer`, `others[]`          | names the marked place of a bone   |
+| `single-choice`      | `options[]` (`key`, `text`), `answer`, `marked[]?` | chooses one of the written answers |
+
+An `answer` or one of the `others` without `.left` or `.right` means both sides; a `subject` is one
+bone of one side. `family` is the list of the bone the place stands in (`parts`, `surfaces`,
+`landmarks`, `sutures` or `craniometrics`), and `answer` its key there. The app shuffles the
+answers. `pnpm content:check` finds names that do not exist and two answers with one name;
+`scripts/quizzes.test.ts` finds marks that cannot be seen. Run `pnpm pictures` after a change of
+`cover` or `view`.
 
 ## 5. Sample content that ships now
 
@@ -192,6 +211,6 @@ a bone counts as long, and the bones without the tab.
 | `models/`                       | Nine regions and one detailed model                                                                                          |
 | `screens/`                      | Fourteen views of the atlas                                                                                                  |
 | `nodes/tissue.*.json`           | The layers of bone tissue                                                                                                    |
-| `quizzes/sample-femur.json`     | Three questions                                                                                                              |
+| `quizzes/`                      | Ten quizzes of eight questions                                                                                               |
 
 The pronunciation audio is a generated tone and is flagged as a placeholder.

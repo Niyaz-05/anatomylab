@@ -1,18 +1,18 @@
-import type { NodeContent } from '@/domain/content/schema';
+import type { NodeContent, OwnQuiz } from '@/domain/content/schema';
 import { type AnatomyNode, TREE_KINDS } from '@/domain/hierarchy/schema';
 import { contentKeyOf } from '@/domain/ids';
 import { findClose, findWords, fold, type Range, wordsOf } from '@/domain/search/textMatch';
 import { contentIndex, isPlanned, table } from '@/features/anatomy/anatomy';
 import { loadNodeContent } from '@/features/anatomy/content';
-import { type Card, cardsOf } from '@/features/library/cards';
+import { type Card, cardsOf, questionCards } from '@/features/library/cards';
 import { regionsOf } from '@/features/study/regions';
 import type { SavedScreen } from '@/stores/library';
 import type { RegionFamily } from '@/stores/study';
 
 /**
  * The search over everything (F-39, ADD-103): structures, the places of the
- * bones, saved and ready-made screens, and videos. The app has no questions
- * and no quizzes yet; they join with Phase 7.
+ * bones, the questions and the quizzes (INT-131), saved and ready-made
+ * screens, and videos.
  */
 export interface StructureHit {
   readonly id: string;
@@ -47,6 +47,8 @@ export interface CardHit {
 
 export interface SearchResults {
   readonly groups: readonly HitGroup[];
+  readonly questions: readonly CardHit[];
+  readonly quizzes: readonly CardHit[];
   readonly screens: readonly CardHit[];
   readonly videos: readonly CardHit[];
   readonly structures: number;
@@ -57,6 +59,8 @@ export interface SearchResults {
 
 export const NO_RESULTS: SearchResults = {
   groups: [],
+  questions: [],
+  quizzes: [],
   screens: [],
   videos: [],
   structures: 0,
@@ -226,29 +230,32 @@ export function searchAll(
   query: string,
   entries: readonly Entry[],
   saved: readonly SavedScreen[],
+  ownQuizzes: readonly OwnQuiz[] = [],
 ): SearchResults {
   const words = wordsOf(query);
   if (words.length === 0) return NO_RESULTS;
-  const cards = cardsOf(saved);
+  const cards = cardsOf(saved, ownQuizzes);
   const run = (find: Find): Omit<SearchResults, 'close'> => {
     const groups = structureGroups(entries, words, find);
-    const screens = cardHits(
-      cards.filter((card) => card.kind !== 'video'),
-      words,
-      find,
-    );
-    const videos = cardHits(
-      cards.filter((card) => card.kind === 'video'),
-      words,
-      find,
-    );
+    const hitsOf = (kinds: readonly Card['kind'][]): CardHit[] =>
+      cardHits(
+        cards.filter((card) => kinds.includes(card.kind)),
+        words,
+        find,
+      );
+    const questions = cardHits(questionCards, words, find);
+    const quizzes = hitsOf(['quiz']);
+    const screens = hitsOf(['atlas', 'screen']);
+    const videos = hitsOf(['video']);
     const structures = groups.reduce((sum, group) => sum + group.hits.length, 0);
     return {
       groups,
+      questions,
+      quizzes,
       screens,
       videos,
       structures,
-      total: structures + screens.length + videos.length,
+      total: structures + questions.length + quizzes.length + screens.length + videos.length,
     };
   };
   const exact = run(findWords);
