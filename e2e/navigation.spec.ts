@@ -210,7 +210,9 @@ test.describe('pages', () => {
     await page.goto('/about');
     await expect(page.getByRole('heading', { level: 1, name: 'Help & About' })).toBeVisible();
     await expect(page.getByText('AnatomyLab collects no usage data')).toBeVisible();
-    await expect(page.getByText(MODEL_CREDIT)).toBeVisible();
+    // Once for the bones and once for the muscles.
+    await expect(page.getByText(MODEL_CREDIT)).toHaveCount(2);
+    await expect(page.getByText(MODEL_CREDIT).first()).toBeVisible();
     await expect(page.getByText(/Sample content - replace before release/).first()).toBeVisible();
 
     const notices = await page.request.get('/third-party-notices.txt');

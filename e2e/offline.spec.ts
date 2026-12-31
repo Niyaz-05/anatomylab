@@ -25,7 +25,7 @@ test('works without a network after the first visit', async ({ page, context, co
   await expect(sheet.getByRole('tabpanel')).toContainText('Quick facts');
 
   await page.getByRole('link', { name: 'Help & About' }).click();
-  await expect(page.getByText(MODEL_CREDIT)).toBeVisible();
+  await expect(page.getByText(MODEL_CREDIT).first()).toBeVisible();
   await page.getByRole('link', { name: 'Design system gallery' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Design system' })).toBeVisible();
 
