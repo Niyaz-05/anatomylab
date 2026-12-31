@@ -9,6 +9,12 @@ export const viewportTokens = {
   /** Same value as --color-selection. */
   selection: '#4aa8ff',
   /**
+   * A selected muscle has two colours, one for its red part and one for its
+   * tendons, and neither is the colour of a selected bone (INT-159, INT-182).
+   * Our own values (hard rule 4).
+   */
+  selectedFibres: { muscle: '#f59a3e', tendon: '#f2dc6b' },
+  /**
    * An answer of a quiz on the model. Green and red differ in lightness too,
    * and the panel beside it names both (never by colour alone). Our own values.
    */
@@ -20,6 +26,9 @@ export const viewportTokens = {
   /** The cartilage of a joint surface: a blue-grey that stands apart from the bone. */
   jointCartilage: '#b9c6cf',
   tooth: '#ebe6d8',
+  /** The red part of a muscle, and its tendons: paler and yellower than bone. Our own values. */
+  muscle: '#a3463c',
+  tendon: '#e9dfc6',
   /** The tissues of a detailed model. Our own values; red and blue for vessels is the usual code. */
   tissue: {
     membrane: '#d9a58f',
@@ -32,6 +41,7 @@ export const viewportTokens = {
   shade: '#3b2d25',
   /** The face of a cut through a bone: flat, darker and redder than its outside (ADD-92). Our own value. */
   cutFace: '#8a5a45',
+  cutFlesh: '#7d2f2b',
   /** Opacity of a faded structure. */
   fadedOpacity: 0.16,
   /**
@@ -63,13 +73,20 @@ export interface CutLook {
  * marked structure has the colour of the selection.
  */
 export const cutTokens: Readonly<
-  Record<'bone' | 'marked' | 'tooth' | 'cartilage', CutLook> & { line: string }
+  Record<'bone' | 'marked' | 'tooth' | 'cartilage' | 'muscle' | 'tendon', CutLook> & {
+    line: string;
+    /** The marked structure when it is a muscle: solid, without the pores of a bone. */
+    markedFlesh: CutLook;
+  }
 > = {
   bone: { inside: '#dcc9a6', rim: '#efe8d9', pores: '#6f5030' },
   /** `inside` is the same value as --color-selection. */
   marked: { inside: '#4aa8ff', rim: '#9ad0ff', pores: '#0a3f78' },
   tooth: { inside: '#e8dab6', rim: '#f8f6f0' },
   cartilage: { inside: '#c3cfd6', rim: '#dbe3e7' },
+  muscle: { inside: '#a4483f', rim: '#c07f72' },
+  tendon: { inside: '#e2d6bb', rim: '#f1ead9' },
+  markedFlesh: { inside: '#4aa8ff', rim: '#9ad0ff' },
   /** Between structures that touch. */
   line: '#2b211b',
 };

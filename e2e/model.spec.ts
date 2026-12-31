@@ -48,7 +48,7 @@ test.describe('model view', () => {
       13,
     );
     await expect(
-      page.getByRole('application', { name: /3D model of the human skeleton/ }),
+      page.getByRole('application', { name: /3D model of the human body/ }),
     ).toBeVisible();
     // The model files are shown, not the stand-in shapes. The test browser draws with the
     // processor and therefore gets the lightest level of detail.
@@ -401,9 +401,9 @@ test.describe('model view', () => {
   test('tells the user which parts are still to come', async ({ page }) => {
     await openModel(page);
     // These buttons are announced as unavailable, yet answer a click with an explanation.
-    const muscular = page.getByRole('button', { name: 'Muscular, Off' });
-    await expect(muscular).toHaveAttribute('aria-disabled', 'true');
-    await muscular.click({ force: true });
-    await expect(page.getByText('Muscular: not available yet', { exact: true })).toBeVisible();
+    const nervous = page.getByRole('button', { name: 'Nervous, Off' });
+    await expect(nervous).toHaveAttribute('aria-disabled', 'true');
+    await nervous.click({ force: true });
+    await expect(page.getByText('Nervous: not available yet', { exact: true })).toBeVisible();
   });
 });

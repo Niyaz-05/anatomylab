@@ -6,8 +6,10 @@ export interface ModelFile {
   readonly level: number;
 }
 
-/** The system whose model the view shows. Further systems follow in later phases. */
+/** The system the view opens with. */
 export const MODEL_SYSTEM_ID = 'system.skeletal';
+/** Systems that are added to it when they are first shown (useLaterSystem.ts). */
+export const MUSCULAR_SYSTEM_ID = 'system.muscular';
 
 /**
  * Whether this device gets the lightest model only. It does when the quality

@@ -18,8 +18,9 @@ import { cutField, type CutRegion, type CutShape } from './cut';
 import { positionsOf } from './regions/arrays';
 import { paintGeometry } from './regions/paint';
 import { closeOutline, cutAtLevel, type SectionOutline } from './section';
-import { createSurfaceMaterial } from './surfaceMaterial';
+import { createSurfaceMaterial, FIBRE_STEPS } from './surfaceMaterial';
 import type {
+  FibredRole,
   LoadedGeometries,
   MeshDescriptor,
   MeshDisplayState,
@@ -100,11 +101,15 @@ const forTissues = (make: (role: TissueRole) => Material): Record<TissueRole, Ma
     Material
   >;
 
+const isFibred = (role: MeshRole): role is FibredRole => role === 'muscle' || role === 'tendon';
+
 /** The solid materials, once for each way of using the baked shade. */
 interface LitMaterials {
   readonly base: Readonly<Record<Surface, Material>>;
   readonly selected: Material;
   readonly selectedPatch: Material;
+  /** A selected muscle or tendon: orange and yellow instead of one colour (INT-159). */
+  readonly selectedFibres: Material;
 }
 
 /** A marked mesh and a marked surface patch, in the colour of an answer. */
@@ -117,6 +122,7 @@ interface MaterialSet {
   readonly alone: LitMaterials;
   readonly faded: Readonly<Record<Surface, Material>>;
   readonly selectedFaded: Material;
+  readonly selectedFibresFaded: Readonly<Record<FibredRole, Material>>;
   /** For a bone with places painted on it (see regions/paint.ts). It stands alone then. */
   readonly painted: Material;
   /** The same for a surface patch, which lies a hair above its bone. */
@@ -169,6 +175,19 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
   };
   const lit = (sceneLight: boolean, cutOpen = false): LitMaterials => {
     const inside = cutOpen ? { cutColour: theme.cutFace } : {};
+    const fibred = {
+      roughness: 0.5,
+      shade,
+      variation: 0.35,
+      relief: 0.6,
+      sceneLight,
+      ...(cutOpen ? { cutColour: theme.cutFlesh } : {}),
+    };
+    const fibres = createSurfaceMaterial({
+      ...fibred,
+      color: theme.muscle,
+      tendonColour: theme.tendon,
+    });
     return {
       base: {
         bone: createSurfaceMaterial({
@@ -206,6 +225,9 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
           sceneLight,
           ...inside,
         }),
+        muscle: fibres,
+        // A band that is all tendon says so in its file; the material is the same.
+        tendon: fibres,
         ...forTissues((role) =>
           createSurfaceMaterial({
             color: theme.tissue[role],
@@ -224,6 +246,13 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
         sceneLight,
         ...inside,
       }),
+      selectedFibres: createSurfaceMaterial({
+        ...fibred,
+        color: theme.selectedFibres.muscle,
+        tendonColour: theme.selectedFibres.tendon,
+        emissive: theme.selectedFibres.muscle,
+        emissiveIntensity: 0.12,
+      }),
     };
   };
   return {
@@ -236,9 +265,15 @@ function createMaterials(theme: ViewerTheme): MaterialSet {
       tooth: ghost(theme.tooth, theme.fadedOpacity),
       cartilage: ghost(theme.cartilage, theme.fadedOpacity),
       patch: ghost(theme.jointCartilage, theme.fadedOpacity, true),
+      muscle: ghost(theme.muscle, theme.fadedOpacity),
+      tendon: ghost(theme.tendon, theme.fadedOpacity),
       ...forTissues((role) => ghost(theme.tissue[role], theme.fadedOpacity)),
     },
     selectedFaded: ghost(theme.selection, Math.min(1, theme.fadedOpacity * 2.5), true),
+    selectedFibresFaded: {
+      muscle: ghost(theme.selectedFibres.muscle, Math.min(1, theme.fadedOpacity * 2.5), true),
+      tendon: ghost(theme.selectedFibres.tendon, Math.min(1, theme.fadedOpacity * 2.5), true),
+    },
     painted: createSurfaceMaterial({
       color: theme.bone,
       roughness: 0.58,
@@ -274,7 +309,14 @@ function distanceBetween(a: Box3, b: Box3): number {
  * (surfaceMaterial.ts). A mesh without one is fully lit and has neither ridge
  * nor groove: red and green full, blue in the middle.
  */
-function withLight(geometry: BufferGeometry): BufferGeometry {
+function withLight(geometry: BufferGeometry, role: MeshRole = 'bone'): BufferGeometry {
+  // A muscle without fibres, such as a stand-in shape, is plain red; a tendon plain pale.
+  if (isFibred(role) && !geometry.getAttribute('fibre')) {
+    const values = new Float32Array(geometry.getAttribute('position').count * 4);
+    for (let i = 3; i < values.length; i += 4)
+      values[i] = (role === 'tendon' ? 2 : -2) * FIBRE_STEPS;
+    geometry.setAttribute('fibre', new BufferAttribute(values, 4));
+  }
   if (!geometry.getAttribute('color')) {
     const count = geometry.getAttribute('position').count;
     const values = new Uint8Array(count * 4).fill(255);
@@ -301,13 +343,14 @@ export class Model {
   readonly group = new Group();
   /** Meshes the geometry source could not supply (nothing is drawn for them). */
   readonly missing: readonly string[];
-  readonly triangleCount: number;
-  /** The box round every mesh of the model. */
+  /** The box round every mesh the model began with. */
   readonly bounds = new Box3();
   /** Told when the model has changed by itself and the view must be drawn again. */
   private readonly listeners = new Set<() => void>();
   private readonly meshes = new Map<string, Mesh>();
   private readonly roles = new Map<string, MeshRole>();
+  /** How far out each mesh lies; one that is not listed belongs to the skeleton (rank 0). */
+  private readonly ranks = new Map<string, number>();
   /** Surface patches, and the mesh each one lies on. */
   private readonly patches = new Map<string, string | undefined>();
   private readonly coarse = new Map<string, BufferGeometry>();
@@ -336,13 +379,20 @@ export class Model {
     this.materials = createMaterials(theme);
     this.theme = theme;
     this.missing = loaded.missing;
-    let triangles = 0;
+    this.add(descriptors, loaded);
+    for (const { boundingBox } of this.coarse.values()) {
+      if (boundingBox) this.bounds.union(boundingBox);
+    }
+  }
+
+  /** Makes a mesh of every geometry that has arrived. */
+  private add(descriptors: readonly MeshDescriptor[], loaded: LoadedGeometries): void {
     for (const descriptor of descriptors) {
       const geometry = loaded.geometries.get(descriptor.meshId);
-      if (!geometry) continue;
+      if (!geometry || this.meshes.has(descriptor.meshId)) continue;
       const isPatch = descriptor.hostMeshId !== undefined;
       const mesh = new Mesh(
-        withLight(geometry),
+        withLight(geometry, descriptor.role),
         this.materials.among.base[isPatch ? 'patch' : descriptor.role],
       );
       mesh.name = descriptor.meshId;
@@ -351,13 +401,30 @@ export class Model {
       mesh.matrixAutoUpdate = false;
       this.meshes.set(descriptor.meshId, mesh);
       this.roles.set(descriptor.meshId, descriptor.role);
+      if (descriptor.rank) this.ranks.set(descriptor.meshId, descriptor.rank);
       this.coarse.set(descriptor.meshId, geometry);
       if (isPatch) this.patches.set(descriptor.meshId, descriptor.hostMeshId);
       this.group.add(mesh);
-      if (geometry.boundingBox) this.bounds.union(geometry.boundingBox);
-      triangles += triangleCountOf(geometry);
     }
-    this.triangleCount = triangles;
+  }
+
+  /**
+   * Adds the meshes of one more system to the running model: the muscles come
+   * in a file of their own, which is fetched when they are first shown (D-93).
+   * They are drawn at once as the model was last told to show them. The middle
+   * of the model stays where it is, so the view does not move.
+   */
+  addMeshes(descriptors: readonly MeshDescriptor[], loaded: LoadedGeometries): void {
+    this.add(descriptors, loaded);
+    this.repaint();
+    for (const listener of this.listeners) listener();
+  }
+
+  /** The triangles of every mesh at its first level. */
+  get triangleCount(): number {
+    let triangles = 0;
+    for (const geometry of this.coarse.values()) triangles += triangleCountOf(geometry);
+    return triangles;
   }
 
   /** The middle of the model: what the view turns about while the whole model is in view. */
@@ -387,7 +454,8 @@ export class Model {
    */
   addDetail(loaded: LoadedGeometries): void {
     for (const [meshId, geometry] of loaded.geometries) {
-      if (this.meshes.has(meshId)) this.detailed.set(meshId, withLight(geometry));
+      const role = this.roles.get(meshId);
+      if (role !== undefined) this.detailed.set(meshId, withLight(geometry, role));
       else geometry.dispose();
     }
     for (const listener of this.listeners) listener();
@@ -656,10 +724,16 @@ export class Model {
   /** Whether a mesh is drawn in the colour of the selection at the moment. */
   isMarked(meshId: string): boolean {
     const material = this.meshes.get(meshId)?.material;
+    const { selectedFaded, selectedFibresFaded, among, alone, cut } = this.materials;
     return (
-      material === this.materials.selectedFaded ||
-      [this.materials.among, this.materials.alone, this.materials.cut].some(
-        (lit) => material === lit.selected || material === lit.selectedPatch,
+      material === selectedFaded ||
+      material === selectedFibresFaded.muscle ||
+      material === selectedFibresFaded.tendon ||
+      [among, alone, cut].some(
+        (lit) =>
+          material === lit.selected ||
+          material === lit.selectedPatch ||
+          material === lit.selectedFibres,
       )
     );
   }
@@ -748,16 +822,14 @@ export class Model {
     this.shownSelection = selected;
     this.shownVerdicts = verdicts;
     // The places of everything that is hidden or faded (see NEIGHBOUR_REACH).
-    const gone: Box3[] = [];
-    for (const [meshId, state] of states) {
-      const box = state === 'visible' ? undefined : this.coarse.get(meshId)?.boundingBox;
-      if (box) gone.push(box);
-    }
-    // What was cut open no longer shades its neighbours as it did when it was whole.
-    for (const meshId of this.cuts.keys()) {
+    const gone: { box: Box3; rank: number }[] = [];
+    const leave = (meshId: string): void => {
       const box = this.coarse.get(meshId)?.boundingBox;
-      if (box) gone.push(box);
-    }
+      if (box) gone.push({ box, rank: this.ranks.get(meshId) ?? 0 });
+    };
+    for (const [meshId, state] of states) if (state !== 'visible') leave(meshId);
+    // What was cut open no longer shades its neighbours as it did when it was whole.
+    for (const meshId of this.cuts.keys()) leave(meshId);
     for (const [meshId, mesh] of this.meshes) {
       const state = states.get(meshId) ?? 'visible';
       const role = this.roles.get(meshId) ?? 'bone';
@@ -769,21 +841,29 @@ export class Model {
       const isPatch = this.patches.has(meshId);
       if (state === 'faded') {
         mesh.material = isSelected
-          ? this.materials.selectedFaded
+          ? isFibred(role)
+            ? this.materials.selectedFibresFaded[role]
+            : this.materials.selectedFaded
           : this.materials.faded[isPatch ? 'patch' : role];
         mesh.renderOrder = 1;
         continue;
       }
       const own = this.coarse.get(meshId)?.boundingBox;
+      const rank = this.ranks.get(meshId) ?? 0;
       const lit = this.cuts.has(meshId)
         ? this.materials.cut
-        : own && gone.some((box) => distanceBetween(box, own) < NEIGHBOUR_REACH)
+        : own &&
+            gone.some(
+              (other) => other.rank <= rank && distanceBetween(other.box, own) < NEIGHBOUR_REACH,
+            )
           ? this.materials.alone
           : this.materials.among;
       mesh.material = isSelected
         ? isPatch
           ? lit.selectedPatch
-          : lit.selected
+          : isFibred(role)
+            ? lit.selectedFibres
+            : lit.selected
         : lit.base[isPatch ? 'patch' : role];
       mesh.renderOrder = 0;
       const verdict = verdicts.get(meshId);
@@ -825,11 +905,20 @@ export class Model {
     for (const cut of this.cuts.values()) for (const shape of cut.shapes.values()) shape.dispose();
     this.cuts.clear();
     for (const lit of [this.materials.among, this.materials.alone, this.materials.cut]) {
-      for (const material of [...Object.values(lit.base), lit.selected, lit.selectedPatch]) {
+      for (const material of [
+        ...Object.values(lit.base),
+        lit.selected,
+        lit.selectedPatch,
+        lit.selectedFibres,
+      ]) {
         material.dispose();
       }
     }
-    for (const material of [...Object.values(this.materials.faded), this.materials.selectedFaded]) {
+    for (const material of [
+      ...Object.values(this.materials.faded),
+      this.materials.selectedFaded,
+      ...Object.values(this.materials.selectedFibresFaded),
+    ]) {
       material.dispose();
     }
     for (const { mesh, patch } of Object.values(this.materials.verdict)) {

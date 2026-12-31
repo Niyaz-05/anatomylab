@@ -9,6 +9,7 @@ import { type Licence, licenceSchema } from '@/domain/content/schema';
 const contentFiles = import.meta.glob<unknown>(
   [
     '/content/nodes/*.json',
+    '/content/facts/*.json',
     '/content/media/*.json',
     '/content/models/*.json',
     '/content/quizzes/*.json',

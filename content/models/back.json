@@ -7,7 +7,12 @@
     "holder": "AnatomyLab project"
   },
   "title": "Back",
-  "summary": "The vertebral column with the scapulae, seen from behind.",
-  "visibleNodeIds": ["group.vertebral-column", "group.scapula.left", "group.scapula.right"],
+  "summary": "The vertebral column with the scapulae and the muscles of the back, seen from behind.",
+  "visibleNodeIds": [
+    "group.vertebral-column",
+    "group.scapula.left",
+    "group.scapula.right",
+    "group.muscles-of-back"
+  ],
   "view": "back"
 }

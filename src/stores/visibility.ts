@@ -230,7 +230,8 @@ export function withReveal(snapshot: VisibilitySnapshot, reveal: Reveal): Visibi
   let { overrides, systems } = snapshot;
   const region = reveal.leavesRegion ? null : snapshot.region;
   for (const { systemId, step, hideIds } of reveal.systems) {
-    if (systems[systemId]?.enabled) continue;
+    // A system that is on may show too few of its layers for it; then only the step is raised.
+    if (stepOf(systems, systemId) >= step) continue;
     systems = { ...systems, [systemId]: { enabled: true, depth: step - 1 } };
     overrides = withOverrides(overrides, hideIds, 'hidden');
   }

@@ -110,9 +110,10 @@ export function validateHierarchy(nodes: readonly AnatomyNode[]): HierarchyIssue
       meshOwner.set(meshId, node.id);
     }
 
-    for (const target of node.relations?.articulatesWith ?? []) {
-      if (!byId.has(target)) {
-        report('missing-relation', node.id, `articulatesWith points at unknown node ${target}`);
+    for (const [relation, targets] of Object.entries(node.relations ?? {})) {
+      for (const target of targets ?? []) {
+        if (byId.has(target)) continue;
+        report('missing-relation', node.id, `${relation} points at unknown node ${target}`);
       }
     }
 

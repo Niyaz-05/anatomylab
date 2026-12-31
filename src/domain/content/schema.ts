@@ -30,12 +30,18 @@ export const quickFactsSchema = z.strictObject({
   boneType: z.string().min(1).optional(),
   keyFeatures: z.array(z.string().min(1)).optional(),
   articulatesWith: z.array(z.string().min(1)).optional(),
+  /** Muscles (F-54, INT-161). */
+  origin: z.string().min(1).optional(),
+  insertion: z.string().min(1).optional(),
+  action: z.string().min(1).optional(),
+  innervation: z.string().min(1).optional(),
   arterialSupply: z.string().min(1).optional(),
 });
 export type QuickFacts = z.infer<typeof quickFactsSchema>;
 
 export const descriptionSchema = z.strictObject({
-  summary: z.string().min(1),
+  /** Left out where the Quick Facts are all that is written yet. */
+  summary: z.string().min(1).optional(),
   quickFacts: quickFactsSchema.optional(),
   sections: z.array(
     z.strictObject({

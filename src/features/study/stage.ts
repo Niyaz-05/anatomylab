@@ -22,6 +22,22 @@ const meshIdsOf = (structureIds: readonly string[]): string[] =>
   structureIds.flatMap((id) => table.get(id)?.meshIds ?? []);
 
 /**
+ * What the given muscles are attached to: bones and cartilages, and the muscles
+ * and tendons that some of them begin or end on.
+ */
+function attachmentsOf(structureIds: readonly string[]): string[] {
+  const own = new Set(structureIds);
+  const found = new Set<string>();
+  for (const id of structureIds) {
+    const { origin = [], insertion = [] } = table.get(id)?.relations ?? {};
+    for (const target of [...origin, ...insertion]) {
+      if (!own.has(target)) found.add(target);
+    }
+  }
+  return [...found];
+}
+
+/**
  * Isolate (F-15, ADD-76). A structure is shown together with the joint
  * surfaces of its bones, which are listed beside them and go with them
  * everywhere else too (D-57). In the reference the radius, chosen as the bone
@@ -29,10 +45,28 @@ const meshIdsOf = (structureIds: readonly string[]): string[] =>
  * cartilage beside it in its own colour, while the frontal bone and whole
  * groups stand in their own colour. Our reading of that: the colour of the
  * selection stays only where more is shown than was selected.
+ *
+ * A muscle stands with the bones it is attached to, in its own red (INT-178).
+ * Ours (not observed): one that ends on another muscle or tendon, as the short
+ * head of the biceps does, stands with that as well, and then takes the colour
+ * of the selection, so that the two can be told apart.
  */
 export function isolateStage(nodeId: string): StudyStage {
   const own = structureIdsOf(nodeId);
   const shown = visibilityIdsOf(nodeId);
+  const attached = attachmentsOf(own);
+  if (attached.length > 0) {
+    const ids = new Set([...shown, ...attached.flatMap((id) => [...visibilityIdsOf(id)])]);
+    const flesh = attached.some((id) => {
+      const kind = table.get(id)?.kind;
+      return kind === 'muscle' || kind === 'tendon';
+    });
+    return {
+      key: `isolate:${nodeId}`,
+      meshIds: meshIdsOf([...ids]),
+      markedMeshIds: flesh ? meshIdsOf(own) : [],
+    };
+  }
   return {
     key: `isolate:${nodeId}`,
     meshIds: meshIdsOf(shown),

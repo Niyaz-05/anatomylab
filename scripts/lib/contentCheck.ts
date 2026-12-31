@@ -3,9 +3,12 @@ import { basename, join } from 'node:path';
 import { listJson, PATHS, readAll, readJson } from '../../content-src/files';
 import {
   formatContentIndex,
+  formatFacts,
   formatNodesFile,
   generateBoneTissue,
   generateContentIndex,
+  generateMuscleFacts,
+  generateMuscular,
   generateSkeletal,
   generateSystems,
 } from '../../content-src/generate';
@@ -77,19 +80,23 @@ export function checkContent(): CheckIssue[] {
   // Generated files must be current.
   const systems = generateSystems();
   const skeletal = generateSkeletal(contents.items);
+  const muscular = generateMuscular();
   const boneTissue = generateBoneTissue();
+  const muscleFacts = generateMuscleFacts();
   const generated: readonly (readonly [string, string])[] = [
     [PATHS.systems, formatNodesFile(systems)],
     [PATHS.skeletal, formatNodesFile(skeletal)],
+    [PATHS.muscular, formatNodesFile(muscular)],
     [PATHS.boneTissue, formatNodesFile(boneTissue)],
-    [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents.items))],
+    [PATHS.muscleFacts, formatFacts(muscleFacts)],
+    [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents.items, muscleFacts))],
   ];
   for (const [path, expected] of generated) {
     const actual = existsSync(path) ? readFileSync(path, 'utf8') : '';
     if (actual !== expected) error(`${path} is out of date. Run "pnpm content:build".`);
   }
 
-  const nodes = [...systems.nodes, ...skeletal.nodes, ...boneTissue.nodes];
+  const nodes = [...systems.nodes, ...skeletal.nodes, ...muscular.nodes, ...boneTissue.nodes];
   for (const issue of validateHierarchy(nodes)) {
     error(`hierarchy [${issue.code}] ${issue.nodeId}: ${issue.message}`);
   }

@@ -1,0 +1,25 @@
+{
+  "source": "BodyParts3D 3.0 (polygon reduction 95 %)",
+  "meshes": 449,
+  "sourceFiles": 437,
+  "levels": [
+    {
+      "level": 0,
+      "file": "muscular/muscles.lod0.cffe4b63.glb",
+      "sizeBytes": 8472916,
+      "triangles": 898180
+    },
+    {
+      "level": 1,
+      "file": "muscular/muscles.lod1.1897751f.glb",
+      "sizeBytes": 3774708,
+      "triangles": 325560
+    },
+    {
+      "level": 2,
+      "file": "muscular/muscles.lod2.f3dad2dd.glb",
+      "sizeBytes": 1760344,
+      "triangles": 94414
+    }
+  ]
+}

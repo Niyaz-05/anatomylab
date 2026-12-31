@@ -24,8 +24,7 @@ const choose = (slice: number): void => {
  * and Back at the top, which gives the main screen back as it was.
  *
  * The bar of the systems stays at the bottom and says what is in the cut
- * (ADD-82). Its buttons rest: the skeleton is the only system there is, and
- * switching it off would empty the picture.
+ * (ADD-82). Its buttons rest here; in the reference they can be used (ADD-111).
  */
 export function SlicesMode({ node, slice }: { node: AnatomyNode; slice: number }) {
   const handle = useViewerAccess((access) => access.handle);
@@ -105,8 +104,8 @@ export function SlicesMode({ node, slice }: { node: AnatomyNode; slice: number }
         </div>
       </div>
       <p className={styles.computed}>
-        The outlines are cut from the model, which has bones, teeth and rib cartilages. The model
-        knows no inside of a bone: the spongy filling is a drawing, the same for every bone.
+        The outlines are cut from the model, which has bones, teeth, rib cartilages and muscles. The
+        model knows no inside of a bone: the spongy filling is a drawing, the same for every bone.
       </p>
       <div inert>
         <SystemBar />

@@ -103,6 +103,17 @@ closed cavity (the inside of the skull) should be dark in green.
 The model that ships has no textures: the light above and a procedural grain in the
 material take their place.
 
+**Fibres of a muscle in `_FIBRE`** (four signed 16-bit numbers per vertex, divided by 16384; the
+kinds `muscle` and `tendon` only). A muscle without the attribute is drawn in one colour.
+
+| Number | Meaning                                                                                 |
+| ------ | --------------------------------------------------------------------------------------- |
+| 1 to 3 | Where the fibre through this vertex crosses the middle of the muscle: x, y, z in metres |
+| 4      | How far inside the tendon the vertex lies: from -2 (red part) through 0 (the seam) to 2 |
+
+The first three are the same all along a fibre and differ from one fibre to the next, which is
+what the shader draws the lines from.
+
 ## 5. File format
 
 - **glTF 2.0 binary (`.glb`)**, one or more bundles per body system (for example

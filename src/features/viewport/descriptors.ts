@@ -1,4 +1,4 @@
-import { hostOf, isOfBody, structureNodes, table } from '@/features/anatomy/anatomy';
+import { hostOf, structureNodes, table } from '@/features/anatomy/anatomy';
 import { type Cut, effectiveVisibility, type VisibilitySnapshot } from '@/stores/visibility';
 import type { CutShape, MeshDescriptor, MeshDisplayState, MeshRole } from '@/viewer';
 
@@ -11,6 +11,8 @@ const ROLE_BY_KIND: Readonly<Record<string, MeshRole>> = {
   tooth: 'tooth',
   cartilage: 'cartilage',
   feature: 'cartilage',
+  muscle: 'muscle',
+  tendon: 'tendon',
 };
 
 /** The structures of the detailed model that are not bone (D-81). */
@@ -23,11 +25,11 @@ const ROLE_BY_ID: Readonly<Record<string, MeshRole>> = {
   'tissue.nerve-fibres': 'nerve',
 };
 
-/** One descriptor for every mesh of the body, or of the detailed model with the given root. */
-export function createMeshDescriptors(rootId?: string): MeshDescriptor[] {
+/** One descriptor for every mesh of a system of the body, or of the detailed model with the given root. */
+export function createMeshDescriptors(systemId: string): MeshDescriptor[] {
   const descriptors: MeshDescriptor[] = [];
   for (const node of structureNodes) {
-    if (rootId === undefined ? !isOfBody(node) : node.systemId !== rootId) continue;
+    if (node.systemId !== systemId) continue;
     const role = ROLE_BY_ID[node.id] ?? ROLE_BY_KIND[node.kind] ?? 'bone';
     let hostMeshId: string | undefined;
     let towardMeshIds: string[] | undefined;
@@ -38,8 +40,11 @@ export function createMeshDescriptors(rootId?: string): MeshDescriptor[] {
         (id) => table.get(id)?.meshIds ?? [],
       );
     }
-    for (const meshId of node.meshIds)
-      descriptors.push({ meshId, role, hostMeshId, towardMeshIds });
+    // The light of a muscle was baked with the bones and the layers below it (D-92).
+    const rank = role === 'muscle' || role === 'tendon' ? node.layerDepth + 1 : undefined;
+    for (const meshId of node.meshIds) {
+      descriptors.push({ meshId, role, rank, hostMeshId, towardMeshIds });
+    }
   }
   return descriptors;
 }

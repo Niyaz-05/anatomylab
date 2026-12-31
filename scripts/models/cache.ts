@@ -18,6 +18,9 @@ interface Entry {
   key: string;
   vertices: number;
   indices: number;
+  /** What a muscle carries besides (fibres.ts), and a mesh whose light is not worked out yet. */
+  fibre?: boolean;
+  unlit?: boolean;
 }
 
 export function saveLevels(file: string, key: string, levels: readonly CachedPiece[][]): void {
@@ -28,6 +31,8 @@ export function saveLevels(file: string, key: string, levels: readonly CachedPie
         key: piece.key,
         vertices: piece.mesh.positions.length / 3,
         indices: piece.mesh.indices.length,
+        ...(piece.mesh.fibre ? { fibre: true } : {}),
+        ...(piece.mesh.light ? {} : { unlit: true }),
       })),
     ),
   };
@@ -39,14 +44,13 @@ export function saveLevels(file: string, key: string, levels: readonly CachedPie
   };
   for (const level of levels) {
     for (const { mesh } of level) {
-      if (!mesh.normals || !mesh.light || !mesh.bend) {
-        throw new Error('Only finished meshes are cached');
-      }
+      if (!mesh.normals || !mesh.bend) throw new Error('Only finished meshes are cached');
       push(mesh.positions);
       push(mesh.indices);
       push(mesh.normals);
-      push(mesh.light);
+      if (mesh.light) push(mesh.light);
       push(mesh.bend);
+      if (mesh.fibre) push(mesh.fibre);
     }
   }
   mkdirSync(dirname(file), { recursive: true });
@@ -80,8 +84,9 @@ export function loadLevels(file: string, key: string): CachedPiece[][] | null {
         positions: take(Float32Array, entry.vertices * 3),
         indices: take(Uint32Array, entry.indices),
         normals: take(Float32Array, entry.vertices * 3),
-        light: take(Float32Array, entry.vertices * 2),
+        ...(entry.unlit ? {} : { light: take(Float32Array, entry.vertices * 2) }),
         bend: take(Float32Array, entry.vertices),
+        ...(entry.fibre ? { fibre: take(Float32Array, entry.vertices * 4) } : {}),
       },
     })),
   );

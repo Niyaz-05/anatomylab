@@ -7,6 +7,9 @@
     "holder": "AnatomyLab project"
   },
   "title": "Lower Limb (Right)",
-  "summary": "The right hip bone and the bones of the thigh, the leg and the foot.",
-  "visibleNodeIds": ["group.bones-of-lower-limb.right"]
+  "summary": "The right hip bone and the bones and muscles of the thigh, the leg and the foot.",
+  "visibleNodeIds": [
+    "group.bones-of-lower-limb.right",
+    "group.muscles-of-lower-limb.right"
+  ]
 }

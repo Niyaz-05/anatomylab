@@ -7,6 +7,12 @@
     "holder": "AnatomyLab project"
   },
   "title": "Thorax",
-  "summary": "The sternum, the ribs with their cartilages and the thoracic vertebrae.",
-  "visibleNodeIds": ["group.bones-of-thorax", "group.thoracic-vertebrae"]
+  "summary": "The sternum, the ribs with their cartilages, the thoracic vertebrae and the muscles of the chest wall.",
+  "visibleNodeIds": [
+    "group.bones-of-thorax",
+    "group.thoracic-vertebrae",
+    "group.muscles-of-thorax",
+    "group.muscles-of-pectoral-region.left",
+    "group.muscles-of-pectoral-region.right"
+  ]
 }

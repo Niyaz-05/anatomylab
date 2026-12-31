@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bodyStructures } from '@/features/anatomy/anatomy';
+import { structuresOf } from '@/features/anatomy/anatomy';
 import { othersPlanOf, structureIdsOf, visibilityIdsOf } from '@/features/anatomy/visibility';
 import { actions, type FrameStyle, setCameraFramer } from '@/stores/actions';
 import { DEFAULT_CAMERA_POSE, posesEqual, useCameraStore } from '@/stores/camera';
@@ -112,8 +112,8 @@ describe('app shell', () => {
 
   it('says so when something that is not built yet is pressed', async () => {
     const user = await renderApp();
-    await user.click(screen.getByRole('button', { name: 'Muscular, Off' }));
-    expect(await screen.findByText('Muscular: not available yet')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Nervous, Off' }));
+    expect(await screen.findByText('Nervous: not available yet')).toBeInTheDocument();
   });
 
   it('selects a structure from the tree and shows its path and its sheet', async () => {
@@ -496,7 +496,9 @@ describe('app shell', () => {
     await user.click(within(again).getByRole('menuitemcheckbox', { name: 'Hide others' }));
     expect(visibility().others?.kind).toBe('hide');
     const kept = visibilityIdsOf('bone.femur.left').length;
-    expect(Object.keys(visibility().overrides)).toHaveLength(bodyStructures.length - kept);
+    expect(Object.keys(visibility().overrides)).toHaveLength(
+      structuresOf('system.skeletal').length - kept,
+    );
     expect(
       within(toolbar).getByRole('button', {
         name: 'More visibility options, the others are hidden',
@@ -507,7 +509,9 @@ describe('app shell', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('region', { name: 'Femur (Left)' })).toBeNull();
     expect(visibility().others).toBeNull();
-    expect(Object.keys(visibility().overrides)).toHaveLength(bodyStructures.length - kept);
+    expect(Object.keys(visibility().overrides)).toHaveLength(
+      structuresOf('system.skeletal').length - kept,
+    );
     expect(
       screen.getByRole('button', { name: 'Skeletal, Bone, some structures are hidden or faded' }),
     ).toBeInTheDocument();
@@ -529,7 +533,9 @@ describe('app shell', () => {
     const { overrides } = useVisibilityStore.getState();
     const kept = visibilityIdsOf('bone.femur.left');
     for (const id of kept) expect(overrides[id]).toBeUndefined();
-    expect(Object.keys(overrides)).toHaveLength(bodyStructures.length - kept.length);
+    expect(Object.keys(overrides)).toHaveLength(
+      structuresOf('system.skeletal').length - kept.length,
+    );
     expect(within(toolbar).getByRole('button', { name: 'Hide' })).toHaveAttribute(
       'aria-pressed',
       'false',

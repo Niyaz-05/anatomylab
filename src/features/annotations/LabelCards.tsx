@@ -44,6 +44,7 @@ function CardText({ node }: { node: AnatomyNode }) {
   const summary =
     state.status === 'ready'
       ? (state.content?.description?.summary ??
+        state.content?.description?.quickFacts?.action ??
         'No description has been written for this structure yet.')
       : state.status === 'error'
         ? 'The description could not be loaded.'

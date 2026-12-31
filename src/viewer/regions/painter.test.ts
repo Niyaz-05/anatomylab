@@ -7,11 +7,14 @@ import { Painter } from './painter';
 const THEME: ViewerTheme = {
   background: '#101010',
   selection: '#3090ff',
+  selectedFibres: { muscle: '#ff9900', tendon: '#ffee66' },
   verdict: { right: '#30c080', wrong: '#ff6050' },
   bone: '#e0d8c0',
   cartilage: '#e8e8e0',
   jointCartilage: '#b0c0d0',
   tooth: '#f0f0e8',
+  muscle: '#aa3333',
+  tendon: '#eeddbb',
   tissue: {
     membrane: '#d0a090',
     cell: '#503020',
@@ -21,6 +24,7 @@ const THEME: ViewerTheme = {
   },
   shade: '#403020',
   cutFace: '#805040',
+  cutFlesh: '#803030',
   fadedOpacity: 0.2,
 };
 const DESCRIPTORS: MeshDescriptor[] = [

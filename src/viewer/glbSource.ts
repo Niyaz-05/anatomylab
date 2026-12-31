@@ -87,6 +87,12 @@ export function createGlbSource(url: string, sizeBytes?: number): GeometrySource
         if (!object.matrixWorld.equals(object.matrixWorld.clone().identity())) {
           object.geometry.applyMatrix4(object.matrixWorld);
         }
+        // three.js writes the names of additional attributes in small letters.
+        const fibre = object.geometry.getAttribute('_fibre');
+        if (fibre as unknown) {
+          object.geometry.setAttribute('fibre', fibre);
+          object.geometry.deleteAttribute('_fibre');
+        }
         object.geometry.computeBoundingSphere();
         object.geometry.computeBoundingBox();
         geometries.set(meshId, object.geometry);

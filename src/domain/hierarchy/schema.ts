@@ -17,6 +17,10 @@ export const NODE_KINDS = [
   'surface',
   'feature',
   'joint',
+  // A muscle, or a head or part of one with a mesh of its own (D-90).
+  'muscle',
+  // A tendon, an aponeurosis or a band that has a mesh of its own.
+  'tendon',
   // A structure of a detailed model, which is no part of the body model (D-81).
   'tissue',
 ] as const;
@@ -30,6 +34,8 @@ export const STRUCTURE_KINDS: ReadonlySet<NodeKind> = new Set<NodeKind>([
   'cartilage',
   'feature',
   'joint',
+  'muscle',
+  'tendon',
   'tissue',
 ]);
 
@@ -49,11 +55,13 @@ export const TREE_KINDS: ReadonlySet<NodeKind> = new Set<NodeKind>([
   'cartilage',
   'feature',
   'joint',
+  'muscle',
+  'tendon',
   'tissue',
 ]);
 
 const ID_PATTERN =
-  /^(?:system|group|bone|tooth|cartilage|part|landmark|surface|feature|joint|tissue)(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){1,3}$/;
+  /^(?:system|group|bone|tooth|cartilage|part|landmark|surface|feature|joint|muscle|tendon|tissue)(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){1,3}$/;
 
 export const nodeIdSchema = z
   .string()
@@ -78,7 +86,11 @@ export const anatomyNodeSchema = z.strictObject({
     ta2: z.string().min(1).optional(),
   }),
   systemId: nodeIdSchema,
-  /** Layer inside its system: 0 is the first layer shown, larger numbers lie deeper. */
+  /**
+   * Layer inside its system: 0 is the first one the layer control shows. For
+   * the muscles that is the deepest, and larger numbers lie nearer the surface
+   * (INT-156, INT-184).
+   */
   layerDepth: z.int().min(0),
   /** Meshes owned by this node. Mesh names equal node IDs (docs/ASSET_SPEC.md). */
   meshIds: z.array(z.string().min(1)),
@@ -86,7 +98,11 @@ export const anatomyNodeSchema = z.strictObject({
   contentRef: z.string().min(1).optional(),
   relations: z
     .strictObject({
-      articulatesWith: z.array(nodeIdSchema),
+      /** Joint surfaces, and the bones that have them. */
+      articulatesWith: z.array(nodeIdSchema).optional(),
+      /** Muscles: the structures their origin and their insertion lie on. */
+      origin: z.array(nodeIdSchema).optional(),
+      insertion: z.array(nodeIdSchema).optional(),
     })
     .optional(),
   /** System roots only: "planned" systems are listed but have no structures yet. */

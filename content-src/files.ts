@@ -10,7 +10,9 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const PATHS = {
   systems: join(ROOT, 'content', 'hierarchy', 'systems.json'),
   skeletal: join(ROOT, 'content', 'hierarchy', 'skeletal.json'),
+  muscular: join(ROOT, 'content', 'hierarchy', 'muscular.json'),
   boneTissue: join(ROOT, 'content', 'hierarchy', 'bone-tissue.json'),
+  muscleFacts: join(ROOT, 'content', 'facts', 'muscular.json'),
   contentIndex: join(ROOT, 'content', 'index.json'),
   nodes: join(ROOT, 'content', 'nodes'),
   media: join(ROOT, 'content', 'media'),

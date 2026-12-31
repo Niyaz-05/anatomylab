@@ -15,11 +15,14 @@ import type { LoadedGeometries, MeshDescriptor, ViewerTheme } from './types';
 const THEME: ViewerTheme = {
   background: '#101010',
   selection: '#3090ff',
+  selectedFibres: { muscle: '#ff9900', tendon: '#ffee66' },
   verdict: { right: '#30c080', wrong: '#ff6050' },
   bone: '#e0d8c0',
   cartilage: '#e8e8e0',
   jointCartilage: '#b0c0d0',
   tooth: '#f0f0e8',
+  muscle: '#aa3333',
+  tendon: '#eeddbb',
   tissue: {
     membrane: '#d0a090',
     cell: '#503020',
@@ -29,6 +32,7 @@ const THEME: ViewerTheme = {
   },
   shade: '#403020',
   cutFace: '#805040',
+  cutFlesh: '#803030',
   fadedOpacity: 0.2,
 };
 
@@ -397,6 +401,76 @@ describe('cuts', () => {
     camera.updateMatrixWorld();
     model.updateDetail(camera, 800);
     expect(model.mesh('bone.a')?.geometry).toBe(coarse);
+    model.dispose();
+  });
+});
+
+describe('a further system, added to the running model (D-93)', () => {
+  const MUSCLES: MeshDescriptor[] = [
+    { meshId: 'muscle.deep', role: 'muscle', rank: 1 },
+    { meshId: 'muscle.outer', role: 'muscle', rank: 2 },
+    { meshId: 'tendon.band', role: 'tendon', rank: 2 },
+  ];
+  const arrived = (): LoadedGeometries => ({
+    geometries: new Map([
+      ['muscle.deep', square(0.04, 0.01, 2)],
+      ['muscle.outer', square(0.04, 0.02, 2)],
+      ['tendon.band', square(0.02, 0.02, 2, 0.02)],
+    ]),
+    missing: [],
+  });
+  const NONE = new Set<string>();
+
+  it('is drawn as the model was last told to show it, and says that it has come', () => {
+    const model = new Model(DESCRIPTORS, level(2), THEME);
+    model.apply(new Map([['muscle.outer', 'hidden']]), new Set(['muscle.deep']));
+    const changed = vi.fn();
+    model.subscribe(changed);
+    const { centre, triangleCount } = model;
+
+    model.addMeshes(MUSCLES, arrived());
+
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(model.meshCount).toBe(6);
+    expect(model.triangleCount).toBe(triangleCount + 24);
+    expect(model.mesh('muscle.outer')?.visible).toBe(false);
+    expect(model.mesh('muscle.deep')?.visible).toBe(true);
+    // Chosen before it came: a muscle has a colour of its own for that (INT-159).
+    const chosen = model.mesh('muscle.deep')?.material as MeshStandardMaterial;
+    expect(`#${chosen.color.getHexString()}`).toBe(THEME.selectedFibres.muscle);
+    // The view turns about the same point as before.
+    expect(model.centre).toEqual(centre);
+    // The same meshes a second time change nothing.
+    model.addMeshes(MUSCLES, arrived());
+    expect(model.meshCount).toBe(6);
+    model.dispose();
+  });
+
+  it('keeps the light of what lies below a muscle that is taken away (D-92)', () => {
+    const model = new Model(DESCRIPTORS, level(2), THEME);
+    model.addMeshes(MUSCLES, arrived());
+    model.apply(new Map(), NONE);
+    const bone = model.mesh('bone.a')?.material;
+    const deep = model.mesh('muscle.deep')?.material;
+    const outer = model.mesh('muscle.outer')?.material;
+
+    // The outer muscle never shaded what lies under it: nothing below it changes.
+    model.apply(new Map([['muscle.outer', 'hidden']]), NONE);
+    expect(model.mesh('bone.a')?.material).toBe(bone);
+    expect(model.mesh('muscle.deep')?.material).toBe(deep);
+
+    // The bone did shade both muscles: without it they are lit as if alone.
+    model.apply(new Map([['bone.a', 'hidden']]), NONE);
+    expect(model.mesh('muscle.deep')?.material).not.toBe(deep);
+    expect(model.mesh('muscle.outer')?.material).not.toBe(outer);
+    model.dispose();
+  });
+
+  it('hands the shader the colour of the tendon', () => {
+    const model = new Model(DESCRIPTORS, level(2), THEME);
+    model.addMeshes(MUSCLES, arrived());
+    expect(Object.keys(uniformsOf(model.mesh('muscle.deep')?.material))).toContain('uTendon');
+    expect(Object.keys(uniformsOf(model.mesh('bone.a')?.material))).not.toContain('uTendon');
     model.dispose();
   });
 });

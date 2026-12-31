@@ -1,7 +1,7 @@
 import { Color, DoubleSide, MeshPhysicalMaterial } from 'three';
 
 /**
- * The material of bone, tooth and cartilage. It is the standard physically
+ * The material of bone, tooth, cartilage and muscle. It is the standard physically
  * based material of three.js with three additions of our own:
  *
  * 1. Baked light. The model files carry, per vertex, how open the surface is to
@@ -16,7 +16,11 @@ import { Color, DoubleSide, MeshPhysicalMaterial } from 'three';
  * 3. Surface variation, generated in the shader: soft patches that keep a large
  *    bone from looking like plastic, and a fine grain with a matching relief
  *    that appears only when the surface is seen close up.
- * 4. No textures: nothing is downloaded and nothing can be copied from elsewhere.
+ * 4. Muscles: fibres. The files say, per vertex, where the fibre that passes there
+ *    crosses the middle of the muscle. That place is the same all along a fibre,
+ *    so noise read there is drawn out into strands that follow the muscle, and
+ *    the ends that are tendon run into the red part strand by strand (D-91).
+ * 5. No textures: nothing is downloaded and nothing can be copied from elsewhere.
  */
 export interface SurfaceOptions {
   readonly color: string;
@@ -60,7 +64,15 @@ export interface SurfaceOptions {
    * over, whatever lies behind it.
    */
   readonly cutColour?: string;
+  /**
+   * For a muscle: its geometry carries fibres, and this is the colour of the
+   * parts that are tendon. `color` is the colour of the rest.
+   */
+  readonly tendonColour?: string;
 }
+
+/** The numbers of the attribute "fibre" are lengths in steps of this many to a metre (writeGlb.ts). */
+export const FIBRE_STEPS = 16384;
 
 const DECLARATIONS = /* glsl */ `
 varying vec3 vSurfacePosition;
@@ -117,6 +129,34 @@ diffuseColor.rgb *= mix(vec3(1.0), uShade, uRelief * 0.15 * max(-surfaceBend, 0.
 diffuseColor.rgb *= mix(uShade, vec3(1.0), bakedLight);
 `;
 
+/** For a muscle: where the fibre of every corner crosses the middle, and how far it is in the tendon. */
+const FIBRE_IN = /* glsl */ `
+attribute vec4 fibre;
+varying vec4 vFibre;`;
+
+/**
+ * Bundles of about two millimetres and strands of a third of that. Each fades
+ * out before it is finer than a pixel. Where the fibres draw together towards a
+ * tendon, the place they are read at changes faster and the strands get finer,
+ * as they do in a muscle.
+ */
+const FIBRES = /* glsl */ `
+float fibreFootprint = length(fwidth(vFibre.xyz));
+float bundleFade = 1.0 - smoothstep(0.0007, 0.003, fibreFootprint);
+float strandFade = 1.0 - smoothstep(0.0002, 0.0008, fibreFootprint);
+// No fibre is quite straight: the place wanders a little on the way.
+vec3 fibrePlace = vFibre.xyz + 0.0011 * (vec3(
+  surfaceNoise(vSurfacePosition * 70.0),
+  surfaceNoise(vSurfacePosition * 70.0 + 19.0),
+  surfaceNoise(vSurfacePosition * 70.0 + 47.0)) - 0.5);
+float bundles = (surfaceNoise(fibrePlace * 430.0) * 0.55 + surfaceNoise(fibrePlace * 980.0) * 0.45 - 0.5) * bundleFade;
+float strands = (surfaceNoise(fibrePlace * 2300.0) - 0.5) * strandFade;
+float tendon = smoothstep(-0.22, 0.22, vFibre.w + (surfaceNoise(fibrePlace * 620.0) - 0.5) * 1.7 * bundleFade);
+diffuseColor.rgb = mix(diffuseColor.rgb, uTendon, tendon);
+diffuseColor.rgb *= 1.0 + bundles * mix(0.55, 0.2, tendon) + strands * mix(0.34, 0.16, tendon);
+float fibreHeight = bundles * 0.0005 + strands * 0.00012;
+`;
+
 /** For a painted geometry: the tint of every corner comes in beside its place. */
 const TINT_IN = /* glsl */ `
 attribute vec4 tint;
@@ -128,11 +168,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vTint.rgb, vTint.a);
 `;
 
 /** A relief that follows the grain; the slope is taken per metre, so it looks the same at every zoom. */
-const RELIEF = /* glsl */ `
+const reliefOf = (fibred: boolean): string => /* glsl */ `
 {
   vec3 reliefDx = dFdx(-vViewPosition);
   vec3 reliefDy = dFdy(-vViewPosition);
-  float reliefHeight = surfaceGrain * uVariation * 0.00016;
+  float reliefHeight = surfaceGrain * uVariation * 0.00016${fibred ? ' + fibreHeight' : ''};
   float slopeX = dFdx(reliefHeight) / max(length(reliefDx), 1e-7);
   float slopeY = dFdy(reliefHeight) / max(length(reliefDy), 1e-7);
   vec3 sigmaX = normalize(reliefDx);
@@ -179,6 +219,11 @@ export function createSurfaceMaterial(options: SurfaceOptions): MeshPhysicalMate
   const shade = new Color(options.shade);
   const tinted = options.tinted === true;
   const cut = options.cutColour === undefined ? null : new Color(options.cutColour);
+  const tendon = options.tendonColour === undefined ? null : new Color(options.tendonColour);
+  const comesIn = `${tinted ? TINT_IN : ''}${tendon ? FIBRE_IN : ''}`;
+  const handedOn = `${tinted ? '\nvTint = tint;' : ''}${
+    tendon ? `\nvFibre = fibre / ${FIBRE_STEPS}.0;` : ''
+  }`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSceneLight = { value: options.sceneLight === false ? 0 : 1 };
     shader.uniforms.uOcclusion = { value: options.occlusion ?? 1 };
@@ -186,30 +231,31 @@ export function createSurfaceMaterial(options: SurfaceOptions): MeshPhysicalMate
     shader.uniforms.uVariation = { value: options.variation };
     shader.uniforms.uRelief = { value: options.relief ?? 1 };
     if (cut) shader.uniforms.uCutColour = { value: cut };
+    if (tendon) shader.uniforms.uTendon = { value: tendon };
     shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `#include <common>\nvarying vec3 vSurfacePosition;${tinted ? TINT_IN : ''}`,
-      )
+      .replace('#include <common>', `#include <common>\nvarying vec3 vSurfacePosition;${comesIn}`)
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>\nvSurfacePosition = position;${tinted ? '\nvTint = tint;' : ''}`,
+        `#include <begin_vertex>\nvSurfacePosition = position;${handedOn}`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>\n${DECLARATIONS}${tinted ? '\nvarying vec4 vTint;' : ''}${
           cut ? '\nuniform vec3 uCutColour;' : ''
-        }`,
+        }${tendon ? '\nvarying vec4 vFibre;\nuniform vec3 uTendon;' : ''}`,
       )
-      .replace('#include <color_fragment>', tinted ? `${TINT}${COLOUR}` : COLOUR)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${RELIEF}`)
+      .replace('#include <color_fragment>', `${tendon ? FIBRES : ''}${tinted ? TINT : ''}${COLOUR}`)
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>\n${reliefOf(tendon !== null)}`,
+      )
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${OCCLUDED_HIGHLIGHTS}`)
       .replace('#include <opaque_fragment>', `${cut ? CUT_FACE : ''}#include <opaque_fragment>`);
   };
   // All surface materials share one shader program; the tinted ones share a
-  // second, and those of a mesh that was cut open a third.
+  // second, those of a mesh that was cut open a third, and muscles have their own.
   material.customProgramCacheKey = () =>
-    `anatomy-surface-4${tinted ? '-tint' : ''}${cut ? '-cut' : ''}`;
+    `anatomy-surface-4${tinted ? '-tint' : ''}${cut ? '-cut' : ''}${tendon ? '-fibre' : ''}`;
   return material;
 }

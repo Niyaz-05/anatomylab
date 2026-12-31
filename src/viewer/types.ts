@@ -11,7 +11,9 @@ export type { CutPlane, CutRegion, CutShape, PaintArea, PaintPlace, SectionOutli
  * in this descriptor; the mapping from anatomy nodes is done by the feature
  * layer (src/features/viewport).
  */
-export type MeshRole = 'bone' | 'tooth' | 'cartilage' | TissueRole;
+export type MeshRole = 'bone' | 'tooth' | 'cartilage' | FibredRole | TissueRole;
+/** What has fibres: a muscle, and a tendon or band that is a mesh of its own. */
+export type FibredRole = 'muscle' | 'tendon';
 /** What a detailed model shows besides bone: soft layers, cells, vessels and nerves. */
 export type TissueRole = 'membrane' | 'cell' | 'artery' | 'vein' | 'nerve';
 
@@ -20,6 +22,12 @@ export interface MeshDescriptor {
   readonly meshId: string;
   /** Visual class; picks the material. */
   readonly role: MeshRole;
+  /**
+   * How far out the mesh lies, 0 (default) for the skeleton. The shade that
+   * neighbours cast on a mesh was baked with everything of its own rank and of
+   * the ranks below, so whether a mesh further out is shown changes nothing for it.
+   */
+  readonly rank?: number | undefined;
   /** Surface patches only: the mesh the patch lies on. */
   readonly hostMeshId?: string | undefined;
   /** Surface patches only: the meshes the patch faces (its joint partners). */
@@ -199,6 +207,8 @@ export interface GeometrySource {
 export interface ViewerTheme {
   readonly background: string;
   readonly selection: string;
+  /** A selected muscle: its red part and its tendons. */
+  readonly selectedFibres: Readonly<Record<FibredRole, string>>;
   readonly verdict: Readonly<Record<Verdict, string>>;
   readonly bone: string;
   /** Cartilage that is a mesh of its own, such as a costal cartilage. */
@@ -206,11 +216,15 @@ export interface ViewerTheme {
   /** Cartilage that covers a joint surface (the surface patches). */
   readonly jointCartilage: string;
   readonly tooth: string;
+  readonly muscle: string;
+  readonly tendon: string;
   readonly tissue: Readonly<Record<TissueRole, string>>;
   /** Colour that hollows and crevices of a surface tend to. */
   readonly shade: string;
   /** The face of a cut through a bone (see viewer/cut.ts). */
   readonly cutFace: string;
+  /** The inside of a muscle where it is cut open. */
+  readonly cutFlesh: string;
   readonly fadedOpacity: number;
 }
 

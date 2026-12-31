@@ -17,9 +17,13 @@ export function registerServiceWorker(events: ServiceWorkerEvents): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   import('virtual:pwa-register')
     .then(({ registerSW }) => {
+      // The library can report one new version twice, as "installed" and as "waiting".
+      let told = false;
       const update = registerSW({
         onOfflineReady: events.onOfflineReady,
         onNeedRefresh() {
+          if (told) return;
+          told = true;
           events.onUpdateReady(() => {
             void update(true);
           });

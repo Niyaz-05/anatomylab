@@ -7,6 +7,12 @@
     "holder": "AnatomyLab project"
   },
   "title": "Head & Neck",
-  "summary": "The skull with the teeth and the ossicles of the ear, the hyoid bone and the seven cervical vertebrae.",
-  "visibleNodeIds": ["group.bones-of-head", "bone.hyoid-bone", "group.cervical-vertebrae"]
+  "summary": "The skull with the teeth and the ossicles of the ear, the hyoid bone, the seven cervical vertebrae and the muscles of the head and the neck.",
+  "visibleNodeIds": [
+    "group.bones-of-head",
+    "bone.hyoid-bone",
+    "group.cervical-vertebrae",
+    "group.muscles-of-head",
+    "group.muscles-of-neck"
+  ]
 }

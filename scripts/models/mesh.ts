@@ -19,6 +19,12 @@ export interface TriMesh {
    * a ridge).
    */
   bend?: Float32Array;
+  /**
+   * Muscles only, four numbers per vertex: the place where its fibre crosses the
+   * middle of the muscle (x, y, z, in metres), and how far it lies inside the
+   * tendon: from -2 (the red part) through 0 (the seam) to 2 (tendon). See fibres.ts.
+   */
+  fibre?: Float32Array;
 }
 
 export const vertexCount = (mesh: TriMesh): number => mesh.positions.length / 3;
@@ -196,21 +202,10 @@ export function weld(mesh: TriMesh, tolerance = 1e-6): TriMesh {
 }
 
 /**
- * Leaves out the loose fragments of a part: separate pieces of a few triangles
- * that float beside a bone or lie inside it. They are left over from making the
- * data set and are not anatomy: beside a parietal bone of twenty centimetres
- * lies one of three millimetres, beside a rib cartilage one of a twentieth of a
- * millimetre. Drawn, they are specks in the air next to the bone.
- *
- * A piece stays when it is at least `share` of the size of the largest piece,
- * so a bone that the data set gives in several real pieces (the sternum) keeps
- * them all. Give the mesh welded: pieces count as one where they share a vertex.
- * A mesh without fragments is returned as it is.
+ * Which connected piece each vertex belongs to, named by one vertex of the
+ * piece. Give the mesh welded: pieces count as one where they share a vertex.
  */
-export function withoutFragments(
-  mesh: TriMesh,
-  share = 0.05,
-): { mesh: TriMesh; pieces: number; triangles: number } {
+export function pieceOfVertex(mesh: TriMesh): Uint32Array {
   const vertices = vertexCount(mesh);
   const parent = new Uint32Array(vertices);
   for (let v = 0; v < vertices; v += 1) parent[v] = v;
@@ -231,6 +226,29 @@ export function withoutFragments(
     parent[rootOf(mesh.indices[i + 1] ?? 0)] = a;
     parent[rootOf(mesh.indices[i + 2] ?? 0)] = a;
   }
+  for (let v = 0; v < vertices; v += 1) parent[v] = rootOf(v);
+  return parent;
+}
+
+/**
+ * Leaves out the loose fragments of a part: separate pieces of a few triangles
+ * that float beside a bone or lie inside it. They are left over from making the
+ * data set and are not anatomy: beside a parietal bone of twenty centimetres
+ * lies one of three millimetres, beside a rib cartilage one of a twentieth of a
+ * millimetre. Drawn, they are specks in the air next to the bone.
+ *
+ * A piece stays when it is at least `share` of the size of the largest piece,
+ * so a bone that the data set gives in several real pieces (the sternum) keeps
+ * them all. Give the mesh welded: pieces count as one where they share a vertex.
+ * A mesh without fragments is returned as it is.
+ */
+export function withoutFragments(
+  mesh: TriMesh,
+  share = 0.05,
+): { mesh: TriMesh; pieces: number; triangles: number } {
+  const vertices = vertexCount(mesh);
+  const roots = pieceOfVertex(mesh);
+  const rootOf = (vertex: number): number => roots[vertex] ?? 0;
 
   // The size of each piece: the diagonal of the box around its vertices.
   const boxes = new Map<number, Bounds>();
@@ -782,6 +800,7 @@ export function subMesh(mesh: TriMesh, indices: Uint32Array): TriMesh {
     ...(mesh.normals ? { normals: pick(mesh.normals, 3) } : {}),
     ...(mesh.light ? { light: pick(mesh.light, 2) } : {}),
     ...(mesh.bend ? { bend: pick(mesh.bend, 1) } : {}),
+    ...(mesh.fibre ? { fibre: pick(mesh.fibre, 4) } : {}),
   };
 }
 

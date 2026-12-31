@@ -14,9 +14,10 @@ import {
 describe('anatomy data of the app', () => {
   it('loads the hierarchy with the skeletal system in place', () => {
     expect(table.roots.map((node) => node.id)).toContain('system.skeletal');
-    expect(bodyStructures).toHaveLength(715);
+    // 715 of the skeleton, 449 muscles and tendons.
+    expect(bodyStructures).toHaveLength(1164);
     // And the parts of the bone tissue (D-81).
-    expect(structureNodes).toHaveLength(726);
+    expect(structureNodes).toHaveLength(1175);
     expect(systemBar).toHaveLength(12);
   });
 
@@ -65,9 +66,22 @@ describe('anatomy data of the app', () => {
     );
   });
 
+  it('gives a muscle and a band of tendon their tabs (INT-160, INT-182)', () => {
+    const tabs = ['description', 'isolate', 'slices', 'models'];
+    expect(tabsOf(table.require('muscle.short-head-of-biceps-brachii.left'))).toEqual(tabs);
+    expect(tabsOf(table.require('tendon.linea-alba'))).toEqual(tabs);
+    // The group of the two heads shows Description, Isolate and Models (INT-159).
+    expect(tabsOf(table.require('group.biceps-brachii.left'))).toEqual([
+      'description',
+      'isolate',
+      'models',
+    ]);
+  });
+
   it('does not offer a whole system for isolation', () => {
     expect(tabsOf(table.require('system.skeletal'))).not.toContain('isolate');
-    expect(tabsOf(table.require('system.muscular'))).toEqual(['description']);
+    expect(tabsOf(table.require('system.muscular'))).not.toContain('isolate');
+    expect(tabsOf(table.require('system.nervous'))).toEqual(['description']);
     expect(tabsOf(table.require('group.appendicular-skeleton'))).toContain('isolate');
   });
 
@@ -98,7 +112,8 @@ describe('anatomy data of the app', () => {
     expect(femur.every((id) => id.endsWith('.left'))).toBe(true);
     expect(structuresOf('bone.femur.left').map((node) => node.id)).toEqual(['bone.femur.left']);
     expect(structuresOf('system.skeletal')).toHaveLength(715);
-    expect(structuresOf('system.muscular')).toEqual([]);
+    expect(structuresOf('system.muscular')).toHaveLength(449);
+    expect(structuresOf('system.nervous')).toEqual([]);
     expect(structuresOf('no.such.node')).toEqual([]);
   });
 
@@ -107,7 +122,8 @@ describe('anatomy data of the app', () => {
       'Axial Skeleton',
       'Appendicular Skeleton',
     ]);
-    expect(isPlanned(table.require('system.muscular'))).toBe(true);
+    expect(isPlanned(table.require('system.muscular'))).toBe(false);
+    expect(isPlanned(table.require('system.nervous'))).toBe(true);
     expect(isPlanned(table.require('bone.femur.left'))).toBe(false);
   });
 });

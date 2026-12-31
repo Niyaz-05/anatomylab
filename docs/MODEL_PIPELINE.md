@@ -380,3 +380,47 @@ baked light.
 - **It is a teaching model, not a reconstruction.** Its parts are drawn larger or smaller than
   they are against one another, the block is about a metre high in the units of the app, and
   the colours of the vessels are the usual ones of a textbook.
+
+## 9. The muscles
+
+`pnpm models:muscles` puts the muscles and tendons on the finished skeleton (D-90 to D-93). They
+come from the same release 3.0 of BodyParts3D, under the same licence, so they fit the bones
+without being bent into place. Run `pnpm models:fetch` and `pnpm models:build` first.
+
+```powershell
+pnpm models:muscles
+```
+
+- The 437 files of the muscles are fetched like those of the bones (about 390 MB more; the owner
+  allowed the download on 30 December 2026). They are not in the repository.
+- `content-src/muscular/muscles.ts` is the list: names, group, layer and source file.
+  `content-src/muscular/attachments.ts` says for every muscle which bones it begins and ends on
+  and how much of each end is tendon. A file that holds both sides is cut at the midline.
+- **Step 1**, each part alone: read, moved to where our skeleton stands (checked against a bone of
+  the foot on each side and one far away), thinned to a tenth of a millimetre, and given its fibres
+  (`scripts/models/fibres.ts`). Every part is kept in
+  `assets-src/bodyparts3d-3.0/cache/muscles/`; a change of one line of the lists repeats that part
+  only. Two processes can share the step: `--shard 0/2` and `--shard 1/2`.
+- **Step 2**, all together: three levels of detail and the light. A muscle is shaded by the bones
+  and by the muscles of its own layer and of deeper ones, because the layers above may be off.
+- **Step 3**: the files and their entry in the manifest. They are not part of the core model: the
+  app fetches them when the muscles are first shown.
+
+What comes out (`docs/measurements/muscle-build.json`): 449 meshes made of 437 files of the data
+set.
+
+| Level | Triangles | Size of the file |
+| ----- | --------- | ---------------- |
+| 0     | 898,180   | 8.47 MB          |
+| 1     | 325,560   | 3.77 MB          |
+| 2     | 94,414    | 1.76 MB          |
+
+The app shows level 1 first and then loads level 0; the setting for weak devices takes level 2 only.
+
+**What is not from the data set, and is an estimate of ours:**
+
+1. **The course of the fibres.** It runs from the one attachment to the other.
+2. **Where the red part ends and the tendon begins.** The data set has one mesh for both.
+3. **The layer** of the muscles that no recording shows (D-92).
+
+They are to be read as a drawing, not as a measurement. The credit on the About page says so.

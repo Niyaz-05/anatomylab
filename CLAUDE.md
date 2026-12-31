@@ -109,6 +109,11 @@ site, without asking again.
 - A **quiz** (Phase 7) is one more `stage` of the 3D view (D-87): rules in `domain/quiz`, the run in
   `stores/quiz.ts`, what a question means on the model in `features/quiz/questions.ts`. Results and
   own quizzes stay on the device (`stores/quizShelf.ts`, D-88).
+- **Muscles** (Phase 8): the lists are in `content-src/muscular` (names and layers, attachments,
+  facts); the meshes come from `pnpm models:muscles` and are fetched when muscles are first shown
+  (`features/viewport/useLaterSystem.ts`, D-93). A layer is part of what is shown
+  (`stores/visibility.ts`, D-92). Fibres and tendons are an estimate drawn by the shader from the
+  attribute `_FIBRE` (D-91). A muscle's facts are in `content/facts`, not in a file of its own (D-94).
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on

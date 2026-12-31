@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { clearToasts, ToastProvider } from '@/design-system';
-import { bodyStructures } from '@/features/anatomy/anatomy';
+import { structuresOf } from '@/features/anatomy/anatomy';
 import { systemStructureIds } from '@/features/anatomy/visibility';
 import { actions, resetModelState } from '@/stores/actions';
 import { useSelectionStore } from '@/stores/selection';
@@ -86,7 +86,7 @@ describe('anatomy tree panel', () => {
     // report: a screen reader announces changes in a line it already knows.
     const status = screen.getByRole('status');
     expect(status).toBeEmptyDOMElement();
-    await user.keyboard('hyoid');
+    await user.keyboard('hyoid bone');
     await waitFor(() => {
       expect(labels()).toEqual(['Skeletal System', 'Axial Skeleton', 'Hyoid Bone']);
     });
@@ -144,11 +144,11 @@ describe('anatomy tree panel', () => {
 
   it('selects a result and keeps the search as it is', async () => {
     const user = renderPanel();
-    await user.keyboard('hyoid');
+    await user.keyboard('hyoid bone');
     await user.click(await screen.findByRole('treeitem', { name: 'Hyoid Bone' }));
     expect(useSelectionStore.getState().selectedIds).toEqual(['bone.hyoid-bone']);
     expect(item('Hyoid Bone')).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('searchbox')).toHaveValue('hyoid');
+    expect(screen.getByRole('searchbox')).toHaveValue('hyoid bone');
     expect(labels()).toEqual(['Skeletal System', 'Axial Skeleton', 'Hyoid Bone']);
   });
 
@@ -256,7 +256,7 @@ describe('anatomy tree panel', () => {
     expect(overrides()).toEqual({});
     expect(useSelectionStore.getState().selectedIds).toEqual([]);
     // A system that is still planned has no controls at all.
-    expect(within(item('Muscular System Planned')).queryByRole('button')).toBeNull();
+    expect(within(item('Nervous System Planned')).queryByRole('button')).toBeNull();
   });
 
   it('brings a row out of a system that is switched off (ADD-66)', async () => {
@@ -337,7 +337,7 @@ describe('anatomy tree panel', () => {
     expect(useSelectionStore.getState().selectedIds).toEqual(['bone.vomer']);
     expect(overrides()['bone.vomer']).toBeUndefined();
     expect(overrides()['bone.mandible']).toBe('hidden');
-    expect(Object.keys(overrides())).toHaveLength(bodyStructures.length - 1);
+    expect(Object.keys(overrides())).toHaveLength(structuresOf('system.skeletal').length - 1);
     await waitFor(() => {
       expect(screen.queryByRole('menu')).toBeNull();
     });
@@ -396,7 +396,7 @@ describe('anatomy tree panel', () => {
       expect(vomer).toHaveFocus();
     });
     // A planned system has no menu to open.
-    item('Muscular System Planned').focus();
+    item('Nervous System Planned').focus();
     await user.keyboard('{ContextMenu}');
     expect(screen.queryByRole('menu')).toBeNull();
   });

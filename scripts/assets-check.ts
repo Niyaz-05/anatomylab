@@ -12,8 +12,9 @@ import { checkAssets } from './lib/assetsCheck';
 function main(): void {
   const systems = systemsFileSchema.parse(readJson(PATHS.systems));
   const skeletal = hierarchyFileSchema.parse(readJson(PATHS.skeletal));
+  const muscular = hierarchyFileSchema.parse(readJson(PATHS.muscular));
   const boneTissue = hierarchyFileSchema.parse(readJson(PATHS.boneTissue));
-  const nodes = [...systems.nodes, ...skeletal.nodes, ...boneTissue.nodes];
+  const nodes = [...systems.nodes, ...skeletal.nodes, ...muscular.nodes, ...boneTissue.nodes];
 
   if (!existsSync(PATHS.assetManifest)) {
     console.error(`Missing ${PATHS.assetManifest}`);

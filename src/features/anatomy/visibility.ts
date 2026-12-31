@@ -1,5 +1,12 @@
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
-import type { OthersPlan, OverrideMap, Region, Reveal, SystemMap } from '@/stores/visibility';
+import {
+  type OthersPlan,
+  type OverrideMap,
+  type Region,
+  type Reveal,
+  stepOf,
+  type SystemMap,
+} from '@/stores/visibility';
 import { hostOf, structureNodes, structuresOf, systemBar, table } from './anatomy';
 
 /**
@@ -69,7 +76,8 @@ export function topStepOf(systemId: string): number {
  * with everything else of it hidden.
  *
  * Our design (not observed): a group of which a part is in view is taken as it
- * is; its hidden members stay hidden.
+ * is; its hidden members stay hidden. And what lies in a layer that is not
+ * shown yet raises the layer control as far as it takes to see all of it.
  */
 export function revealOf(
   node: AnatomyNode,
@@ -99,10 +107,20 @@ export function revealOf(
       ],
     };
   }
-  if (ownIds.some((id) => overrides[id] !== 'hidden')) {
+  const step = stepOf(systems, node.systemId);
+  if (ownIds.some((id) => layerOf(id) <= step && overrides[id] !== 'hidden')) {
     return leavesRegion ? { ...away, showIds: [], systems: [] } : undefined;
   }
-  return { ...away, showIds, systems: [] };
+  return { ...away, showIds, systems: raisedFor(node.systemId, ownIds, step) };
+}
+
+/** The layer a structure first appears in, counted from 1. */
+export const layerOf = (nodeId: string): number => (table.get(nodeId)?.layerDepth ?? 0) + 1;
+
+/** The step a system needs to show the given structures, if the one it stands at is too low. */
+function raisedFor(systemId: string, nodeIds: readonly string[], step: number): Reveal['systems'] {
+  const needed = Math.max(...nodeIds.map(layerOf));
+  return needed > step ? [{ systemId, step: needed, hideIds: [] }] : [];
 }
 
 /** Shows everything of a node, whatever is in view of it now: the "shown in part" sign (ADD-67). */

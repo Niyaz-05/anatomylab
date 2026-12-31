@@ -5,13 +5,14 @@ import { Button, Menu, type MenuItem } from '@/design-system';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { isOfBody, structuresOf } from '@/features/anatomy/anatomy';
 import {
+  layerOf,
   othersPlanOf,
   revealAllOf,
   revealOf,
   visibilityIdsOf,
 } from '@/features/anatomy/visibility';
 import { actions } from '@/stores/actions';
-import { useVisibilityStore } from '@/stores/visibility';
+import { stepOf, useVisibilityStore } from '@/stores/visibility';
 import styles from './Selection.module.css';
 import { groupVisibility } from './visibilityState';
 
@@ -36,12 +37,13 @@ export interface SelectionActionsProps {
  * Our design (not observed): while the system of the selection is switched
  * off, none of this can be used. Nothing of the selection is in view then, and
  * a system that is off keeps no hidden or faded structures: it comes back
- * whole (ADD-60). "Fade others" that is in force can still be ended.
+ * whole (ADD-60). "Fade others" that is in force can still be ended. The same
+ * holds for what lies in a layer of its system that is not shown.
  */
 export function SelectionActions({ node, floating = false }: SelectionActionsProps) {
   const overrides = useVisibilityStore((store) => store.overrides);
   const others = useVisibilityStore((store) => store.others);
-  const off = useVisibilityStore((store) => store.systems[node.systemId]?.enabled !== true);
+  const step = useVisibilityStore((store) => stepOf(store.systems, node.systemId));
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   // A press on the button of the open menu closes it; the click that follows must not open it again.
@@ -50,6 +52,7 @@ export function SelectionActions({ node, floating = false }: SelectionActionsPro
   const structures = useMemo(() => structuresOf(node.id), [node.id]);
   const { allHidden, allFaded } = groupVisibility(structures, overrides);
   const none = structures.length === 0;
+  const off = step === 0 || (!none && structures.every(({ id }) => layerOf(id) > step));
   const whole = node.kind === 'system';
   // In a detailed model nothing can be faded (ADD-101).
   const fades = isOfBody(node);

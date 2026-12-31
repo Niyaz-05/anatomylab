@@ -4,6 +4,9 @@ import { reorder } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import { computeNormals, type TriMesh, vertexCount } from './mesh';
 
+/** Steps per metre in the attribute `_FIBRE`; the shader divides by the same number. */
+export const FIBRE_STEPS = 16384;
+
 export async function writeGlb(
   meshes: ReadonlyMap<string, TriMesh>,
   sceneName: string,
@@ -70,6 +73,18 @@ export async function writeGlb(
           .setArray(count < 65_535 ? new Uint16Array(mesh.indices) : new Uint32Array(mesh.indices))
           .setBuffer(buffer),
       );
+    if (mesh.fibre) {
+      // Lengths in steps of 1/16384 m, which reach two metres either way.
+      const fibre = new Int16Array(count * 4);
+      for (let i = 0; i < fibre.length; i += 1) {
+        const steps = Math.round((mesh.fibre[i] ?? 0) * FIBRE_STEPS);
+        fibre[i] = Math.max(-32767, Math.min(32767, steps));
+      }
+      primitive.setAttribute(
+        '_FIBRE',
+        document.createAccessor().setType('VEC4').setArray(fibre).setBuffer(buffer),
+      );
+    }
     scene.addChild(
       document.createNode(meshId).setMesh(document.createMesh(meshId).addPrimitive(primitive)),
     );

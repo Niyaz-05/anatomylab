@@ -18,7 +18,7 @@ describe('search of the anatomy tree', () => {
   });
 
   it('keeps the rows above a match, opened, in the order of the tree', () => {
-    const found = searchTree('hyoid');
+    const found = searchTree('hyoid bone');
     expect(found.matches).toBe(1);
     expect(found.close).toBe(false);
     expect(ids(found.rows)).toEqual(['system.skeletal', 'group.axial-skeleton', 'bone.hyoid-bone']);
@@ -27,7 +27,14 @@ describe('search of the anatomy tree', () => {
     // Position and size count the rows that are listed, not all the children.
     expect(found.rows[1]).toMatchObject({ posInSet: 1, setSize: 1, hasChildren: true });
     expect(found.rows[0]?.marks).toBeUndefined();
-    expect(marked(found.rows[2])).toEqual(['Hyoid']);
+    expect(marked(found.rows[2])).toEqual(['Hyoid', 'Bone']);
+  });
+
+  it('finds the muscles named after a bone below the bone itself', () => {
+    const hits = ids(matching(searchTree('hyoid').rows));
+    expect(hits[0]).toBe('bone.hyoid-bone');
+    expect(hits).toContain('muscle.stylohyoid.left');
+    expect(hits).toContain('group.infrahyoid-muscles');
   });
 
   it('finds the text anywhere in a name, whatever its capitals', () => {
@@ -74,7 +81,11 @@ describe('search of the anatomy tree', () => {
     expect(marked(left.rows.find((row) => row.id === 'bone.femur.left'))).toEqual(['Left']);
 
     const hip = searchTree('pelvi');
-    expect(ids(matching(hip.rows))).toEqual(['group.hip-bone.left', 'group.hip-bone.right']);
+    expect(ids(matching(hip.rows))).toEqual([
+      'group.hip-bone.left',
+      'group.hip-bone.right',
+      'group.pelvic-diaphragm',
+    ]);
     expect(matching(hip.rows)[0]?.note).toBe('Pelvic Bone');
   });
 
@@ -83,6 +94,11 @@ describe('search of the anatomy tree', () => {
     expect(ids(matching(found.rows))).toEqual([
       'feature.femur.head.left',
       'feature.femur.head.right',
+      // "Caput longum musculi bicipitis femoris" has both words as well.
+      'muscle.long-head-of-biceps-femoris.left',
+      'muscle.short-head-of-biceps-femoris.left',
+      'muscle.long-head-of-biceps-femoris.right',
+      'muscle.short-head-of-biceps-femoris.right',
     ]);
     expect(matching(found.rows)[0]).toMatchObject({
       label: 'Head of Femur (Left)',
@@ -93,7 +109,7 @@ describe('search of the anatomy tree', () => {
   it('shows the names a mistyped text comes close to, and says so', () => {
     const found = searchTree('humerous');
     expect(found.close).toBe(true);
-    expect(found.matches).toBe(10);
+    expect(found.matches).toBe(12);
     expect(marked(found.rows.find((row) => row.id === 'bone.humerus.left'))).toEqual(['Humerus']);
     // A text that is right is never treated as a slip.
     expect(searchTree('humerus').close).toBe(false);
@@ -104,10 +120,10 @@ describe('search of the anatomy tree', () => {
   });
 
   it('lists a system that is still planned, dimmed and marked', () => {
-    const found = searchTree('muscular');
+    const found = searchTree('nervous system');
     expect(found.rows).toHaveLength(1);
     expect(found.rows[0]).toMatchObject({
-      id: 'system.muscular',
+      id: 'system.nervous',
       muted: true,
       hint: 'Planned',
       hasChildren: false,

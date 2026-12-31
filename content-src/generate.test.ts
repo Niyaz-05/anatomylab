@@ -43,7 +43,8 @@ describe('generated skeletal hierarchy', () => {
   it('lists eleven system roots and twelve system bar buttons', () => {
     expect(table.roots).toHaveLength(11);
     expect(table.roots[0]?.id).toBe('system.skeletal');
-    expect(table.roots.filter((root) => root.status === 'available')).toHaveLength(1);
+    const available = table.roots.filter((root) => root.status === 'available');
+    expect(available.map((root) => root.id)).toEqual(['system.skeletal', 'system.muscular']);
     expect(systems.systemBar).toHaveLength(12);
     for (const entry of systems.systemBar) expect(table.has(entry.systemId)).toBe(true);
   });

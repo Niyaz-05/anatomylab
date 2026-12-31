@@ -4,7 +4,7 @@
   "nodes": [
     {"id":"system.skeletal","parentId":null,"kind":"system","name":"Skeletal System","latinName":"Systema skeletale","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.skeletal","layerDepth":0,"meshIds":[],"status":"available"},
     {"id":"system.connective-tissue","parentId":null,"kind":"system","name":"Connective Tissue","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.connective-tissue","layerDepth":0,"meshIds":[],"status":"planned"},
-    {"id":"system.muscular","parentId":null,"kind":"system","name":"Muscular System","latinName":"Systema musculare","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.muscular","layerDepth":0,"meshIds":[],"status":"planned"},
+    {"id":"system.muscular","parentId":null,"kind":"system","name":"Muscular System","latinName":"Systema musculare","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.muscular","layerDepth":0,"meshIds":[],"status":"available"},
     {"id":"system.cardiovascular","parentId":null,"kind":"system","name":"Cardiovascular System","latinName":"Systema cardiovasculare","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.cardiovascular","layerDepth":0,"meshIds":[],"status":"planned"},
     {"id":"system.lymphoid","parentId":null,"kind":"system","name":"Lymphoid System","latinName":"Systema lymphoideum","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.lymphoid","layerDepth":0,"meshIds":[],"status":"planned"},
     {"id":"system.nervous","parentId":null,"kind":"system","name":"Nervous System","latinName":"Systema nervosum","side":"none","synonyms":[],"ontologyIds":{},"systemId":"system.nervous","layerDepth":0,"meshIds":[],"status":"planned"},
@@ -17,7 +17,7 @@
   "systemBar": [
     {"id":"bar.skeletal","label":"Skeletal","systemId":"system.skeletal","icon":"skeletal","layers":[{"depth":0,"label":"Bone"}]},
     {"id":"bar.connective","label":"Connective T.","systemId":"system.connective-tissue","icon":"connective","layers":[]},
-    {"id":"bar.muscular","label":"Muscular","systemId":"system.muscular","icon":"muscular","layers":[]},
+    {"id":"bar.muscular","label":"Muscular","systemId":"system.muscular","icon":"muscular","layers":[{"depth":0,"label":"Layer 1"},{"depth":1,"label":"Layer 2"},{"depth":2,"label":"Layer 3"},{"depth":3,"label":"Layer 4"},{"depth":4,"label":"Layer 5"},{"depth":5,"label":"Layer 6"},{"depth":6,"label":"Layer 7"}]},
     {"id":"bar.arterial","label":"Arterial","systemId":"system.cardiovascular","icon":"arterial","layers":[]},
     {"id":"bar.venous","label":"Venous","systemId":"system.cardiovascular","icon":"venous","layers":[]},
     {"id":"bar.lymphatic","label":"Lymphatic","systemId":"system.lymphoid","icon":"lymphatic","layers":[]},

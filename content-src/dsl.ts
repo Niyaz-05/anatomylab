@@ -9,7 +9,10 @@ import { SIDE_LABEL, SIDE_SUFFIX, type Side } from '../src/domain/ids';
  *   everything inside a sided group inherits its side;
  * - a bone with `features` becomes a wrapper group holding a bone row of the
  *   same name plus one row per feature. This mirrors the structure recorded in
- *   the research (F-10, INT-063, INT-077); bones without features stay single rows.
+ *   the research (F-10, INT-063, INT-077); bones without features stay single rows;
+ * - a muscle that is written once inside a group without a side gets a group of
+ *   its own holding its left and its right copy, as recorded for the platysma
+ *   (INT-181, "Head > Facial Muscles > Platysma").
  */
 
 export interface FeatureSpec {
@@ -22,7 +25,7 @@ export interface FeatureSpec {
 }
 
 export interface Spec {
-  kind: 'group' | 'bone' | 'tooth' | 'cartilage' | 'tissue';
+  kind: 'group' | 'bone' | 'tooth' | 'cartilage' | 'tissue' | 'muscle' | 'tendon';
   slug: string;
   /** Name without the side label. */
   name: string;
@@ -38,6 +41,10 @@ export interface Spec {
   paired?: boolean;
   children?: readonly Spec[];
   features?: readonly FeatureSpec[];
+  /** Muscles: the layer the structure first appears in, 1 (the deepest) to 7 (the surface). */
+  layer?: number;
+  /** Muscles: whether the layer was read off the recordings; false for our own reading. */
+  layerSeen?: boolean;
 }
 
 type Extra = Pick<Spec, 'short' | 'latin' | 'synonyms' | 'paired' | 'features'>;
@@ -62,6 +69,32 @@ export function tooth(slug: string, name: string, extra: Extra = {}): Spec {
 export function cartilage(slug: string, name: string, extra: Extra = {}): Spec {
   return { kind: 'cartilage', slug, name, ...extra };
 }
+
+interface MuscleExtra {
+  synonyms?: readonly string[];
+  /** The layer was read off the recordings. */
+  seen?: boolean;
+  /** One structure for both sides, such as the diaphragm. */
+  single?: boolean;
+}
+
+const layered =
+  (kind: 'muscle' | 'tendon') =>
+  (slug: string, name: string, latin: string, layer: number, extra: MuscleExtra = {}): Spec => ({
+    kind,
+    slug,
+    name,
+    latin,
+    layer,
+    layerSeen: extra.seen === true,
+    paired: extra.single !== true,
+    ...(extra.synonyms ? { synonyms: extra.synonyms } : {}),
+  });
+
+/** A muscle, or a head or part of one that has a mesh of its own. */
+export const muscle = layered('muscle');
+/** A tendon, an aponeurosis or a band of the muscular system that has a mesh of its own. */
+export const tendon = layered('tendon');
 
 /** Array access that fails loudly instead of returning undefined. */
 export function at<T>(items: readonly T[], index: number): T {
@@ -92,6 +125,8 @@ export interface NodeInput {
   meshIds?: readonly string[];
   status?: AnatomyNode['status'];
   sample?: boolean | undefined;
+  /** 0 is the first layer shown (default). */
+  layerDepth?: number;
 }
 
 /** Builds a node with a fixed key order so that the generated JSON is stable. */
@@ -107,7 +142,7 @@ export function makeNode(input: NodeInput): AnatomyNode {
     synonyms: [...(input.synonyms ?? [])],
     ontologyIds: {},
     systemId: input.systemId,
-    layerDepth: 0,
+    layerDepth: input.layerDepth ?? 0,
     meshIds: [...(input.meshIds ?? [])],
     ...(input.status ? { status: input.status } : {}),
     ...(input.sample ? { sample: true } : {}),
@@ -128,6 +163,25 @@ export function emitSystem(systemId: string, specs: readonly Spec[]): AnatomyNod
 
   const emit = (spec: Spec, parentId: string, side: Side): void => {
     if (spec.paired && side === 'none') {
+      const isMuscle = spec.kind === 'muscle' || spec.kind === 'tendon';
+      if (isMuscle) {
+        const id = `group.${spec.slug}`;
+        nodes.push(
+          makeNode({
+            id,
+            parentId,
+            kind: 'group',
+            name: spec.name,
+            // The group is named shortly in the path: "Platysma", "Rhomboid Major".
+            shortName: spec.name.replace(/ Muscles?$/, ''),
+            latinName: spec.latin,
+            side: 'none',
+            synonyms: spec.synonyms,
+            systemId,
+          }),
+        );
+        parentId = id;
+      }
       emit(spec, parentId, 'L');
       emit(spec, parentId, 'R');
       return;
@@ -184,6 +238,7 @@ export function emitSystem(systemId: string, specs: readonly Spec[]): AnatomyNod
         synonyms: spec.synonyms,
         systemId,
         meshIds: [structureId],
+        ...(spec.layer === undefined ? {} : { layerDepth: spec.layer - 1 }),
       }),
     );
     for (const feature of features) {

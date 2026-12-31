@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SYSTEMS, type OverrideMap, type SystemMap } from '@/stores/visibility';
-import { bodyStructures, table } from './anatomy';
+import { structuresOf, table } from './anatomy';
 import {
+  layerOf,
   othersPlanOf,
   revealAllOf,
   revealOf,
@@ -17,6 +18,7 @@ const FEMUR_SURFACES = [
   'feature.femur.medial-condyle.left',
   'feature.femur.lateral-condyle.left',
 ];
+const skeleton = structuresOf('system.skeletal');
 const OFF: SystemMap = { 'system.skeletal': { enabled: false, depth: 0 } };
 const hidden = (ids: readonly string[]): OverrideMap =>
   Object.fromEntries(ids.map((id) => [id, 'hidden' as const]));
@@ -36,14 +38,16 @@ describe('what hiding and showing act on', () => {
   });
 
   it('knows every structure of a system', () => {
-    expect(systemStructureIds('system.skeletal')).toHaveLength(bodyStructures.length);
-    expect(systemStructureIds('system.muscular')).toEqual([]);
+    expect(systemStructureIds('system.skeletal')).toHaveLength(skeleton.length);
+    expect(systemStructureIds('system.muscular')).toHaveLength(449);
+    expect(systemStructureIds('system.nervous')).toEqual([]);
     expect(systemStructureIds('system.unknown')).toEqual([]);
-    expect(visibilityIdsOf('system.skeletal')).toHaveLength(bodyStructures.length);
+    expect(visibilityIdsOf('system.skeletal')).toHaveLength(skeleton.length);
   });
 
   it('knows the step that shows all of a system', () => {
     expect(topStepOf('system.skeletal')).toBe(1);
+    expect(topStepOf('system.muscular')).toBe(7);
   });
 });
 
@@ -76,7 +80,7 @@ describe('bringing a chosen node into view (DR-27)', () => {
     expect(reveal?.systems).toHaveLength(1);
     const [system] = reveal?.systems ?? [];
     expect(system).toMatchObject({ systemId: 'system.skeletal', step: 1 });
-    expect(system?.hideIds).toHaveLength(bodyStructures.length - 5);
+    expect(system?.hideIds).toHaveLength(skeleton.length - 5);
     expect(system?.hideIds).not.toContain('feature.femur.head.left');
     expect(system?.hideIds).toContain('bone.tibia.left');
   });
@@ -96,7 +100,7 @@ describe('bringing a chosen node into view (DR-27)', () => {
   });
 
   it('has nothing to show for a system without structures', () => {
-    expect(revealOf(table.require('system.muscular'), {}, DEFAULT_SYSTEMS)).toBeUndefined();
+    expect(revealOf(table.require('system.nervous'), {}, DEFAULT_SYSTEMS)).toBeUndefined();
   });
 
   it('shows everything under a row for the sign of "shown in part" (ADD-67)', () => {
@@ -107,11 +111,47 @@ describe('bringing a chosen node into view (DR-27)', () => {
   });
 });
 
+describe('the seven layers of the muscles (INT-156)', () => {
+  const at = (step: number): SystemMap => ({
+    ...DEFAULT_SYSTEMS,
+    'system.muscular': { enabled: step > 0, depth: Math.max(step - 1, 0) },
+  });
+  const diaphragm = table.require('muscle.diaphragm');
+  const platysma = structuresOf('group.platysma')[0];
+
+  it('counts from the deepest muscles to those under the skin', () => {
+    const layers = structuresOf('system.muscular').map((node) => layerOf(node.id));
+    expect(Math.min(...layers)).toBe(1);
+    expect(Math.max(...layers)).toBe(7);
+    expect(new Set(layers).size).toBe(7);
+    expect(layerOf('bone.femur.left')).toBe(1);
+  });
+
+  it('raises the layers for a muscle that lies further out than those shown', () => {
+    if (!platysma) throw new Error('The platysma is missing');
+    const layer = layerOf(platysma.id);
+    expect(layer).toBeGreaterThan(2);
+    expect(revealOf(platysma, {}, at(2))).toEqual({
+      showIds: [platysma.id],
+      systems: [{ systemId: 'system.muscular', step: layer, hideIds: [] }],
+    });
+    // From its layer on it is in view, and nothing has to change.
+    expect(revealOf(platysma, {}, at(layer))).toBeUndefined();
+    expect(revealOf(diaphragm, {}, at(7))).toBeUndefined();
+  });
+
+  it('shows a muscle alone, at the top step, while the muscles are off (INT-106)', () => {
+    const reveal = revealOf(diaphragm, {}, DEFAULT_SYSTEMS);
+    expect(reveal?.systems[0]).toMatchObject({ systemId: 'system.muscular', step: 7 });
+    expect(reveal?.systems[0]?.hideIds).toHaveLength(448);
+  });
+});
+
 describe('the others of a node (F-28)', () => {
   it('spares the node with its joint surfaces and takes everything else', () => {
     const plan = othersPlanOf('bone.femur.left', DEFAULT_SYSTEMS);
     expect(plan.keepIds).toEqual(['bone.femur.left', ...FEMUR_SURFACES]);
-    expect(plan.otherIds).toHaveLength(bodyStructures.length - 5);
+    expect(plan.otherIds).toHaveLength(skeleton.length - 5);
     expect(plan.otherIds).toContain('bone.femur.right');
     expect(plan.otherIds).not.toContain('feature.femur.head.left');
   });

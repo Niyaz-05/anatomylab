@@ -1,6 +1,7 @@
 import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, viewportTokens } from '@/design-system';
 import { table } from '@/features/anatomy/anatomy';
+import { systemStructureIds } from '@/features/anatomy/visibility';
 import { rootOfDetailed, titleOf } from '@/features/models/catalogue';
 import { ModelLoader } from '@/features/models/ModelLoader';
 import { detailedModelArrived } from '@/features/models/open';
@@ -40,9 +41,10 @@ import {
   stageDisplayStates,
 } from './descriptors';
 import { frameNodes, setPresentModel } from './framing';
-import { MODEL_SYSTEM_ID, planModel, wantsLightModel } from './modelFiles';
+import { MODEL_SYSTEM_ID, MUSCULAR_SYSTEM_ID, planModel, wantsLightModel } from './modelFiles';
 import styles from './ModelViewport.module.css';
 import { useBeside } from './useBeside';
+import { useLaterSystem } from './useLaterSystem';
 import { noteModelChanged, setViewerHandle, setViewerUnavailable } from './viewerAccess';
 
 interface ModelTarget {
@@ -52,8 +54,9 @@ interface ModelTarget {
 }
 const THE_BODY: ModelTarget = {
   systemId: MODEL_SYSTEM_ID,
-  descriptors: createMeshDescriptors(),
+  descriptors: createMeshDescriptors(MODEL_SYSTEM_ID),
 };
+const MUSCLES = createMeshDescriptors(MUSCULAR_SYSTEM_ID);
 const detailedTargets = new Map<string, ModelTarget>();
 function targetOfDetailed(modelId: string): ModelTarget | null {
   const systemId = rootOfDetailed(modelId);
@@ -232,7 +235,7 @@ const connect = (handle: ViewerHandle | null): void => {
 };
 
 const MAIN_LABEL =
-  '3D model of the human skeleton. Arrow keys turn the view, plus and minus zoom. Use the Anatomy Tree or Search to choose a structure with the keyboard.';
+  '3D model of the human body. Arrow keys turn the view, plus and minus zoom. Use the Anatomy Tree or Search to choose a structure with the keyboard.';
 const STAGE_LABEL =
   '3D model of the structure shown by itself. Arrow keys turn the view, plus and minus zoom.';
 const QUIZ_LABEL =
@@ -328,6 +331,12 @@ export default function ModelViewport() {
   );
   // A mode shows a structure whole and by itself (our reading: no tool was used
   // in the reference before a mode was opened).
+  // The muscles are fetched when the first of them is to be seen.
+  const musclesWanted = useMemo(
+    () => MUSCLES.some(({ meshId }) => displayStates.get(meshId) !== 'hidden'),
+    [displayStates],
+  );
+  const muscles = useLaterSystem(MUSCULAR_SYSTEM_ID, MUSCLES, body, light, musclesWanted);
   const cutShapes = useMemo(() => cutShapesOf(stage ? NO_CUTS : cuts), [stage, cuts]);
   const strokes = useMemo(
     () =>
@@ -440,6 +449,24 @@ export default function ModelViewport() {
             useSceneStore.getState().want(null);
           }}
           onRetry={detailed.retry}
+        />
+      ) : muscles.state.phase !== 'rest' ? (
+        <ModelLoader
+          key={MUSCULAR_SYSTEM_ID}
+          name="the muscles"
+          progress={muscles.state.phase === 'loading' ? muscles.state.progress : 1}
+          failed={muscles.state.phase === 'error'}
+          onCancel={() => {
+            muscles.cancel();
+            // Our design (not observed): giving up switches the muscles off again.
+            actions.setSystemStep(
+              MUSCULAR_SYSTEM_ID,
+              0,
+              'Hide Muscular',
+              systemStructureIds(MUSCULAR_SYSTEM_ID),
+            );
+          }}
+          onRetry={muscles.retry}
         />
       ) : null}
     </div>

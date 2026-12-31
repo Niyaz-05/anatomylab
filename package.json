@@ -29,6 +29,7 @@
     "icons:build": "PLAYWRIGHT_BROWSERS_PATH=0 tsx scripts/make-icons.ts",
     "models:fetch": "tsx scripts/models/fetch.ts",
     "models:build": "NODE_OPTIONS=--max-old-space-size=3584 tsx scripts/models/build.ts",
+    "models:muscles": "NODE_OPTIONS=--max-old-space-size=3072 tsx scripts/models/muscles.ts",
     "models:detail": "tsx scripts/models/detail.ts",
     "pictures": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test --config playwright.screenshots.config.ts e2e/screenshots/pictures.shots.ts"
   },

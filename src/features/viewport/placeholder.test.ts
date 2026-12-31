@@ -6,13 +6,13 @@ import {
   Vector3,
 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bodyStructures, table } from '@/features/anatomy/anatomy';
+import { structuresOf, table } from '@/features/anatomy/anatomy';
 import { type LoadedGeometries, type MeshDescriptor, Model, placeholderSource } from '@/viewer';
 import { viewportTokens } from '@/design-system/tokens';
 import { CAMERA_FOV, DEFAULT_CAMERA_POSE } from '@/stores/camera';
 import { createDisplayStates, createMeshDescriptors, selectedMeshIdsOf } from './descriptors';
 
-const descriptors = createMeshDescriptors();
+const descriptors = createMeshDescriptors('system.skeletal');
 let loaded: LoadedGeometries;
 let buildMs = 0;
 
@@ -34,7 +34,7 @@ beforeAll(async () => {
 
 describe('mesh descriptors', () => {
   it('describe every mesh of the hierarchy exactly once', () => {
-    const expected = bodyStructures.flatMap((node) => node.meshIds);
+    const expected = structuresOf('system.skeletal').flatMap((node) => node.meshIds);
     expect(descriptors.map((item) => item.meshId).sort()).toEqual([...expected].sort());
     expect(new Set(expected).size).toBe(expected.length);
     expect(descriptors.length).toBe(715);

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { contentFromFacts, type FactsFile, factsFileSchema } from '@/domain/content/facts';
 import { type NodeContent, nodeContentSchema } from '@/domain/content/schema';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { contentKeyOf } from '@/domain/ids';
@@ -10,6 +11,27 @@ import { contentIndex } from './anatomy';
  */
 const loaders = import.meta.glob<unknown>('/content/nodes/*.json', { import: 'default' });
 const cache = new Map<string, Promise<NodeContent>>();
+/** The facts of a whole system, in one file each (D-94). Loaded with the first structure that needs them. */
+const factsLoaders = import.meta.glob<unknown>('/content/facts/*.json', { import: 'default' });
+const factsFiles = new Map<string, Promise<FactsFile>>();
+
+function loadFacts(path: string, loader: () => Promise<unknown>): Promise<FactsFile> {
+  const known = factsFiles.get(path);
+  if (known) return known;
+  const pending = loader().then((raw) => factsFileSchema.parse(raw));
+  factsFiles.set(path, pending);
+  // A failed load may be tried again later.
+  pending.catch(() => factsFiles.delete(path));
+  return pending;
+}
+
+async function loadFromFacts(key: string): Promise<NodeContent> {
+  for (const [path, loader] of Object.entries(factsLoaders)) {
+    const content = contentFromFacts(await loadFacts(path, loader), key);
+    if (content) return content;
+  }
+  throw new Error(`No content file for ${key}`);
+}
 /**
  * What has arrived. A component that shows a structure for the second time
  * has its content in its first drawing, without a moment of "loading".
@@ -22,7 +44,7 @@ export function loadNodeContent(key: string): Promise<NodeContent> {
   const loader = loaders[`/content/nodes/${key}.json`];
   const pending = loader
     ? loader().then((raw) => nodeContentSchema.parse(raw))
-    : Promise.reject(new Error(`No content file for ${key}`));
+    : loadFromFacts(key);
   cache.set(key, pending);
   pending.then(
     (content) => arrived.set(key, { status: 'ready', content }),

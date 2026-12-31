@@ -1,6 +1,6 @@
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
-import { structureIdsOf } from '@/features/anatomy/visibility';
-import type { OverrideMap, Region, SystemMap } from '@/stores/visibility';
+import { layerOf, structureIdsOf } from '@/features/anatomy/visibility';
+import { type OverrideMap, type Region, stepOf, type SystemMap } from '@/stores/visibility';
 
 /**
  * What the eye of a tree row shows (F-29). A row stands for every structure
@@ -14,7 +14,11 @@ export type RowEye =
   | 'partly'
   /** All are hidden. */
   | 'hidden'
-  /** The body system of the row is switched off, so nothing of it is shown. */
+  /**
+   * The body system of the row is switched off, so nothing of it is shown.
+   * Our design (not observed): the same goes for a row whose structures all
+   * lie in layers of the system that are not shown yet.
+   */
   | 'off'
   /** The row has no structures: a system that is still planned. */
   | 'none';
@@ -25,7 +29,7 @@ export interface RowVisibility {
   readonly allFaded: boolean;
   /** The structures the row stands for. */
   readonly structureIds: readonly string[];
-  /** Those of them that are hidden now. */
+  /** Those of them that lie in a layer that is shown and are hidden now. */
   readonly hiddenIds: readonly string[];
 }
 
@@ -41,16 +45,15 @@ export function rowVisibilityOf(
   if (structureIds.length === 0) {
     return { eye: 'none', allFaded: false, structureIds, hiddenIds: [] };
   }
-  if (systems[node.systemId]?.enabled !== true) {
+  const step = stepOf(systems, node.systemId);
+  // As with a region, a layer that is not shown does not count.
+  const inLayers = structureIds.filter((id) => layerOf(id) <= step);
+  if (inLayers.length === 0) {
     return { eye: 'off', allFaded: false, structureIds, hiddenIds: [] };
   }
-  const hiddenIds = structureIds.filter((id) => overrides[id] === 'hidden');
+  const hiddenIds = inLayers.filter((id) => overrides[id] === 'hidden');
   const eye: RowEye =
-    hiddenIds.length === 0
-      ? 'shown'
-      : hiddenIds.length === structureIds.length
-        ? 'hidden'
-        : 'partly';
+    hiddenIds.length === 0 ? 'shown' : hiddenIds.length === inLayers.length ? 'hidden' : 'partly';
   const allFaded = structureIds.every((id) => overrides[id] === 'faded');
   return { eye, allFaded, structureIds, hiddenIds };
 }

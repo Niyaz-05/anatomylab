@@ -56,9 +56,14 @@ export function bakeLight(
   meshes: readonly TriMesh[],
   options: LightOptions,
   onProgress?: (done: number, total: number) => void,
+  /** Meshes that only stand in the way of the light and get none themselves. */
+  others: readonly TriMesh[] = [],
 ): void {
-  const all = merge(meshes.map((mesh) => ({ positions: mesh.positions, indices: mesh.indices })));
-  const owner = new Uint16Array(vertexCount(all));
+  const all = merge(
+    [...meshes, ...others].map(({ positions, indices }) => ({ positions, indices })),
+  );
+  // What belongs to none of the meshes keeps this number.
+  const owner = new Uint16Array(vertexCount(all)).fill(0xffff);
   let at = 0;
   meshes.forEach((mesh, index) => {
     owner.fill(index, at, at + vertexCount(mesh));
@@ -88,7 +93,7 @@ export function bakeLight(
   const bitangent = new Vector3();
   const helper = new Vector3();
   let vertexBase = 0;
-  const total = vertexCount(all);
+  const total = meshes.reduce((sum, mesh) => sum + vertexCount(mesh), 0);
 
   meshes.forEach((mesh, meshIndex) => {
     const count = vertexCount(mesh);

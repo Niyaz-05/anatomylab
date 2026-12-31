@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { table } from '@/features/anatomy/anatomy';
 import { useViewerAccess } from '@/features/viewport/viewerAccess';
+import { useVisibilityStore } from '@/stores/visibility';
 import { schedulePicture } from './pictureQueue';
 import { drawSection } from './sectionPicture';
 import { sectionAt } from './slices';
@@ -22,7 +23,12 @@ export interface SectionCanvasProps {
 
 const sharpness = (): number => Math.min(window.devicePixelRatio || 1, 2);
 
-/** A cut through the model at one height, with one structure marked (see sectionPicture.ts). */
+/**
+ * A cut through the model at one height, with one structure marked (see
+ * sectionPicture.ts). In the cut are the body systems that are switched on and
+ * the one the marked structure belongs to: the bar below says what is in it
+ * (ADD-82).
+ */
 export function SectionCanvas({
   node,
   level,
@@ -34,6 +40,7 @@ export function SectionCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handle = useViewerAccess((access) => access.handle);
   const revision = useViewerAccess((access) => access.revision);
+  const systems = useVisibilityStore((store) => store.systems);
   // The size of a picture that fills its box, once the box has been measured.
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const [names, setNames] = useState<readonly string[]>([]);
@@ -63,16 +70,19 @@ export function SectionCanvas({
       const scale = sharpness();
       canvas.width = Math.round(width * scale);
       canvas.height = Math.round(height * scale);
-      const drawn = drawSection(
-        canvas,
-        sectionAt(handle, level, revision),
-        new Set(node.meshIds),
-        round,
-      );
+      const inCut = sectionAt(handle, level, revision).filter(({ meshId }) => {
+        const systemId = table.nodeForMesh(meshId)?.systemId;
+        return (
+          systemId === undefined ||
+          systemId === node.systemId ||
+          systems[systemId]?.enabled === true
+        );
+      });
+      const drawn = drawSection(canvas, inCut, new Set(node.meshIds), round);
       canvas.dataset.drawn = drawn ? 'true' : 'false';
       setNames((drawn?.meshIds ?? []).flatMap((meshId) => table.nodeForMesh(meshId)?.name ?? []));
     });
-  }, [handle, revision, node, level, width, height, round]);
+  }, [handle, revision, node, level, width, height, round, systems]);
 
   return (
     <canvas

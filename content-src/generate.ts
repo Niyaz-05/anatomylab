@@ -1,3 +1,4 @@
+import { contentFromFacts, type FactsFile } from '../src/domain/content/facts';
 import type { NodeContent, RegionEntry } from '../src/domain/content/schema';
 import { type ContentIndex, tabsOfContent } from '../src/domain/content/tabs';
 import type {
@@ -7,8 +8,11 @@ import type {
   SystemBarEntry,
   SystemsFile,
 } from '../src/domain/hierarchy/schema';
-import { SIDE_SUFFIX, stripSide } from '../src/domain/ids';
+import { contentKeyOf, SIDE_SUFFIX, stripSide } from '../src/domain/ids';
 import { emitSystem, makeNode } from './dsl';
+import { attach } from './muscular/attach';
+import { FACTS } from './muscular/facts';
+import { muscularSystem } from './muscular/muscles';
 import { appendicularSkeleton } from './skeletal/appendicular';
 import { axialSkeleton } from './skeletal/axial';
 import { BONE_TISSUE_ID, boneTissueRoot, boneTissueSpecs } from './tissue';
@@ -16,8 +20,14 @@ import { BONE_TISSUE_ID, boneTissueRoot, boneTissueSpecs } from './tissue';
 const GENERATED_BY = 'pnpm content:build (content-src/build.ts) - do not edit by hand';
 
 export const SKELETAL_SYSTEM_ID = 'system.skeletal';
+export const MUSCULAR_SYSTEM_ID = 'system.muscular';
+/** The Muscular button steps through seven layers, from the deepest to the surface (INT-156). */
+const MUSCLE_LAYERS = 7;
 
-/** System roots, in tree order. Only the skeletal system has structures so far. */
+/** The systems that have structures so far; the others are listed as planned. */
+const AVAILABLE: ReadonlySet<string> = new Set([SKELETAL_SYSTEM_ID, MUSCULAR_SYSTEM_ID]);
+
+/** System roots, in tree order. */
 const SYSTEMS: readonly (readonly [slug: string, name: string, latin: string | undefined])[] = [
   ['skeletal', 'Skeletal System', 'Systema skeletale'],
   ['connective-tissue', 'Connective Tissue', undefined],
@@ -56,7 +66,10 @@ const SYSTEM_BAR: readonly SystemBarEntry[] = [
     label: 'Muscular',
     systemId: 'system.muscular',
     icon: 'muscular',
-    layers: [],
+    layers: Array.from({ length: MUSCLE_LAYERS }, (_, depth) => ({
+      depth,
+      label: `Layer ${depth + 1}`,
+    })),
   },
   {
     id: 'bar.arterial',
@@ -131,7 +144,7 @@ export function generateSystems(): SystemsFile {
         latinName: latin,
         side: 'none',
         systemId: id,
-        status: id === SKELETAL_SYSTEM_ID ? 'available' : 'planned',
+        status: AVAILABLE.has(id) ? 'available' : 'planned',
       });
     }),
     systemBar: [...SYSTEM_BAR],
@@ -196,6 +209,13 @@ export function generateSkeletal(contents: readonly NodeContent[] = []): Hierarc
   };
 }
 
+/** Every muscle and tendon, with the layer each of them belongs to. */
+export function generateMuscular(): HierarchyFile {
+  const nodes = emitSystem(MUSCULAR_SYSTEM_ID, muscularSystem);
+  attach(nodes, generateSkeletal().nodes);
+  return { schemaVersion: 1, generatedBy: GENERATED_BY, nodes };
+}
+
 /** The hierarchy of the detailed model "Bone Tissue": a root of its own and what is below it. */
 export function generateBoneTissue(): HierarchyFile {
   return {
@@ -205,9 +225,56 @@ export function generateBoneTissue(): HierarchyFile {
   };
 }
 
-export function generateContentIndex(contents: readonly NodeContent[]): ContentIndex {
+/** The Quick Facts of every muscle and tendon, in one file (D-94). */
+export function generateMuscleFacts(): FactsFile {
+  const facts: FactsFile['facts'] = {};
+  for (const node of generateMuscular().nodes) {
+    if (node.kind !== 'muscle' && node.kind !== 'tendon') continue;
+    const fact = FACTS[node.id.split('.')[1] ?? ''];
+    if (!fact) throw new Error(`No facts are written for ${node.id}`);
+    const [origin, insertion, action, innervation, arterialSupply] = fact;
+    facts[contentKeyOf(node)] = {
+      origin,
+      insertion,
+      action,
+      ...(innervation ? { innervation } : {}),
+      ...(arterialSupply ? { arterialSupply } : {}),
+    };
+  }
+  return {
+    schemaVersion: 1,
+    generatedBy: GENERATED_BY,
+    sample: true,
+    licence: {
+      name: 'Sample content - replace before release',
+      holder: 'AnatomyLab project',
+      attribution: 'Placeholder text written for development.',
+    },
+    facts,
+  };
+}
+
+export function formatFacts(file: FactsFile): string {
+  const { facts, ...head } = file;
+  const lines = Object.entries(facts)
+    .map(([key, fact]) => `    ${JSON.stringify(key)}: ${JSON.stringify(fact)}`)
+    .join(',\n');
+  return `${JSON.stringify(head, null, 2).replace(/\n}$/, '')},\n  "facts": {\n${lines}\n  }\n}\n`;
+}
+
+/** What the app must know of all content: of the files of single structures and of the facts of a system. */
+export function generateContentIndex(
+  ownFiles: readonly NodeContent[],
+  facts: FactsFile,
+): ContentIndex {
+  const own = new Set(ownFiles.map((content) => content.key));
+  const contents = [...ownFiles];
+  for (const key of Object.keys(facts.facts)) {
+    const content = own.has(key) ? undefined : contentFromFacts(facts, key);
+    if (content) contents.push(content);
+  }
   const entries: ContentIndex['entries'] = {};
-  for (const content of [...contents].sort((a, b) => a.key.localeCompare(b.key))) {
+  for (const content of contents.sort((a, b) => a.key.localeCompare(b.key))) {
     entries[content.key] = { tabs: tabsOfContent(content), sample: content.sample === true };
   }
   return { schemaVersion: 1, generatedBy: GENERATED_BY, entries };

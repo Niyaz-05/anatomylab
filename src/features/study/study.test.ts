@@ -88,6 +88,31 @@ describe('what Isolate shows (ADD-76)', () => {
     expect(stage.meshIds.some((id) => id.startsWith('feature.'))).toBe(true);
   });
 
+  it('shows a muscle in its own red with the bones it is attached to (INT-178)', () => {
+    const stage = isolateStage('muscle.long-head-of-biceps-brachii.left');
+    expect(stage.markedMeshIds).toEqual([]);
+    expect(stage.meshIds).toContain('muscle.long-head-of-biceps-brachii.left');
+    expect(stage.meshIds.filter((id) => id.startsWith('bone.')).sort()).toEqual([
+      'bone.radius.left',
+      'bone.scapula.left',
+    ]);
+    // The bones come with their joint surfaces, as everywhere.
+    expect(stage.meshIds).toEqual(expect.arrayContaining(surfacesOfRadius));
+    // Both heads of the muscle stand with the same bones.
+    const both = isolateStage('group.biceps-brachii.left').meshIds;
+    expect(both.filter((id) => id.startsWith('muscle.'))).toHaveLength(2);
+    expect(both.filter((id) => id.startsWith('bone.'))).toHaveLength(2);
+  });
+
+  it('shows a head that runs into the tendon of another one together with it', () => {
+    const short = 'muscle.short-head-of-biceps-brachii.left';
+    const stage = isolateStage(short);
+    expect(stage.meshIds).toContain('muscle.long-head-of-biceps-brachii.left');
+    // Coloured, so that the two can be told apart; the whole muscle needs no colour.
+    expect(stage.markedMeshIds).toEqual([short]);
+    expect(isolateStage('group.biceps-brachii.left').markedMeshIds).toEqual([]);
+  });
+
   it('starts the view anew for another structure', () => {
     const femur = isolateStage('bone.femur.left');
     const tibia = isolateStage('bone.tibia.left');

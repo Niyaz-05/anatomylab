@@ -167,7 +167,7 @@ test.describe('phase 1 pictures, narrow window (1102 x 866)', () => {
     await settledPose(page);
 
     // D-42: the 3D view with the keyboard focus, turned with the arrow keys.
-    const view = page.getByRole('application', { name: /3D model of the human skeleton/ });
+    const view = page.getByRole('application', { name: /3D model of the human body/ });
     await view.focus();
     for (let press = 0; press < 12; press += 1) await page.keyboard.press('ArrowLeft');
     await save(page, '15-keyboard-focus-and-arrow-keys');

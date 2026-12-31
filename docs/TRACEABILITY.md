@@ -299,11 +299,32 @@ INT-131 to INT-133.
 | INT-133, ADD-105 | The quizzes and the card "New Quiz" in the library under Content                                                       | done; what the card opens is **our design** (D-89)                          |
 | ADD-107          | A quiz in Recents                                                                                                      | done                                                                        |
 
-## 11. Deferred to later phases (nothing built)
+## 11. Phase 8: the muscular system, step A
+
+The brief gives Phase 8 these references: DR-47 to DR-52 and F-49 to F-57; recordings 15 and 16
+show them in INT-156 to INT-190. Step A is the muscles on the model; origin and insertion (B) and
+movement (C) follow.
+
+| ID                        | What                                                                                   | Status                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| F-49, INT-156, INT-184    | Seven layers, from the deepest to the surface, with + and -                            | done (D-92); the layer of a muscle that no recording shows is ours                             |
+| F-50, INT-159, INT-182    | A chosen muscle is orange, its tendons yellow                                          | done in our own colours (D-91); where a tendon begins is an estimate                           |
+| INT-157, INT-158, INT-166 | The tree: regions, compartments, muscles, heads and parts                              | done; groups no recording opened follow Terminologia Anatomica                                 |
+| INT-160, INT-181, INT-182 | A click selects the part, with its Latin name, its tabs and its other names            | done for Description, Isolate, Slices and Models                                               |
+| F-54, INT-161             | Quick Facts: origin, insertion, action, nerve, artery                                  | done in our own words, **not checked** by an anatomist (D-94); the longer sections are missing |
+| INT-176, INT-179, INT-180 | Fade and Hide uncover what lies below; the badge; one step for Undo each               | done                                                                                           |
+| INT-178                   | Isolate: the muscle in its own red with the bones it is attached to                    | done                                                                                           |
+| INT-188                   | A region keeps the layers                                                              | done                                                                                           |
+| F-57, DR-46               | The download says how far it is and can be given up                                    | done (D-93)                                                                                    |
+| F-52, INT-164             | Origin and insertion on the bones                                                      | step B                                                                                         |
+| F-51, INT-162, INT-163    | Movement                                                                               | step C                                                                                         |
+| F-53, F-55                | Nerves and arteries of a muscle; the detailed models Skeletal Muscle, Fiber and Tendon | not begun: they need the later systems and models of their own                                 |
+
+## 12. Deferred to later phases (nothing built)
 
 | Phase                     | IDs                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------- |
 | 5 · tools                 | F-36 and F-38b (Fracture, Growth, Spurs, Pain): waiting for the owner                       |
 | 6 · what is still missing | DR-12 (a female body), DR-07; recordings of the names, real videos, further detailed models |
 | 7 · what is still missing | questions written by the user; a check by an anatomist                                      |
-| 8 · muscular system       | DR-47–52; F-49–57                                                                           |
+| 8 · what is still missing | F-51 to F-53, F-55; see section 11                                                          |

@@ -13,7 +13,7 @@ const MANDIBLE = table.require('bone.mandible');
 const FEMUR = table.require('bone.femur.left');
 const VISCEROCRANIUM = table.require('group.bones-of-viscerocranium');
 const SKELETAL = table.require('system.skeletal');
-const MUSCULAR = table.require('system.muscular');
+const NERVOUS = table.require('system.nervous');
 
 const now = (nodeId: string) => {
   const { overrides, systems } = useVisibilityStore.getState();
@@ -58,10 +58,32 @@ describe('what the eye of a tree row shows', () => {
       eye: 'off',
       hiddenIds: [],
     });
-    expect(rowVisibilityOf(MUSCULAR, {}, DEFAULT_SYSTEMS)).toMatchObject({
+    expect(rowVisibilityOf(NERVOUS, {}, DEFAULT_SYSTEMS)).toMatchObject({
       eye: 'none',
       structureIds: [],
     });
+  });
+});
+
+describe('the eye of a row whose structures lie in several layers', () => {
+  const at = (step: number) => ({
+    ...DEFAULT_SYSTEMS,
+    'system.muscular': { enabled: true, depth: step - 1 },
+  });
+  const system = table.require('system.muscular');
+  const outermost = structuresOf('system.muscular').find((node) => node.layerDepth === 6);
+  const deepest = structuresOf('system.muscular').find((node) => node.layerDepth === 0);
+
+  it('judges a row by the layers that are shown (our design)', () => {
+    if (!outermost || !deepest) throw new Error('A layer is empty');
+    expect(rowVisibilityOf(outermost, {}, at(1)).eye).toBe('off');
+    expect(rowVisibilityOf(outermost, {}, at(7)).eye).toBe('shown');
+    expect(rowVisibilityOf(system, {}, at(1)).eye).toBe('shown');
+    // One that is hidden counts only while its layer is shown.
+    const overrides: OverrideMap = { [outermost.id]: 'hidden' };
+    expect(rowVisibilityOf(system, overrides, at(1)).eye).toBe('shown');
+    expect(rowVisibilityOf(system, overrides, at(7)).eye).toBe('partly');
+    expect(rowVisibilityOf(system, { [deepest.id]: 'hidden' }, at(1)).eye).toBe('partly');
   });
 });
 

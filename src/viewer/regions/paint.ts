@@ -102,6 +102,7 @@ export function paintGeometry(
   const position = source.getAttribute('position');
   const normal = source.getAttribute('normal') as BufferAttribute | undefined;
   const light = source.getAttribute('color') as BufferAttribute | undefined;
+  const fibre = source.getAttribute('fibre') as BufferAttribute | undefined;
   const index = source.getIndex();
   const triangles = (index ? index.count : position.count) / 3;
   const room = Math.ceil(triangles * 3 * 1.25);
@@ -110,6 +111,7 @@ export function paintGeometry(
   const normals = new Column((size) => new Float32Array(size), room * 3);
   const lights = new Column((size) => new Uint8Array(size), room * 4);
   const tints = new Column((size) => new Uint8Array(size), room * 4);
+  const fibres = new Column((size) => new Float32Array(size), fibre ? room * 4 : 1);
   const tintOf = layers.map(({ colour }) => colour?.map((value) => Math.round(value * 255)));
   /** Where places are only taken away, the copy needs no tints. */
   const withTints = layers.length === 0 || layers.some(({ colour }) => colour !== null);
@@ -150,6 +152,12 @@ export function paintGeometry(
           const value = s0 * lightAt(v0, part) + s1 * lightAt(v1, part) + s2 * lightAt(v2, part);
           lights.push(Math.round(value * 255));
         }
+      }
+      if (fibre) {
+        fibres.push(s0 * fibre.getX(v0) + s1 * fibre.getX(v1) + s2 * fibre.getX(v2));
+        fibres.push(s0 * fibre.getY(v0) + s1 * fibre.getY(v1) + s2 * fibre.getY(v2));
+        fibres.push(s0 * fibre.getZ(v0) + s1 * fibre.getZ(v1) + s2 * fibre.getZ(v2));
+        fibres.push(s0 * fibre.getW(v0) + s1 * fibre.getW(v1) + s2 * fibre.getW(v2));
       }
       if (!withTints) return;
       tints.push(tint?.[0] ?? 0);
@@ -193,6 +201,7 @@ export function paintGeometry(
   painted.setAttribute('position', new BufferAttribute(positions.done(), 3));
   if (normal) painted.setAttribute('normal', new BufferAttribute(normals.done(), 3));
   if (light) painted.setAttribute('color', new BufferAttribute(lights.done(), 4, true));
+  if (fibre) painted.setAttribute('fibre', new BufferAttribute(fibres.done(), 4));
   if (withTints) painted.setAttribute('tint', new BufferAttribute(tints.done(), 4, true));
   painted.boundingBox = source.boundingBox?.clone() ?? null;
   painted.boundingSphere = source.boundingSphere?.clone() ?? null;

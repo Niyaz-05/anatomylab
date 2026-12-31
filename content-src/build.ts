@@ -4,9 +4,12 @@ import { assertValidHierarchy } from '../src/domain/hierarchy/validate';
 import { PATHS, readNodeContents, ROOT } from './files';
 import {
   formatContentIndex,
+  formatFacts,
   formatNodesFile,
   generateBoneTissue,
   generateContentIndex,
+  generateMuscleFacts,
+  generateMuscular,
   generateSkeletal,
   generateSystems,
 } from './generate';
@@ -15,21 +18,32 @@ import {
  * Regenerates the hierarchy and the content index:
  *   content/hierarchy/systems.json   system roots and the system bar
  *   content/hierarchy/skeletal.json  every skeletal node
+ *   content/hierarchy/muscular.json  every muscle and tendon
  *   content/hierarchy/bone-tissue.json  the detailed model "Bone Tissue"
+ *   content/facts/muscular.json      Quick Facts of the muscles, in one file
  *   content/index.json               which tabs each content file switches on
  */
 function main(): void {
   const contents = readNodeContents();
   const systems = generateSystems();
   const skeletal = generateSkeletal(contents);
+  const muscular = generateMuscular();
   const boneTissue = generateBoneTissue();
-  assertValidHierarchy([...systems.nodes, ...skeletal.nodes, ...boneTissue.nodes]);
+  const muscleFacts = generateMuscleFacts();
+  assertValidHierarchy([
+    ...systems.nodes,
+    ...skeletal.nodes,
+    ...muscular.nodes,
+    ...boneTissue.nodes,
+  ]);
 
   const outputs: readonly (readonly [string, string])[] = [
     [PATHS.systems, formatNodesFile(systems)],
     [PATHS.skeletal, formatNodesFile(skeletal)],
+    [PATHS.muscular, formatNodesFile(muscular)],
     [PATHS.boneTissue, formatNodesFile(boneTissue)],
-    [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents))],
+    [PATHS.muscleFacts, formatFacts(muscleFacts)],
+    [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents, muscleFacts))],
   ];
   for (const [path, text] of outputs) {
     mkdirSync(dirname(path), { recursive: true });
@@ -37,12 +51,16 @@ function main(): void {
     console.log(`wrote ${relative(ROOT, path)} (${(text.length / 1024).toFixed(1)} kB)`);
   }
 
-  const count = (kind: string): number =>
-    skeletal.nodes.filter((node) => node.kind === kind).length;
+  const count = (kind: string, nodes = skeletal.nodes): number =>
+    nodes.filter((node) => node.kind === kind).length;
   console.log(
     `skeletal: ${skeletal.nodes.length} nodes - ${count('bone')} bones, ${count('tooth')} teeth, ` +
       `${count('cartilage')} cartilages, ${count('feature')} features, ${count('group')} groups, ` +
       `${count('part') + count('surface') + count('landmark')} regions`,
+  );
+  console.log(
+    `muscular: ${muscular.nodes.length} nodes - ${count('muscle', muscular.nodes)} muscles, ` +
+      `${count('tendon', muscular.nodes)} tendons, ${count('group', muscular.nodes)} groups`,
   );
 }
 

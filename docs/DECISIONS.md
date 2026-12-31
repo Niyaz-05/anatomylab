@@ -1603,6 +1603,59 @@ The owner has seen the question screens as a demo before they were built
 - Wrong names come from the same group of bones first, so that they are worth thinking about.
 - Writing questions of one's own is not part of it.
 
+## Muscles (Phase 8)
+
+The owner allowed the download of the muscle files on 30 December 2026 ("Yes, download").
+
+### D-90 Muscles in the hierarchy
+
+- Two kinds of structure: `muscle` and `tendon` (the linea alba, the iliotibial tract, the calcaneal
+  tendon and the like). 435 and 14 of them, in 227 left-and-right pairs or single ones.
+- **As in the reference (INT-159, INT-160, INT-181)**: a muscle with heads is a group, and each head
+  a structure of its own; the two sides of a muscle stand in a group of its name.
+- `relations.origin` and `relations.insertion` name the bones a muscle is attached to. Isolate shows
+  the muscle in its own red with these bones (INT-178), and the fibres run between them (D-91).
+- Three heads do not reach their bone themselves; they run into the tendon of another head (the short
+  head of the biceps, for one). They name that head too. **Ours**: Isolate shows both then, the
+  chosen one in the colour of the selection.
+- **As in the reference (INT-159)**: a muscle chosen in the tree is shown from the side the rule of
+  D-40 gives, also when others cover it there; the biceps is shown from behind.
+
+### D-91 The fibres are an estimate
+
+- The data set holds the outline of a muscle and nothing of its inside. Without fibres it looks like
+  red clay, so they are worked out: from where the surface touches the bones of the origin to where
+  it touches those of the insertion, along the way heat would flow between the two.
+- How much of a muscle is tendon at each end is a number we set for every muscle
+  (`content-src/muscular/attachments.ts`), from general knowledge. **Ours**, and to be read as a
+  drawing, not as a measurement.
+- Colours, lines and the edge of the tendon are made by the shader from four numbers per vertex. No
+  picture is stored, so a muscle stays sharp when it is looked at closely.
+
+### D-92 Seven layers
+
+- **As in the reference (INT-156, ADD-112, ADD-113)**: seven steps from the deepest to the surface.
+  Which muscle belongs to which layer follows the recordings where it could be seen there; the
+  others are **ours**.
+- The shadow a muscle lies in is worked out layer by layer: a muscle is darkened by the bones and by
+  the muscles of its own and the deeper layers, never by one that lies over it and may be off.
+- **Ours**: choosing a muscle of a layer that is not shown raises the layer as far as it takes. The
+  eye of a row in the tree is judged by the layers that are shown.
+
+### D-93 The muscles are loaded when they are wanted
+
+- Their file is fetched when the Muscular button, the search, the tree or a region first asks for a
+  muscle; someone who looks at bones only never downloads it. A message says how far it is, and it can
+  be given up, as with a detailed model (DR-13).
+- The file is added to the body that is on the screen: the view, the selection and Undo stay.
+
+### D-94 The facts of a system in one file
+
+- Origin, insertion, action, nerve and artery of all muscles are in `content/facts/muscular.json`,
+  made from `content-src/muscular/facts.ts`. It is loaded with the first muscle that is opened.
+- **Written for this project and not checked by anybody with training**; the sheet says so.
+- A muscle that gets a longer text has a file under `content/nodes`, which then goes first.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.

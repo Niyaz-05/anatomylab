@@ -7,6 +7,10 @@ const QUICK_FACT_LABELS = {
   boneType: 'Bone type',
   keyFeatures: 'Key features',
   articulatesWith: 'Articulates with',
+  origin: 'Origin',
+  insertion: 'Insertion',
+  action: 'Action',
+  innervation: 'Innervation',
   arterialSupply: 'Arterial supply',
 } as const;
 
@@ -50,7 +54,7 @@ export function DescriptionTab({ node }: { node: AnatomyNode }) {
       ) : null}
       {description ? (
         <>
-          <p>{description.summary}</p>
+          {description.summary ? <p>{description.summary}</p> : null}
           {facts && factKeys.length > 0 ? (
             <section aria-labelledby="quick-facts-heading">
               <h3 id="quick-facts-heading">Quick facts</h3>

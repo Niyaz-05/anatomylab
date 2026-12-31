@@ -7,7 +7,7 @@
     "holder": "AnatomyLab project"
   },
   "title": "Abdomen",
-  "summary": "The bones that border the abdomen: the lumbar vertebrae, the last thoracic vertebrae and the last two pairs of ribs.",
+  "summary": "The bones that border the abdomen, the lumbar vertebrae and the last ribs among them, with the muscles of its wall and the diaphragm.",
   "visibleNodeIds": [
     "group.lumbar-vertebrae",
     "bone.thoracic-vertebra-11",
@@ -15,6 +15,8 @@
     "group.rib-11.left",
     "group.rib-11.right",
     "group.rib-12.left",
-    "group.rib-12.right"
+    "group.rib-12.right",
+    "group.muscles-of-abdomen",
+    "muscle.diaphragm"
   ]
 }

@@ -14,6 +14,8 @@ Everything that currently ships is **sample content**, written for development a
 | `content-src/`                       | Generator for the hierarchy (TypeScript)                      | developer  |
 | `content/hierarchy/systems.json`     | System roots and the system bar                               | generated  |
 | `content/hierarchy/skeletal.json`    | Every skeletal node (groups, bones, teeth, features, regions) | generated  |
+| `content/hierarchy/muscular.json`    | Every muscle, its groups, layer and attachments               | generated  |
+| `content/facts/muscular.json`        | Quick Facts of every muscle, in one file (section 3.3)        | generated  |
 | `content/hierarchy/bone-tissue.json` | The tree of the detailed model of bone tissue                 | generated  |
 | `content/index.json`                 | Which tabs each content file switches on                      | generated  |
 | `content/sections.json`              | How many slices a bone has, and which bones have none         | author     |
@@ -161,6 +163,22 @@ Slices are cut from the model, so a content file lists none (D-71). `content/sec
 holds the rules for all bones: how many slices a short and a long bone has, from which height
 a bone counts as long, and the bones without the tab.
 
+### 3.3 Quick Facts of a whole system
+
+A muscle has five short facts and mostly nothing more, so they are kept in one file for the whole
+system, `content/facts/muscular.json` (D-94). It is generated: the author writes the lines in
+`content-src/muscular/facts.ts` and runs `pnpm content:build`.
+
+- `origin | insertion | action | innervation | arterialSupply`, one entry per muscle, without its
+  side. A band or a tendon says what it joins and what it does, and has no nerve.
+- `sample: true` for the whole file until somebody with training has checked it. The app then
+  shows the note about sample text.
+- A muscle that gets a longer text has a file under `content/nodes/` like a bone. That file goes
+  before the facts, so it has to hold the Quick Facts too.
+- What a muscle is attached to is written a second time, as bones, in
+  `content-src/muscular/attachments.ts`. The model, Isolate and the drawing of the fibres need it
+  in that form.
+
 ## 4. Media, models, quizzes
 
 - **Media** (`media.<name>`): `kind` (`video`, `image`, `audio`), `title`, `src`, `mimeType`,
@@ -207,6 +225,7 @@ answers. `pnpm content:check` finds names that do not exist and two answers with
 | `nodes/bone.frontal-bone.json`  | Parts, surfaces, landmarks, sutures and craniometric points of a bone of the midline                                         |
 | `nodes/bone.parietal-bone.json` | Sutures and craniometric points                                                                                              |
 | `nodes/group.carpal-bones.json` | A group description                                                                                                          |
+| `facts/muscular.json`           | Quick Facts of all muscles                                                                                                   |
 | `media/sample-clip.json`        | A generated test-pattern video with captions                                                                                 |
 | `models/`                       | Nine regions and one detailed model                                                                                          |
 | `screens/`                      | Fourteen views of the atlas                                                                                                  |

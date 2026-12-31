@@ -92,11 +92,12 @@ export function jointSurfacesOf(node: AnatomyNode): readonly AnatomyNode[] {
 
 /**
  * Whether Slices are offered for a node: for every bone but the ones the rules
- * name. The cuts are worked out from the model, so no content is needed (D-71).
+ * name, and for every muscle and tendon (INT-160, INT-182). The cuts are worked
+ * out from the model, so no content is needed (D-71).
  */
 export function hasSlices(node: AnatomyNode): boolean {
   return (
-    node.kind === 'bone' &&
+    (node.kind === 'bone' || node.kind === 'muscle' || node.kind === 'tendon') &&
     node.meshIds.length > 0 &&
     !sectionRules.without.includes(contentKeyOf(node))
   );

@@ -290,7 +290,7 @@ test.describe('camera', () => {
 
   test('can be turned and zoomed with the keyboard', async ({ page }) => {
     await openModel(page);
-    const view = page.getByRole('application', { name: /3D model of the human skeleton/ });
+    const view = page.getByRole('application', { name: /3D model of the human body/ });
     await view.focus();
     await expect(view).toBeFocused();
     // The focused view is clearly marked.

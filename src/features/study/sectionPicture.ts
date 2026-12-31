@@ -21,6 +21,7 @@ import { createPores, PORES_PER_MM } from './pores';
  * The outline of a structure comes from the model. Its inside does not: the
  * model knows only the surface of a bone. So every bone is drawn alike, with a
  * dense rim and a spongy inside, and the screen says that this is a drawing.
+ * A muscle is filled plainly.
  */
 
 /** The cut of a structure counts to the same part of the body within this distance, in metres. */
@@ -38,7 +39,12 @@ const ROUND_MARGIN = 0.15;
 const LOOK_BY_KIND: Readonly<Record<string, CutLook>> = {
   tooth: cutTokens.tooth,
   cartilage: cutTokens.cartilage,
+  muscle: cutTokens.muscle,
+  tendon: cutTokens.tendon,
 };
+
+const kindOf = (meshId: string): string => table.nodeForMesh(meshId)?.kind ?? 'bone';
+const isFlesh = (kind: string): boolean => kind === 'muscle' || kind === 'tendon';
 
 export interface DrawnSection {
   /** The structures in the picture, the marked ones first. */
@@ -111,16 +117,19 @@ export function drawSection(
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
 
-  // The marked structure is drawn last, over whatever touches it.
-  const ordered = [...linked].sort(
-    (a, b) => Number(marked.has(a.meshId)) - Number(marked.has(b.meshId)),
-  );
+  // The marked structure is drawn last, over whatever touches it; a bone goes over the muscles
+  // round it, whose meshes reach into it here and there.
+  const rankOf = ({ meshId }: SectionOutline): number =>
+    marked.has(meshId) ? 2 : isFlesh(kindOf(meshId)) ? 0 : 1;
+  const ordered = [...linked].sort((a, b) => rankOf(a) - rankOf(b));
   for (const outline of ordered) {
     const filled = fillOutline(outline.segments, frame);
     if (!filled) continue;
-    const kind = table.nodeForMesh(outline.meshId)?.kind ?? 'bone';
+    const kind = kindOf(outline.meshId);
     const look: CutLook = marked.has(outline.meshId)
-      ? cutTokens.marked
+      ? isFlesh(kind)
+        ? cutTokens.markedFlesh
+        : cutTokens.marked
       : (LOOK_BY_KIND[kind] ?? cutTokens.bone);
     const { x, y, width: w, height: h, mask } = filled;
 

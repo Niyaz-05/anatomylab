@@ -2,14 +2,15 @@ import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { BP3D, loadPartFiles, requiredFiles, skeletonSources } from './bodyparts3d';
+import { muscleSources } from './muscleSources';
 
 /**
  * pnpm models:fetch
  *
- * Downloads the BodyParts3D files the skeleton is built from. The archive is
- * 548 MB, so only the files of the parts that are needed are read out of it
- * with HTTP range requests (about 41 MB). Nothing is sent to the server except
- * the requests themselves.
+ * Downloads the BodyParts3D files the skeleton and the muscles are built from.
+ * Only the files of the parts that are needed are read out of the archive with
+ * HTTP range requests: about 41 MB for the skeleton and 390 MB for the muscles.
+ * Nothing is sent to the server except the requests themselves.
  */
 
 const PARALLEL = 6;
@@ -75,7 +76,9 @@ async function main(): Promise<void> {
     if (!response.ok) throw new Error(`HTTP ${response.status} for ${BP3D.listUrl}`);
     writeFileSync(BP3D.listFile, Buffer.from(await response.arrayBuffer()));
   }
-  const wanted = requiredFiles(skeletonSources(), loadPartFiles());
+  const parts = loadPartFiles();
+  const wanted = new Set(requiredFiles(skeletonSources(), parts));
+  for (const { file } of muscleSources(parts)) wanted.add(file);
   const { entries, directoryOffset } = await readDirectory(BP3D.archiveUrl);
   const starts = [...entries.map((entry) => entry.offset), directoryOffset].sort((a, b) => a - b);
   // The files are named after the ID of their part: "FMA24474.obj", or "BP24.obj"

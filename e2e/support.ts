@@ -21,15 +21,17 @@ export interface Point {
 interface ModelFiles {
   files: { systemId: string; nodeIds: string[]; lods: { level: number; file: string }[] }[];
 }
-const MODEL_FILES = (
-  JSON.parse(readFileSync('public/assets/manifest.json', 'utf8')) as ModelFiles
-).files.find((file) => file.systemId === 'system.skeletal');
+const MANIFEST = JSON.parse(readFileSync('public/assets/manifest.json', 'utf8')) as ModelFiles;
+const MODEL_FILES = MANIFEST.files.find((file) => file.systemId === 'system.skeletal');
 if (!MODEL_FILES)
   throw new Error('public/assets/manifest.json lists no skeleton; run "pnpm models:build".');
 
 /** Meshes of the skeleton model (docs/ASSET_SPEC.md, docs/MODEL_PIPELINE.md). */
 export const MESH_COUNT = String(MODEL_FILES.nodeIds.length);
-/** Every mesh of the model. */
+/** The muscles and tendons, which the model holds once they have been fetched (D-93). */
+const MUSCLE_MESH_IDS: readonly string[] =
+  MANIFEST.files.find((file) => file.systemId === 'system.muscular')?.nodeIds ?? [];
+/** Every mesh of the skeleton. */
 export const ALL_MESH_IDS: readonly string[] = MODEL_FILES.nodeIds;
 
 interface HierarchyNode {
@@ -396,7 +398,7 @@ export async function displayCounts(page: Page): Promise<Record<Display, number>
       }
       return counts;
     },
-    [...ALL_MESH_IDS],
+    [...ALL_MESH_IDS, ...MUSCLE_MESH_IDS],
   );
 }
 
