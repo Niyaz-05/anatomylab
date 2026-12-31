@@ -83,9 +83,11 @@ test('saves a view with its picture; after a reload it opens as it was (DR-38, A
   expect(await displayOf(page, 'bone.sternum')).toBe('visible');
   await page.getByRole('link', { name: 'Library' }).click();
   await page.getByRole('tab', { name: 'Content' }).click();
-  await expect(page.getByText('1 result')).toBeVisible();
+  // The quizzes stand on the same shelf (INT-133), so the view is looked up by its title.
+  const card = page.locator('[data-card]').filter({ hasText: 'Without a sternum' });
+  await expect(card).toHaveCount(1);
   // The picture is no black sheet: it holds light and dark places.
-  const spread = await page.locator('[data-card] img').evaluate(async (image) => {
+  const spread = await card.locator('img').evaluate(async (image) => {
     if (!(image instanceof HTMLImageElement)) return 0;
     await image.decode();
     const canvas = document.createElement('canvas');
@@ -119,8 +121,16 @@ test('plays a video, with speed, place and captions (F-25, ADD-106)', async ({ p
   await expect
     .poll(() => video.evaluate((one: HTMLVideoElement) => one.currentTime), { timeout: 15_000 })
     .toBeGreaterThan(0.1);
+  // It started by itself. The clip lasts four seconds, which a slow machine can need to get
+  // here; the button then says "Play", as it should. Going round, it cannot end.
+  await video.evaluate(async (one: HTMLVideoElement) => {
+    one.loop = true;
+    if (one.paused) await one.play();
+  });
   await page.mouse.move(400, 400);
   await player.getByRole('button', { name: 'Pause' }).click();
+  await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  expect(await video.evaluate((one: HTMLVideoElement) => one.paused)).toBe(true);
   await player.getByRole('button', { name: 'Speed' }).click();
   await player.getByRole('button', { name: '2.0', exact: true }).click();
   expect(await video.evaluate((one: HTMLVideoElement) => one.playbackRate)).toBe(2);

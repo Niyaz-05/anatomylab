@@ -1,6 +1,8 @@
 # Phase 8 plan — the muscular system
 
-Date: 2026-12-30 · Status: **waiting for the owner's answers** (section 6). Nothing of it is built.
+Date: 2026-12-30 · Status: **approved**. The download was allowed on 30 December
+("Yes, download") and is done; step A is being built. A recording of the layers is not needed any
+more: recordings 15 and 16 show all seven, from the front and from behind (ADD-112, ADD-113).
 
 The rules of the project ask for this list before a new system is begun: what will be built, what
 is not certain, and which recordings would help. The observations are the ones of recordings 15

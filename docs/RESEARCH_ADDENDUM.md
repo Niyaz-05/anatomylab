@@ -318,6 +318,20 @@ Undo of a single stroke; what the corner control that enlarges the picture does 
 presets of a bone of the midline after Posterior; the preset strip of the radius; Courses and
 Radiology; a course or a question in use; how a saved screen looks when it is opened.
 
+## A10. What the recordings show for Phase 8 (muscles), 2026-12-31
+
+Read from recordings 15 and 16, frame by frame while the layers of the Muscular button were
+stepped through. No look at the reference itself was taken.
+
+| ID      | Observation                                                                                                                                                                                                                                                                                                                                                                                 | Used for |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| ADD-112 | **The layers count from the deepest to the surface.** "Layer 1" shows a few muscles on the bones, each step adds what lies over them, "Layer 7" is the whole muscled body; there the + is greyed. The label under the figure is "Off" or "Layer n". Recording 15 shows the body from the front, from Layer 1 (0:17) through 2 (0:20), 3 (0:23), 4 (0:28), 5 (0:35) and 6 (0:39) to 7 (0:43) | D-92     |
+| ADD-113 | **From behind** (recording 16): the back in Layers 7 to 4 (5:33 to 5:45), the leg in Layers 7 down to 1 (9:16 to 9:33). About 140 of our 227 muscles could be told apart in these frames and have the layer they were seen in; the others have the layer of the muscles they lie beside                                                                                                     | D-92     |
+| ADD-114 | **A muscle is red and its tendons are pale.** The two are one surface: the red runs out into the pale part softly and unevenly, not in a straight line (the forearm and the calf in recording 15)                                                                                                                                                                                           | D-91     |
+
+Not checked: in which layer a muscle lies that is covered in every frame; whether choosing a
+muscle of a layer that is not shown raises the layer.
+
 ## B. Corrections to how the research is read
 
 - **Tab order.** The summary in the User Interface Inventory (section 3) lists Sutures and
