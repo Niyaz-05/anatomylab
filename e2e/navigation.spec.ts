@@ -366,11 +366,12 @@ test.describe('wide window', () => {
 
     // Narrowing the window moves the same selection into the bottom sheet.
     await page.setViewportSize({ width: 1102, height: 866 });
+    // The bar goes with the same step, so the sheet is measured after it.
+    await expect(page.getByRole('group', { name: 'Body systems' })).toHaveCount(0);
     const sheet = page.getByRole('region', { name: 'Humerus (Right)' });
     await expect(sheet).toBeVisible();
     const sheetBox = (await sheet.boundingBox())!;
     expect(sheetBox.width).toBeGreaterThan(900);
     expect(sheetBox.y).toBeGreaterThan(250);
-    await expect(page.getByRole('group', { name: 'Body systems' })).toHaveCount(0);
   });
 });

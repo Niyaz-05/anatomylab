@@ -3,7 +3,7 @@ import { contentFromFacts, type FactsFile, factsFileSchema } from '@/domain/cont
 import { type NodeContent, nodeContentSchema } from '@/domain/content/schema';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { contentKeyOf } from '@/domain/ids';
-import { contentIndex } from './anatomy';
+import { contentIndex, table } from './anatomy';
 
 /**
  * Content files are loaded one at a time, when a structure is first opened,
@@ -25,11 +25,13 @@ function loadFacts(path: string, loader: () => Promise<unknown>): Promise<FactsF
   return pending;
 }
 
+/** Only the file of the system the structure belongs to is fetched. */
 async function loadFromFacts(key: string): Promise<NodeContent> {
-  for (const [path, loader] of Object.entries(factsLoaders)) {
-    const content = contentFromFacts(await loadFacts(path, loader), key);
-    if (content) return content;
-  }
+  const node = [key, `${key}.left`, `${key}.right`].map((id) => table.get(id)).find(Boolean);
+  const path = `/content/facts/${node?.systemId.replace(/^system\./, '') ?? ''}.json`;
+  const loader = factsLoaders[path];
+  const content = loader ? contentFromFacts(await loadFacts(path, loader), key) : undefined;
+  if (content) return content;
   throw new Error(`No content file for ${key}`);
 }
 /**

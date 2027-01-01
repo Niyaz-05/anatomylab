@@ -14,6 +14,7 @@ import {
   generateMuscular,
   generateSkeletal,
   generateSystems,
+  generateVesselFacts,
 } from '../../content-src/generate';
 import {
   type RegionArea,
@@ -87,6 +88,7 @@ export function checkContent(): CheckIssue[] {
   const cardiovascular = generateCardiovascular();
   const boneTissue = generateBoneTissue();
   const muscleFacts = generateMuscleFacts();
+  const vesselFacts = generateVesselFacts();
   const generated: readonly (readonly [string, string])[] = [
     [PATHS.systems, formatNodesFile(systems)],
     [PATHS.skeletal, formatNodesFile(skeletal)],
@@ -94,8 +96,12 @@ export function checkContent(): CheckIssue[] {
     [PATHS.cardiovascular, formatNodesFile(cardiovascular)],
     [PATHS.boneTissue, formatNodesFile(boneTissue)],
     [PATHS.muscleFacts, formatFacts(muscleFacts)],
+    [PATHS.vesselFacts, formatFacts(vesselFacts)],
     [PATHS.muscleSupply, formatSupply(generateMuscleSupply())],
-    [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents.items, muscleFacts))],
+    [
+      PATHS.contentIndex,
+      formatContentIndex(generateContentIndex(contents.items, [muscleFacts, vesselFacts])),
+    ],
   ];
   for (const [path, expected] of generated) {
     const actual = existsSync(path) ? readFileSync(path, 'utf8') : '';

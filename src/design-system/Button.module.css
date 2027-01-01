@@ -77,7 +77,9 @@
   background: rgb(255 138 128 / 0.12);
 }
 
-.button[aria-pressed='true'] {
+/* Also under the pointer: a button that was just pressed has it on it. */
+.button[aria-pressed='true'],
+.button[aria-pressed='true']:hover:not(:disabled) {
   background: var(--color-selection-soft);
   border-color: var(--color-selection-border);
   color: var(--color-text);

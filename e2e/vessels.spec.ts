@@ -135,6 +135,32 @@ test.describe('one vessel', () => {
     await expect(sheet.getByText('Arteria femoralis')).toBeVisible();
     for (const name of ['Description', 'Isolate', 'Models'])
       await expect(sheet.getByRole('tab', { name, exact: true })).toBeVisible();
+    // Its Quick Facts, with the word that nobody has checked them (D-105).
+    await sheet.getByRole('tab', { name: 'Description', exact: true }).click();
+    const facts = sheet.getByRole('tabpanel');
+    await expect(facts.getByRole('term')).toHaveText([
+      'Arises from',
+      'Course',
+      'Branches',
+      'Supplies',
+    ]);
+    await expect(facts).toContainText('Continues the external iliac artery');
+    await expect(facts).toContainText('Sample text');
+  });
+
+  test('of the finest layer says that it has no text yet', async ({ page }) => {
+    await openModel(page);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.keyboard.type('appendicular artery');
+    await page.keyboard.press('Enter');
+    await page
+      .getByRole('region', { name: 'Search', exact: true })
+      .getByRole('button', { name: 'Appendicular Artery' })
+      .first()
+      .click();
+    const sheet = page.getByRole('region', { name: 'Appendicular Artery', exact: true });
+    await sheet.getByRole('tab', { name: 'Description', exact: true }).click();
+    await expect(sheet.getByRole('tabpanel')).toContainText(/no description/i);
   });
 
   test('chosen in the tree comes into view alone; the other button stays off', async ({ page }) => {

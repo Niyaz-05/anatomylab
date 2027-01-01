@@ -1,5 +1,6 @@
 import { Ellipsis, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import type { QuickFacts } from '@/domain/content/schema';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { table } from '@/features/anatomy/anatomy';
 import { useNodeContent } from '@/features/anatomy/content';
@@ -38,13 +39,20 @@ function useLabelsInView(labels: readonly Label[]): ReadonlySet<string> {
   return new Set(key.split(' '));
 }
 
+/** The one fact that says most, where a structure has Quick Facts and no text. */
+function inShort(facts: QuickFacts | undefined): string | undefined {
+  if (facts?.supplies) return `Supplies: ${facts.supplies}`;
+  if (facts?.drains) return `Drains: ${facts.drains}`;
+  return facts?.action ?? facts?.role;
+}
+
 /** The text of the description, opened inside the card (ADD-91). */
 function CardText({ node }: { node: AnatomyNode }) {
   const state = useNodeContent(node);
   const summary =
     state.status === 'ready'
       ? (state.content?.description?.summary ??
-        state.content?.description?.quickFacts?.action ??
+        inShort(state.content?.description?.quickFacts) ??
         'No description has been written for this structure yet.')
       : state.status === 'error'
         ? 'The description could not be loaded.'

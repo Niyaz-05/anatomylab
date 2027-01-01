@@ -1774,6 +1774,20 @@ shows the layers one by one, a chosen vessel, or the system opened in the tree.
 - **See through the muscle** makes the muscle itself translucent, because most arteries run under it.
 - Cancel of the download leaves the viewer: without the vessels it has nothing to show.
 
+### D-105 The Quick Facts of the vessels
+
+- No recording shows a chosen vessel, so the headings are ours. An artery: Arises from, Course,
+  Branches, Supplies. A vein: Drains, Course, Tributaries, Ends in. A part of the heart: Location,
+  Function.
+- All 234 structures of the first four layers have them, the fifth layer, the finest branches, has none
+  yet; its Description says so.
+- They are written in our own words from general knowledge (`content-src/vascular/facts.ts`) and are
+  **not checked by anyone with training**; the app shows the same note as for the muscles (D-94).
+- A test compares them with the list of step B (`content-src/vascular/supply.ts`): where both say what an
+  artery branches from, they have to agree.
+- The system a structure belongs to says which file of facts is fetched, so a muscle does not fetch the
+  facts of the vessels.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
@@ -1884,6 +1898,7 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-101 | **Corrected names of seventeen files; the mirrored arteries of the left sole**                                                                    | Errors and a gap of the data set                                                                                    |
 | D-102 | **Vessels pushed out of bones; three computed pieces on each side**                                                                               | A consequence of moving them                                                                                        |
 | D-104 | **Which muscles have the tab Arteries, the vessels that lead there, "not in the model", "See through the muscle"**                                | One muscle was recorded, seen from one side (INT-172)                                                               |
+| D-105 | **The headings of the facts of a vessel; no facts for the fifth layer**                                                                           | No chosen vessel was recorded                                                                                       |
 
 ## Open questions
 

@@ -322,8 +322,8 @@ insertion, and movement.
 
 ## 12. Phase 9: the heart, the arteries and the veins
 
-Built in three steps (`docs/PHASE_9_PLAN.md`). Steps A and B, the vessels on the model and the
-arteries of a muscle, are done.
+Built in three steps (`docs/PHASE_9_PLAN.md`). All three are done: the vessels on the
+model, the arteries of a muscle, and the facts of the vessels.
 
 | ID                   | What                                                            | Status                                                        |
 | -------------------- | --------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -332,7 +332,7 @@ arteries of a muscle, are done.
 | F-57, DR-46          | The download says how far it is and can be given up             | done, as for the muscles (D-93)                               |
 | —                    | A vessel is chosen, named, hidden, faded, isolated and searched | done; no recording shows a chosen vessel                      |
 | F-53, DR-50, INT-172 | Arteries of a muscle                                            | done (D-104) for the 152 muscles whose arteries the model has |
-| —                    | Quick Facts of the vessels                                      | step C, not begun                                             |
+| —                    | Quick Facts of the vessels                                      | done for layers 1 to 4 (D-105); **not checked**               |
 
 ## 13. Deferred to later phases (nothing built)
 

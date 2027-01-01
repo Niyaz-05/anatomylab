@@ -36,6 +36,15 @@ export const quickFactsSchema = z.strictObject({
   action: z.string().min(1).optional(),
   innervation: z.string().min(1).optional(),
   arterialSupply: z.string().min(1).optional(),
+  /** The heart and the vessels (D-105). */
+  role: z.string().min(1).optional(),
+  arisesFrom: z.string().min(1).optional(),
+  drains: z.string().min(1).optional(),
+  course: z.string().min(1).optional(),
+  branches: z.string().min(1).optional(),
+  tributaries: z.string().min(1).optional(),
+  supplies: z.string().min(1).optional(),
+  endsIn: z.string().min(1).optional(),
 });
 export type QuickFacts = z.infer<typeof quickFactsSchema>;
 

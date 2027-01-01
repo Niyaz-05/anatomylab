@@ -16,6 +16,7 @@ Everything that currently ships is **sample content**, written for development a
 | `content/hierarchy/skeletal.json`    | Every skeletal node (groups, bones, teeth, features, regions)       | generated  |
 | `content/hierarchy/muscular.json`    | Every muscle, its groups, layer and attachments                     | generated  |
 | `content/facts/muscular.json`        | Quick Facts of every muscle, in one file (section 3.3)              | generated  |
+| `content/facts/cardiovascular.json`  | Quick Facts of the heart and the vessels of layers 1 to 4           | generated  |
 | `content/attachments/muscular.json`  | Where every muscle lies on its bones, measured on the model (D-96)  | generated  |
 | `content/supply/muscular.json`       | Which arteries feed each muscle, and where they branch from (D-104) | generated  |
 | `content/motions/muscular.json`      | The movements, their muscles, and the axes of the joints (D-97)     | generated  |
@@ -168,6 +169,10 @@ a bone counts as long, and the bones without the tab.
 
 ### 3.3 Quick Facts of a whole system
 
+The muscles and the heart with its vessels have such a file each. For the vessels the author writes
+`content-src/vascular/facts.ts`; an artery has `arisesFrom | course | branches | supplies`, a vein
+`drains | course | tributaries | endsIn` and a part of the heart `location | role` (D-105).
+
 A muscle has five short facts and mostly nothing more, so they are kept in one file for the whole
 system, `content/facts/muscular.json` (D-94). It is generated: the author writes the lines in
 `content-src/muscular/facts.ts` and runs `pnpm content:build`.
@@ -231,6 +236,7 @@ answers. `pnpm content:check` finds names that do not exist and two answers with
 | `nodes/bone.frontal-bone.json`  | Parts, surfaces, landmarks, sutures and craniometric points of a bone of the midline                                         |
 | `nodes/bone.parietal-bone.json` | Sutures and craniometric points                                                                                              |
 | `nodes/group.carpal-bones.json` | A group description                                                                                                          |
+| `facts/cardiovascular.json`     | Quick Facts of the heart, the arteries and the veins                                                                         |
 | `facts/muscular.json`           | Quick Facts of all muscles                                                                                                   |
 | `media/sample-clip.json`        | A generated test-pattern video with captions                                                                                 |
 | `models/`                       | Nine regions and one detailed model                                                                                          |

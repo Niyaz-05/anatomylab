@@ -12,6 +12,14 @@ const QUICK_FACT_LABELS = {
   action: 'Action',
   innervation: 'Innervation',
   arterialSupply: 'Arterial supply',
+  role: 'Function',
+  arisesFrom: 'Arises from',
+  drains: 'Drains',
+  course: 'Course',
+  branches: 'Branches',
+  tributaries: 'Tributaries',
+  supplies: 'Supplies',
+  endsIn: 'Ends in',
 } as const;
 
 const asText = (value: string | readonly string[]): string =>

@@ -15,6 +15,7 @@ import {
   generateMuscular,
   generateSkeletal,
   generateSystems,
+  generateVesselFacts,
 } from './generate';
 
 /**
@@ -25,6 +26,7 @@ import {
  *   content/hierarchy/cardiovascular.json  the heart, the arteries and the veins
  *   content/hierarchy/bone-tissue.json  the detailed model "Bone Tissue"
  *   content/facts/muscular.json      Quick Facts of the muscles, in one file
+ *   content/facts/cardiovascular.json  Quick Facts of the heart and the vessels
  *   content/supply/muscular.json     which arteries feed each muscle
  *   content/index.json               which tabs each content file switches on
  */
@@ -36,6 +38,7 @@ function main(): void {
   const cardiovascular = generateCardiovascular();
   const boneTissue = generateBoneTissue();
   const muscleFacts = generateMuscleFacts();
+  const vesselFacts = generateVesselFacts();
   assertValidHierarchy([
     ...systems.nodes,
     ...skeletal.nodes,
@@ -51,8 +54,12 @@ function main(): void {
     [PATHS.cardiovascular, formatNodesFile(cardiovascular)],
     [PATHS.boneTissue, formatNodesFile(boneTissue)],
     [PATHS.muscleFacts, formatFacts(muscleFacts)],
+    [PATHS.vesselFacts, formatFacts(vesselFacts)],
     [PATHS.muscleSupply, formatSupply(generateMuscleSupply())],
-    [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents, muscleFacts))],
+    [
+      PATHS.contentIndex,
+      formatContentIndex(generateContentIndex(contents, [muscleFacts, vesselFacts])),
+    ],
   ];
   for (const [path, text] of outputs) {
     mkdirSync(dirname(path), { recursive: true });

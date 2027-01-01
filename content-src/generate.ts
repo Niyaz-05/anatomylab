@@ -13,6 +13,7 @@ import { contentKeyOf, SIDE_SUFFIX, stripSide } from '../src/domain/ids';
 import { emitSystem, makeNode } from './dsl';
 import { attach } from './muscular/attach';
 import { FACTS } from './muscular/facts';
+import { ARTERY_FACTS, HEART_FACTS, VEIN_FACTS } from './vascular/facts';
 import { muscularSystem } from './muscular/muscles';
 import { appendicularSkeleton } from './skeletal/appendicular';
 import { axialSkeleton } from './skeletal/axial';
@@ -260,6 +261,10 @@ export function generateMuscleFacts(): FactsFile {
       ...(arterialSupply ? { arterialSupply } : {}),
     };
   }
+  return factsFile(facts);
+}
+
+function factsFile(facts: FactsFile['facts']): FactsFile {
   return {
     schemaVersion: 1,
     generatedBy: GENERATED_BY,
@@ -271,6 +276,33 @@ export function generateMuscleFacts(): FactsFile {
     },
     facts,
   };
+}
+
+/** The last layer whose vessels have texts; the finest branches have none yet (D-105). */
+const LAYERS_WITH_FACTS = 4;
+
+/** The Quick Facts of the heart and of the vessels, in one file like those of the muscles (D-105). */
+export function generateVesselFacts(): FactsFile {
+  const facts: FactsFile['facts'] = {};
+  for (const node of generateCardiovascular().nodes) {
+    if (node.meshIds.length === 0 || node.layerDepth >= LAYERS_WITH_FACTS) continue;
+    const slug = node.id.split('.')[1] ?? '';
+    const key = contentKeyOf(node);
+    const heart = node.kind === 'organ' ? HEART_FACTS[slug] : undefined;
+    const artery = node.kind === 'artery' ? ARTERY_FACTS[slug] : undefined;
+    const vein = node.kind === 'vein' ? VEIN_FACTS[slug] : undefined;
+    if (heart) {
+      const [location, role] = heart;
+      facts[key] = { location, role };
+    } else if (artery) {
+      const [arisesFrom, course, branches, supplies] = artery;
+      facts[key] = { arisesFrom, course, ...(branches ? { branches } : {}), supplies };
+    } else if (vein) {
+      const [drains, course, tributaries, endsIn] = vein;
+      facts[key] = { drains, course, ...(tributaries ? { tributaries } : {}), endsIn };
+    } else throw new Error(`No facts are written for ${node.id}`);
+  }
+  return factsFile(facts);
 }
 
 /** Which arteries feed each muscle, from the words of its Quick Facts (F-53). */
@@ -338,13 +370,15 @@ export function formatFacts(file: FactsFile): string {
 /** What the app must know of all content: of the files of single structures and of the facts of a system. */
 export function generateContentIndex(
   ownFiles: readonly NodeContent[],
-  facts: FactsFile,
+  factsFiles: readonly FactsFile[],
 ): ContentIndex {
   const own = new Set(ownFiles.map((content) => content.key));
   const contents = [...ownFiles];
-  for (const key of Object.keys(facts.facts)) {
-    const content = own.has(key) ? undefined : contentFromFacts(facts, key);
-    if (content) contents.push(content);
+  for (const facts of factsFiles) {
+    for (const key of Object.keys(facts.facts)) {
+      const content = own.has(key) ? undefined : contentFromFacts(facts, key);
+      if (content) contents.push(content);
+    }
   }
   const entries: ContentIndex['entries'] = {};
   for (const content of contents.sort((a, b) => a.key.localeCompare(b.key))) {

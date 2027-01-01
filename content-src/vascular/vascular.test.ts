@@ -1,3 +1,5 @@
+import { ARTERY_FACTS, HEART_FACTS, VEIN_FACTS } from './facts';
+import { BRANCHES_FROM } from './supply';
 import { describe, expect, it } from 'vitest';
 import { createNodeTable } from '../../src/domain/hierarchy/nodeTable';
 import { validateHierarchy } from '../../src/domain/hierarchy/validate';
@@ -7,6 +9,7 @@ import {
   generateMuscleSupply,
   generateSkeletal,
   generateSystems,
+  generateVesselFacts,
 } from '../generate';
 import { VESSEL_PARTS } from './vessels';
 
@@ -92,5 +95,40 @@ describe('the arteries of the muscles (F-53)', () => {
       'artery.posterior-tibial-artery',
     ]);
     expect(supply.arteries['femoral-artery']?.from).toEqual([]);
+  });
+});
+
+describe('the Quick Facts of the heart and the vessels (D-105)', () => {
+  const { facts, sample } = generateVesselFacts();
+  const written = [
+    ...Object.keys(HEART_FACTS).map((slug) => `organ.${slug}`),
+    ...Object.keys(ARTERY_FACTS).map((slug) => `artery.${slug}`),
+    ...Object.keys(VEIN_FACTS).map((slug) => `vein.${slug}`),
+  ];
+
+  it('are written for the first four layers, and for nothing the model lacks', () => {
+    expect(Object.keys(facts).sort()).toEqual(written.sort());
+    expect(written).toHaveLength(234);
+    expect(facts['artery.appendicular-artery']).toBeUndefined();
+  });
+
+  it('say that nobody has checked them', () => {
+    expect(sample).toBe(true);
+  });
+
+  it('say of an artery where it comes from, and of a vein where it ends', () => {
+    expect(facts['artery.popliteal-artery']?.arisesFrom).toContain('femoral artery');
+    expect(facts['vein.great-saphenous-vein']?.endsIn).toBe('Femoral vein');
+    // A vessel without branches worth naming has no empty line.
+    expect(facts['artery.middle-genicular-artery']).not.toHaveProperty('branches');
+  });
+
+  it('agree with the arteries of the muscles on where an artery branches from', () => {
+    const plain = (text: string): string => text.toLowerCase().replaceAll('-', ' ');
+    const other = Object.entries(BRANCHES_FROM).filter(([slug, from]) => {
+      const text = facts[`artery.${slug}`]?.arisesFrom;
+      return text !== undefined && !plain(text).includes(plain(from).replace(/ artery$/, ''));
+    });
+    expect(other).toEqual([]);
   });
 });

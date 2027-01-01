@@ -126,6 +126,7 @@ site, without asking again.
   of release 4.0 onto our skeleton (D-100), corrects names (D-101) and keeps them out of bones (D-102).
 - **Arteries of a muscle** (Phase 9, step B) is one more stage. Which artery feeds which muscle follows from
   the text of its Quick Facts through `content-src/vascular/supply.ts` (D-104): change both together.
+  The facts of the vessels are in `content-src/vascular/facts.ts` (D-105).
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on
