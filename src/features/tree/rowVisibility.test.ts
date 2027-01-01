@@ -87,6 +87,25 @@ describe('the eye of a row whose structures lie in several layers', () => {
   });
 });
 
+describe('the row of a system with two buttons', () => {
+  const system = table.require('system.cardiovascular');
+  const systems = () => useVisibilityStore.getState().systems;
+  const eye = () => rowVisibilityOf(system, {}, systems());
+
+  it('switches both on and off in one step for Undo', () => {
+    toggleEye(system, eye());
+    expect(systems()['bar.arterial']).toEqual({ enabled: true, depth: 4 });
+    expect(systems()['bar.venous']).toEqual({ enabled: true, depth: 4 });
+    expect(eye().eye).toBe('shown');
+    toggleEye(system, eye());
+    expect(systems()['bar.arterial']?.enabled).toBe(false);
+    expect(systems()['bar.venous']?.enabled).toBe(false);
+    actions.undo();
+    expect(systems()['bar.arterial']?.enabled).toBe(true);
+    expect(systems()['bar.venous']?.enabled).toBe(true);
+  });
+});
+
 describe('menu and eye of a tree row', () => {
   const overrides = () => useVisibilityStore.getState().overrides;
   const systems = () => useVisibilityStore.getState().systems;

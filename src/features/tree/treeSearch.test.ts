@@ -85,6 +85,8 @@ describe('search of the anatomy tree', () => {
       'group.hip-bone.left',
       'group.hip-bone.right',
       'group.pelvic-diaphragm',
+      'group.arteries-of-pelvis',
+      'group.veins-of-pelvis',
     ]);
     expect(matching(hip.rows)[0]?.note).toBe('Pelvic Bone');
   });

@@ -147,6 +147,53 @@ describe('the seven layers of the muscles (INT-156)', () => {
   });
 });
 
+describe('arteries and veins: one system with two buttons (ADD-06)', () => {
+  const both = (arterial: number, venous: number): SystemMap => ({
+    ...DEFAULT_SYSTEMS,
+    'bar.arterial': { enabled: arterial > 0, depth: Math.max(arterial - 1, 0) },
+    'bar.venous': { enabled: venous > 0, depth: Math.max(venous - 1, 0) },
+  });
+  const system = table.require('system.cardiovascular');
+  const artery = table.require('artery.femoral-artery.left');
+  const vein = table.require('vein.femoral-vein.left');
+
+  it('gives each button its own structures, and the heart to the arteries', () => {
+    const arterial = systemStructureIds('bar.arterial');
+    const venous = systemStructureIds('bar.venous');
+    expect(arterial).toContain(artery.id);
+    expect(arterial).toContain(structuresOf('group.heart')[0]?.id);
+    expect(venous).toContain(vein.id);
+    expect(arterial.length + venous.length).toBe(structuresOf(system.id).length);
+    expect(topStepOf('bar.arterial')).toBe(5);
+    expect(topStepOf('bar.venous')).toBe(5);
+  });
+
+  it('switches on only the button a vessel belongs to', () => {
+    const reveal = revealOf(vein, {}, both(0, 0));
+    expect(reveal?.systems).toHaveLength(1);
+    expect(reveal?.systems[0]).toMatchObject({ systemId: 'bar.venous', step: 5 });
+    expect(reveal?.systems[0]?.hideIds).not.toContain(artery.id);
+    // The arteries being on does not bring a vein into view.
+    expect(revealOf(vein, {}, both(5, 0))?.systems[0]?.systemId).toBe('bar.venous');
+    expect(revealOf(vein, {}, both(0, 5))).toBeUndefined();
+  });
+
+  it('switches on both for the whole system', () => {
+    const reveal = revealOf(system, {}, both(0, 0));
+    expect(reveal?.systems.map(({ systemId }) => systemId).sort()).toEqual([
+      'bar.arterial',
+      'bar.venous',
+    ]);
+    expect(reveal?.systems.flatMap(({ hideIds }) => hideIds)).toEqual([]);
+  });
+
+  it('counts only the vessels that are switched on among the others', () => {
+    const { otherIds } = othersPlanOf(artery.id, both(5, 0));
+    expect(otherIds).not.toContain(vein.id);
+    expect(otherIds).toContain('artery.popliteal-artery.left');
+  });
+});
+
 describe('the others of a node (F-28)', () => {
   it('spares the node with its joint surfaces and takes everything else', () => {
     const plan = othersPlanOf('bone.femur.left', DEFAULT_SYSTEMS);

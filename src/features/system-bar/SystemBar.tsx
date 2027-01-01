@@ -3,14 +3,17 @@ import { useState } from 'react';
 import { IconButton, PartlyIcon, Popover, showToast, Stepper, SystemIcon } from '@/design-system';
 import type { SystemBarEntry } from '@/domain/hierarchy/schema';
 import { systemBar, table } from '@/features/anatomy/anatomy';
-import { systemStructureIds } from '@/features/anatomy/visibility';
+import { switchOfEntry, systemStructureIds } from '@/features/anatomy/visibility';
 import { actions } from '@/stores/actions';
 import { BODY, useSceneStore } from '@/stores/scene';
 import { useUiStore } from '@/stores/ui';
-import { stepOf, systemHasOverrides, useVisibilityStore } from '@/stores/visibility';
+import { stepOf, switchOf, systemHasOverrides, useVisibilityStore } from '@/stores/visibility';
 import styles from './SystemBar.module.css';
 
-const systemOf = (nodeId: string): string | undefined => table.get(nodeId)?.systemId;
+const systemOf = (nodeId: string): string | undefined => {
+  const node = table.get(nodeId);
+  return node && switchOf(node);
+};
 
 /**
  * One button per body system, with its state written on it ("Bone", "Off").
@@ -82,15 +85,14 @@ export function SystemBar() {
  */
 function AvailableSystem({ entry }: { entry: SystemBarEntry }) {
   const [open, setOpen] = useState(false);
+  const systemId = switchOfEntry(entry);
   // Step 0 is "Off"; step n shows the layers up to the n-th.
   const step = useVisibilityStore((store) =>
-    Math.min(entry.layers.length, stepOf(store.systems, entry.systemId)),
+    Math.min(entry.layers.length, stepOf(store.systems, systemId)),
   );
-  const hasOverrides = useVisibilityStore((store) =>
-    systemHasOverrides(entry.systemId, store, systemOf),
-  );
+  const hasOverrides = useVisibilityStore((store) => systemHasOverrides(systemId, store, systemOf));
   const hasCuts = useVisibilityStore((store) =>
-    systemHasOverrides(entry.systemId, { overrides: {}, cuts: store.cuts }, systemOf),
+    systemHasOverrides(systemId, { overrides: {}, cuts: store.cuts }, systemOf),
   );
   const badgeText = hasCuts
     ? 'some structures are hidden, faded or cut'
@@ -104,7 +106,7 @@ function AvailableSystem({ entry }: { entry: SystemBarEntry }) {
       : step === 0
         ? `Show ${entry.label}`
         : `Set ${entry.label} to ${stepLabel(next)}`;
-  const structureIds = systemStructureIds(entry.systemId);
+  const structureIds = systemStructureIds(systemId);
 
   return (
     <Popover
@@ -159,7 +161,7 @@ function AvailableSystem({ entry }: { entry: SystemBarEntry }) {
         decreaseLabel="Show fewer layers"
         increaseLabel="Show more layers"
         onChange={(next) => {
-          actions.setSystemStep(entry.systemId, next, actionLabel(next), structureIds);
+          actions.setSystemStep(systemId, next, actionLabel(next), structureIds);
         }}
       />
     </Popover>

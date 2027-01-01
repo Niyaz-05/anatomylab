@@ -21,6 +21,10 @@ export const NODE_KINDS = [
   'muscle',
   // A tendon, an aponeurosis or a band that has a mesh of its own.
   'tendon',
+  'artery',
+  'vein',
+  // A part of an organ that has a mesh of its own, such as the wall of the heart.
+  'organ',
   // A structure of a detailed model, which is no part of the body model (D-81).
   'tissue',
 ] as const;
@@ -36,6 +40,9 @@ export const STRUCTURE_KINDS: ReadonlySet<NodeKind> = new Set<NodeKind>([
   'joint',
   'muscle',
   'tendon',
+  'artery',
+  'vein',
+  'organ',
   'tissue',
 ]);
 
@@ -57,15 +64,20 @@ export const TREE_KINDS: ReadonlySet<NodeKind> = new Set<NodeKind>([
   'joint',
   'muscle',
   'tendon',
+  'artery',
+  'vein',
+  'organ',
   'tissue',
 ]);
 
 const ID_PATTERN =
-  /^(?:system|group|bone|tooth|cartilage|part|landmark|surface|feature|joint|muscle|tendon|tissue)(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){1,3}$/;
+  /^(?:system|group|bone|tooth|cartilage|part|landmark|surface|feature|joint|muscle|tendon|artery|vein|organ|tissue)(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){1,3}$/;
 
 export const nodeIdSchema = z
   .string()
   .regex(ID_PATTERN, 'Expected "<kind>.<slug>[.<slug>][.left|.right]" in lower-case kebab-case');
+
+export const barIdSchema = z.string().regex(/^bar\.[a-z]+(?:-[a-z]+)*$/);
 
 export const sideSchema = z.enum(['L', 'R', 'none']);
 
@@ -86,6 +98,11 @@ export const anatomyNodeSchema = z.strictObject({
     ta2: z.string().min(1).optional(),
   }),
   systemId: nodeIdSchema,
+  /**
+   * The button of the system bar the structure answers to, where its system has
+   * more than one: arteries and veins share one root and have two buttons (ADD-06).
+   */
+  barId: barIdSchema.optional(),
   /**
    * Layer inside its system: 0 is the first one the layer control shows. For
    * the muscles that is the deepest, and larger numbers lie nearer the surface
@@ -121,7 +138,7 @@ export type HierarchyFile = z.infer<typeof hierarchyFileSchema>;
 
 /** One button of the system bar. Several buttons may belong to one system root. */
 export const systemBarEntrySchema = z.strictObject({
-  id: z.string().regex(/^bar\.[a-z]+(?:-[a-z]+)*$/),
+  id: barIdSchema,
   label: z.string().min(1),
   systemId: nodeIdSchema,
   /** Key of the icon in the design system. */

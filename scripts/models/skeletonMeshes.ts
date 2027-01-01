@@ -6,13 +6,13 @@ import { PATHS, readJson, ROOT } from '../../content-src/files';
 import { assetManifestSchema } from '../../src/domain/assets/manifest';
 import type { TriMesh } from './mesh';
 
-/** The meshes of a level of the finished skeleton, by mesh ID. */
-export async function readSkeleton(level: number): Promise<Map<string, TriMesh>> {
+/** The meshes of a level of a finished model file, by mesh ID. */
+export async function readModel(id: string, level: number): Promise<Map<string, TriMesh>> {
   const manifest = assetManifestSchema.parse(readJson(PATHS.assetManifest));
   const file = manifest.files
-    .find(({ id }) => id === 'skeletal')
+    .find((entry) => entry.id === id)
     ?.lods.find((lod) => lod.level === level)?.file;
-  if (!file) throw new Error('No skeleton in the manifest. Run "pnpm models:build" first.');
+  if (!file) throw new Error(`No model "${id}" in the manifest. Build it first.`);
   const io = new NodeIO()
     .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
@@ -30,3 +30,7 @@ export async function readSkeleton(level: number): Promise<Map<string, TriMesh>>
   }
   return meshes;
 }
+
+/** The finished skeleton. */
+export const readSkeleton = (level: number): Promise<Map<string, TriMesh>> =>
+  readModel('skeletal', level);

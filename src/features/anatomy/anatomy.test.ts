@@ -14,10 +14,10 @@ import {
 describe('anatomy data of the app', () => {
   it('loads the hierarchy with the skeletal system in place', () => {
     expect(table.roots.map((node) => node.id)).toContain('system.skeletal');
-    // 715 of the skeleton, 449 muscles and tendons.
-    expect(bodyStructures).toHaveLength(1164);
+    // 715 of the skeleton, 449 muscles and tendons, 522 of the heart and vessels.
+    expect(bodyStructures).toHaveLength(1686);
     // And the parts of the bone tissue (D-81).
-    expect(structureNodes).toHaveLength(1175);
+    expect(structureNodes).toHaveLength(1697);
     expect(systemBar).toHaveLength(12);
   });
 

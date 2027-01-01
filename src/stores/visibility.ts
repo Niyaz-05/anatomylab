@@ -13,7 +13,18 @@ export interface SystemVisibility {
 }
 
 export type OverrideMap = Readonly<Record<string, VisibilityOverride>>;
+/**
+ * By switch: the system of a structure, or its button where the system has more
+ * than one. Arteries and veins share a root in the tree and have a button each
+ * (ADD-06), so they are switched by `bar.arterial` and `bar.venous`.
+ */
 export type SystemMap = Readonly<Record<string, SystemVisibility>>;
+
+/** What a structure is switched on and off by: a key of `SystemMap`. */
+export const switchOf = (node: {
+  readonly systemId: string;
+  readonly barId?: string | undefined;
+}): string => node.barId ?? node.systemId;
 
 /**
  * "Hide others" or "Fade others" while it is in force for the selection (F-28).
@@ -140,14 +151,14 @@ export function withOverrides(
 
 /** What the renderer should do with one structure. */
 export function effectiveVisibility(
-  node: { id: string; systemId: string; layerDepth: number },
+  node: { id: string; systemId: string; barId?: string | undefined; layerDepth: number },
   overrides: OverrideMap,
   systems: SystemMap,
   others: OthersMode | null = null,
   region: Region | null = null,
 ): EffectiveVisibility {
   if (region && !region.keepIds.has(node.id)) return 'hidden';
-  const system = systems[node.systemId];
+  const system = systems[switchOf(node)];
   if (!system?.enabled || node.layerDepth > system.depth) return 'hidden';
   const own = overrides[node.id];
   if (own === 'hidden') return 'hidden';

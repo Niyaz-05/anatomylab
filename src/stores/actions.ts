@@ -389,6 +389,25 @@ export const actions = {
     if (command) execute(command);
   },
 
+  /** The same for several at once, as one step for Undo: the row of a system with two buttons. */
+  setSystemSteps(
+    changes: readonly {
+      readonly systemId: string;
+      readonly step: number;
+      readonly structureIds: readonly string[];
+    }[],
+    label: string,
+  ): void {
+    flushCameraGesture();
+    const next = changes.reduce(
+      (snapshot, { systemId, step, structureIds }) =>
+        withSystemStep(snapshot, systemId, step, structureIds),
+      visibilityNow(),
+    );
+    const command = visibilityCommand(label, next);
+    if (command) execute(command);
+  },
+
   /**
    * "Hide others" or "Fade others" for a node (F-28). Choosing the one that is
    * in force ends it; choosing the other one replaces it (ADD-68). A node that

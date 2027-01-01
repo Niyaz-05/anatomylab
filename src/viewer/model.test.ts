@@ -26,6 +26,7 @@ const THEME: ViewerTheme = {
   tissue: {
     membrane: '#d0a090',
     cell: '#503020',
+    organ: '#a8564a',
     artery: '#c04030',
     vein: '#4060b0',
     nerve: '#e0c040',

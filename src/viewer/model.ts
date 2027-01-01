@@ -90,6 +90,7 @@ type Surface = MeshRole | 'patch';
 const TISSUES: Readonly<Record<TissueRole, { roughness: number; variation: number }>> = {
   membrane: { roughness: 0.5, variation: 0.6 },
   cell: { roughness: 0.7, variation: 0 },
+  organ: { roughness: 0.42, variation: 1 },
   artery: { roughness: 0.35, variation: 0.2 },
   vein: { roughness: 0.35, variation: 0.2 },
   nerve: { roughness: 0.45, variation: 0.2 },

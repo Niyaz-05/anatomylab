@@ -15,7 +15,7 @@ export type MeshRole = 'bone' | 'tooth' | 'cartilage' | FibredRole | TissueRole;
 /** What has fibres: a muscle, and a tendon or band that is a mesh of its own. */
 export type FibredRole = 'muscle' | 'tendon';
 /** What a detailed model shows besides bone: soft layers, cells, vessels and nerves. */
-export type TissueRole = 'membrane' | 'cell' | 'artery' | 'vein' | 'nerve';
+export type TissueRole = 'membrane' | 'cell' | 'organ' | 'artery' | 'vein' | 'nerve';
 
 export interface MeshDescriptor {
   /** Name of the mesh. By convention it equals the ID of the structure that owns it. */

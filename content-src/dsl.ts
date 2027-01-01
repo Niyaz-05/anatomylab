@@ -25,7 +25,17 @@ export interface FeatureSpec {
 }
 
 export interface Spec {
-  kind: 'group' | 'bone' | 'tooth' | 'cartilage' | 'tissue' | 'muscle' | 'tendon';
+  kind:
+    | 'group'
+    | 'bone'
+    | 'tooth'
+    | 'cartilage'
+    | 'tissue'
+    | 'muscle'
+    | 'tendon'
+    | 'artery'
+    | 'vein'
+    | 'organ';
   slug: string;
   /** Name without the side label. */
   name: string;
@@ -41,8 +51,13 @@ export interface Spec {
   paired?: boolean;
   children?: readonly Spec[];
   features?: readonly FeatureSpec[];
-  /** Muscles: the layer the structure first appears in, 1 (the deepest) to 7 (the surface). */
+  /**
+   * The layer the structure first appears in, from 1: for muscles 1 is the deepest and 7 the
+   * surface; for vessels 1 holds the large trunks and 5 the finest branches.
+   */
   layer?: number;
+  /** The button of the system bar, where the system has more than one. */
+  barId?: string;
   /** Muscles: whether the layer was read off the recordings; false for our own reading. */
   layerSeen?: boolean;
 }
@@ -127,6 +142,7 @@ export interface NodeInput {
   sample?: boolean | undefined;
   /** 0 is the first layer shown (default). */
   layerDepth?: number;
+  barId?: string | undefined;
 }
 
 /** Builds a node with a fixed key order so that the generated JSON is stable. */
@@ -142,6 +158,7 @@ export function makeNode(input: NodeInput): AnatomyNode {
     synonyms: [...(input.synonyms ?? [])],
     ontologyIds: {},
     systemId: input.systemId,
+    ...(input.barId ? { barId: input.barId } : {}),
     layerDepth: input.layerDepth ?? 0,
     meshIds: [...(input.meshIds ?? [])],
     ...(input.status ? { status: input.status } : {}),
@@ -238,6 +255,7 @@ export function emitSystem(systemId: string, specs: readonly Spec[]): AnatomyNod
         synonyms: spec.synonyms,
         systemId,
         meshIds: [structureId],
+        barId: spec.barId,
         ...(spec.layer === undefined ? {} : { layerDepth: spec.layer - 1 }),
       }),
     );

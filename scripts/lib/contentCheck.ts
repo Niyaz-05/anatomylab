@@ -6,6 +6,7 @@ import {
   formatFacts,
   formatNodesFile,
   generateBoneTissue,
+  generateCardiovascular,
   generateContentIndex,
   generateMuscleFacts,
   generateMuscular,
@@ -81,12 +82,14 @@ export function checkContent(): CheckIssue[] {
   const systems = generateSystems();
   const skeletal = generateSkeletal(contents.items);
   const muscular = generateMuscular();
+  const cardiovascular = generateCardiovascular();
   const boneTissue = generateBoneTissue();
   const muscleFacts = generateMuscleFacts();
   const generated: readonly (readonly [string, string])[] = [
     [PATHS.systems, formatNodesFile(systems)],
     [PATHS.skeletal, formatNodesFile(skeletal)],
     [PATHS.muscular, formatNodesFile(muscular)],
+    [PATHS.cardiovascular, formatNodesFile(cardiovascular)],
     [PATHS.boneTissue, formatNodesFile(boneTissue)],
     [PATHS.muscleFacts, formatFacts(muscleFacts)],
     [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents.items, muscleFacts))],
@@ -96,7 +99,13 @@ export function checkContent(): CheckIssue[] {
     if (actual !== expected) error(`${path} is out of date. Run "pnpm content:build".`);
   }
 
-  const nodes = [...systems.nodes, ...skeletal.nodes, ...muscular.nodes, ...boneTissue.nodes];
+  const nodes = [
+    ...systems.nodes,
+    ...skeletal.nodes,
+    ...muscular.nodes,
+    ...cardiovascular.nodes,
+    ...boneTissue.nodes,
+  ];
   for (const issue of validateHierarchy(nodes)) {
     error(`hierarchy [${issue.code}] ${issue.nodeId}: ${issue.message}`);
   }

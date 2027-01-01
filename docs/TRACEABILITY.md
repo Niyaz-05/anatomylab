@@ -320,7 +320,20 @@ insertion, and movement.
 | F-51, DR-51, INT-162, INT-163 | Movement: list, player, slider, angle, range of motion                                 | done for elbow, forearm, shoulder and knee (D-97); the other joints do not move yet            |
 | F-53, F-55                    | Nerves and arteries of a muscle; the detailed models Skeletal Muscle, Fiber and Tendon | not begun: they need the later systems and models of their own                                 |
 
-## 12. Deferred to later phases (nothing built)
+## 12. Phase 9: the heart, the arteries and the veins
+
+Built in three steps (`docs/PHASE_9_PLAN.md`). Step A, the vessels on the model, is done.
+
+| ID                   | What                                                            | Status                                                |
+| -------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
+| ADD-06, INT-157      | One root, Cardiovascular System, for two buttons                | done (D-98); the order of the tree below it is ours   |
+| F-31, INT-051        | Arterial and Venous with five layers each                       | done (D-99); which vessel lies in which layer is ours |
+| F-57, DR-46          | The download says how far it is and can be given up             | done, as for the muscles (D-93)                       |
+| —                    | A vessel is chosen, named, hidden, faded, isolated and searched | done; no recording shows a chosen vessel              |
+| F-53, DR-50, INT-172 | Arteries of a muscle                                            | step B, not begun                                     |
+| —                    | Quick Facts of the vessels                                      | step C, not begun                                     |
+
+## 13. Deferred to later phases (nothing built)
 
 | Phase                     | IDs                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------- |

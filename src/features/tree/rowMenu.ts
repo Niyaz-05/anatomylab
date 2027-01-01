@@ -5,7 +5,8 @@ import {
   othersPlanOf,
   revealAllOf,
   revealOf,
-  structureIdsOf,
+  switchesOf,
+  systemStructureIds,
   topStepOf,
   visibilityIdsOf,
 } from '@/features/anatomy/visibility';
@@ -94,6 +95,14 @@ export function chooseOthers(kind: 'hide' | 'fade', node: AnatomyNode): void {
   );
 }
 
+/** Every switch of a whole system, all the way up or off. */
+const stepsOf = (systemNodeId: string, on: boolean) =>
+  switchesOf(systemNodeId).map((systemId) => ({
+    systemId,
+    step: on ? topStepOf(systemId) : 0,
+    structureIds: systemStructureIds(systemId),
+  }));
+
 /**
  * The eye of a row. It never selects the row (ADD-67).
  *
@@ -111,7 +120,7 @@ export function toggleEye(node: AnatomyNode, visibility: RowVisibility): void {
   const whole = node.kind === 'system';
   switch (visibility.eye) {
     case 'shown':
-      if (whole) actions.setSystemStep(node.id, 0, `Hide ${node.name}`, structureIdsOf(node.id));
+      if (whole) actions.setSystemSteps(stepsOf(node.id, false), `Hide ${node.name}`);
       else actions.setVisibility(visibilityIdsOf(node.id), 'hidden', node.name);
       return;
     case 'partly':
@@ -120,12 +129,7 @@ export function toggleEye(node: AnatomyNode, visibility: RowVisibility): void {
       return;
     case 'off': {
       if (whole) {
-        actions.setSystemStep(
-          node.id,
-          topStepOf(node.id),
-          `Show ${node.name}`,
-          structureIdsOf(node.id),
-        );
+        actions.setSystemSteps(stepsOf(node.id, true), `Show ${node.name}`);
         return;
       }
       const { overrides, systems, region } = useVisibilityStore.getState();

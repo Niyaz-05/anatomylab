@@ -16,6 +16,7 @@ import { muscularSystem } from './muscular/muscles';
 import { appendicularSkeleton } from './skeletal/appendicular';
 import { axialSkeleton } from './skeletal/axial';
 import { BONE_TISSUE_ID, boneTissueRoot, boneTissueSpecs } from './tissue';
+import { cardiovascularSystem } from './vascular/vessels';
 
 const GENERATED_BY = 'pnpm content:build (content-src/build.ts) - do not edit by hand';
 
@@ -23,9 +24,19 @@ export const SKELETAL_SYSTEM_ID = 'system.skeletal';
 export const MUSCULAR_SYSTEM_ID = 'system.muscular';
 /** The Muscular button steps through seven layers, from the deepest to the surface (INT-156). */
 const MUSCLE_LAYERS = 7;
+export const CARDIOVASCULAR_SYSTEM_ID = 'system.cardiovascular';
+/** Arterial and Venous read "Layer 5" at their top step (INT-051, screenshot 06_18). */
+const VESSEL_LAYERS = 5;
+
+const layers = (count: number): SystemBarEntry['layers'] =>
+  Array.from({ length: count }, (_, depth) => ({ depth, label: `Layer ${depth + 1}` }));
 
 /** The systems that have structures so far; the others are listed as planned. */
-const AVAILABLE: ReadonlySet<string> = new Set([SKELETAL_SYSTEM_ID, MUSCULAR_SYSTEM_ID]);
+const AVAILABLE: ReadonlySet<string> = new Set([
+  SKELETAL_SYSTEM_ID,
+  MUSCULAR_SYSTEM_ID,
+  CARDIOVASCULAR_SYSTEM_ID,
+]);
 
 /** System roots, in tree order. */
 const SYSTEMS: readonly (readonly [slug: string, name: string, latin: string | undefined])[] = [
@@ -66,24 +77,21 @@ const SYSTEM_BAR: readonly SystemBarEntry[] = [
     label: 'Muscular',
     systemId: 'system.muscular',
     icon: 'muscular',
-    layers: Array.from({ length: MUSCLE_LAYERS }, (_, depth) => ({
-      depth,
-      label: `Layer ${depth + 1}`,
-    })),
+    layers: layers(MUSCLE_LAYERS),
   },
   {
     id: 'bar.arterial',
     label: 'Arterial',
     systemId: 'system.cardiovascular',
     icon: 'arterial',
-    layers: [],
+    layers: layers(VESSEL_LAYERS),
   },
   {
     id: 'bar.venous',
     label: 'Venous',
     systemId: 'system.cardiovascular',
     icon: 'venous',
-    layers: [],
+    layers: layers(VESSEL_LAYERS),
   },
   {
     id: 'bar.lymphatic',
@@ -214,6 +222,15 @@ export function generateMuscular(): HierarchyFile {
   const nodes = emitSystem(MUSCULAR_SYSTEM_ID, muscularSystem);
   attach(nodes, generateSkeletal().nodes);
   return { schemaVersion: 1, generatedBy: GENERATED_BY, nodes };
+}
+
+/** The heart, every artery and every vein. */
+export function generateCardiovascular(): HierarchyFile {
+  return {
+    schemaVersion: 1,
+    generatedBy: GENERATED_BY,
+    nodes: emitSystem(CARDIOVASCULAR_SYSTEM_ID, cardiovascularSystem),
+  };
 }
 
 /** The hierarchy of the detailed model "Bone Tissue": a root of its own and what is below it. */

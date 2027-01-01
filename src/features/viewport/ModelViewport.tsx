@@ -1,7 +1,7 @@
 import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, viewportTokens } from '@/design-system';
 import { table } from '@/features/anatomy/anatomy';
-import { systemStructureIds } from '@/features/anatomy/visibility';
+import { switchesOf, systemStructureIds } from '@/features/anatomy/visibility';
 import { rootOfDetailed, titleOf } from '@/features/models/catalogue';
 import { ModelLoader } from '@/features/models/ModelLoader';
 import { detailedModelArrived } from '@/features/models/open';
@@ -41,7 +41,13 @@ import {
   stageDisplayStates,
 } from './descriptors';
 import { frameNodes, setPresentModel } from './framing';
-import { MODEL_SYSTEM_ID, MUSCULAR_SYSTEM_ID, planModel, wantsLightModel } from './modelFiles';
+import {
+  CARDIOVASCULAR_SYSTEM_ID,
+  MODEL_SYSTEM_ID,
+  MUSCULAR_SYSTEM_ID,
+  planModel,
+  wantsLightModel,
+} from './modelFiles';
 import styles from './ModelViewport.module.css';
 import { useBeside } from './useBeside';
 import { useLaterSystem } from './useLaterSystem';
@@ -57,6 +63,17 @@ const THE_BODY: ModelTarget = {
   descriptors: createMeshDescriptors(MODEL_SYSTEM_ID),
 };
 const MUSCLES = createMeshDescriptors(MUSCULAR_SYSTEM_ID);
+const VESSELS = createMeshDescriptors(CARDIOVASCULAR_SYSTEM_ID);
+const switchOff = (systemNodeId: string, label: string): void => {
+  actions.setSystemSteps(
+    switchesOf(systemNodeId).map((systemId) => ({
+      systemId,
+      step: 0,
+      structureIds: systemStructureIds(systemId),
+    })),
+    label,
+  );
+};
 const detailedTargets = new Map<string, ModelTarget>();
 function targetOfDetailed(modelId: string): ModelTarget | null {
   const systemId = rootOfDetailed(modelId);
@@ -341,6 +358,12 @@ export default function ModelViewport() {
     [displayStates],
   );
   const muscles = useLaterSystem(MUSCULAR_SYSTEM_ID, MUSCLES, body, light, musclesWanted);
+  // The heart and the vessels are one file, whichever of the two buttons asks for it.
+  const vesselsWanted = useMemo(
+    () => VESSELS.some(({ meshId }) => displayStates.get(meshId) !== 'hidden'),
+    [displayStates],
+  );
+  const vessels = useLaterSystem(CARDIOVASCULAR_SYSTEM_ID, VESSELS, body, light, vesselsWanted);
   const cutShapes = useMemo(() => cutShapesOf(stage ? NO_CUTS : cuts), [stage, cuts]);
   const strokes = useMemo(
     () =>
@@ -464,14 +487,21 @@ export default function ModelViewport() {
           onCancel={() => {
             muscles.cancel();
             // Our design (not observed): giving up switches the muscles off again.
-            actions.setSystemStep(
-              MUSCULAR_SYSTEM_ID,
-              0,
-              'Hide Muscular',
-              systemStructureIds(MUSCULAR_SYSTEM_ID),
-            );
+            switchOff(MUSCULAR_SYSTEM_ID, 'Hide Muscular');
           }}
           onRetry={muscles.retry}
+        />
+      ) : vessels.state.phase !== 'rest' ? (
+        <ModelLoader
+          key={CARDIOVASCULAR_SYSTEM_ID}
+          name="the heart and vessels"
+          progress={vessels.state.phase === 'loading' ? vessels.state.progress : 1}
+          failed={vessels.state.phase === 'error'}
+          onCancel={() => {
+            vessels.cancel();
+            switchOff(CARDIOVASCULAR_SYSTEM_ID, 'Hide Arterial and Venous');
+          }}
+          onRetry={vessels.retry}
         />
       ) : null}
     </div>

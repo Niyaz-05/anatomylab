@@ -5,7 +5,7 @@ import { Button, Menu, type MenuItem } from '@/design-system';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { isOfBody, structuresOf } from '@/features/anatomy/anatomy';
 import {
-  layerOf,
+  layerIsShown,
   othersPlanOf,
   revealAllOf,
   revealOf,
@@ -43,7 +43,7 @@ export interface SelectionActionsProps {
 export function SelectionActions({ node, floating = false }: SelectionActionsProps) {
   const overrides = useVisibilityStore((store) => store.overrides);
   const others = useVisibilityStore((store) => store.others);
-  const step = useVisibilityStore((store) => stepOf(store.systems, node.systemId));
+  const systems = useVisibilityStore((store) => store.systems);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   // A press on the button of the open menu closes it; the click that follows must not open it again.
@@ -52,7 +52,9 @@ export function SelectionActions({ node, floating = false }: SelectionActionsPro
   const structures = useMemo(() => structuresOf(node.id), [node.id]);
   const { allHidden, allFaded } = groupVisibility(structures, overrides);
   const none = structures.length === 0;
-  const off = step === 0 || (!none && structures.every(({ id }) => layerOf(id) > step));
+  const off = none
+    ? stepOf(systems, node.systemId) === 0
+    : !structures.some(({ id }) => layerIsShown(id, systems));
   const whole = node.kind === 'system';
   // In a detailed model nothing can be faded (ADD-101).
   const fades = isOfBody(node);

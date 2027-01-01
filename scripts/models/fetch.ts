@@ -3,13 +3,15 @@ import { dirname, join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { BP3D, loadPartFiles, requiredFiles, skeletonSources } from './bodyparts3d';
 import { muscleSources } from './muscleSources';
+import { BP3D4, HEART_PARTS, loadNamesByFile, vesselKind } from './vesselFiles';
 
 /**
  * pnpm models:fetch
  *
- * Downloads the BodyParts3D files the skeleton and the muscles are built from.
- * Only the files of the parts that are needed are read out of the archive with
- * HTTP range requests: about 41 MB for the skeleton and 390 MB for the muscles.
+ * Downloads the BodyParts3D files the skeleton, the muscles and the vessels are
+ * built from. Only the files of the parts that are needed are read out of the
+ * archives with HTTP range requests: about 41 MB for the skeleton, 390 MB for the
+ * muscles, and 50 MB for the heart and the vessels.
  * Nothing is sent to the server except the requests themselves.
  */
 
@@ -68,31 +70,31 @@ async function readDirectory(url: string): Promise<{ entries: Entry[]; directory
   return { entries, directoryOffset };
 }
 
-async function main(): Promise<void> {
-  mkdirSync(dirname(BP3D.listFile), { recursive: true });
-  mkdirSync(BP3D.objDir, { recursive: true });
-  if (!existsSync(BP3D.listFile)) {
-    const response = await fetch(BP3D.listUrl, { headers: HEADERS });
-    if (!response.ok) throw new Error(`HTTP ${response.status} for ${BP3D.listUrl}`);
-    writeFileSync(BP3D.listFile, Buffer.from(await response.arrayBuffer()));
-  }
-  const parts = loadPartFiles();
-  const wanted = new Set(requiredFiles(skeletonSources(), parts));
-  for (const { file } of muscleSources(parts)) wanted.add(file);
-  const { entries, directoryOffset } = await readDirectory(BP3D.archiveUrl);
+/** Downloads the wanted files of one archive that are not on the disk yet. */
+async function fetchParts(
+  archive: { readonly archiveUrl: string; readonly objDir: string },
+  wanted: ReadonlySet<string>,
+  mayLack = false,
+): Promise<void> {
+  mkdirSync(archive.objDir, { recursive: true });
+  const { entries, directoryOffset } = await readDirectory(archive.archiveUrl);
   const starts = [...entries.map((entry) => entry.offset), directoryOffset].sort((a, b) => a - b);
-  // The files are named after the ID of their part: "FMA24474.obj", or "BP24.obj"
-  // for a part that the Foundational Model of Anatomy does not have.
+  // The files are named after the ID of their part: "FMA24474.obj", "BP24.obj" for a
+  // part that the Foundational Model of Anatomy does not have, "FJ1254.obj" in release 4.0.
   const byPart = new Map<string, Entry>();
   for (const entry of entries) {
-    const match = /((?:FMA|BP)\d+)\.obj$/.exec(entry.name);
+    const match = /((?:FMA|BP|FJ)\d+[A-Za-z]*)\.obj$/.exec(entry.name);
     if (match?.[1]) byPart.set(match[1], entry);
   }
   const jobs: { entry: Entry; file: string }[] = [];
   for (const part of wanted) {
     const entry = byPart.get(part);
-    if (!entry) throw new Error(`The archive has no file for part ${part}`);
-    const file = join(BP3D.objDir, `${part}.obj`);
+    if (!entry) {
+      // The list of release 3.0 also names groups of parts, which have no file of their own.
+      if (mayLack) continue;
+      throw new Error(`The archive has no file for part ${part}`);
+    }
+    const file = join(archive.objDir, `${part}.obj`);
     if (existsSync(file) && statSync(file).size === entry.size) continue;
     jobs.push({ entry, file });
   }
@@ -106,7 +108,7 @@ async function main(): Promise<void> {
     for (let job = jobs.pop(); job; job = jobs.pop()) {
       const { entry } = job;
       const next = starts.find((start) => start > entry.offset) ?? directoryOffset;
-      const raw = await range(BP3D.archiveUrl, entry.offset, next - 1);
+      const raw = await range(archive.archiveUrl, entry.offset, next - 1);
       if (raw.readUInt32LE(0) !== 0x04034b50) throw new Error(`Bad header for ${entry.name}`);
       const dataStart = 30 + raw.readUInt16LE(26) + raw.readUInt16LE(28);
       const packed = raw.subarray(dataStart, dataStart + entry.compressedSize);
@@ -114,11 +116,43 @@ async function main(): Promise<void> {
       if (data.length !== entry.size) throw new Error(`Size mismatch for ${entry.name}`);
       writeFileSync(job.file, data);
       done += 1;
-      if (done % 20 === 0) console.log(`  ${done} files`);
+      if (done % 100 === 0) console.log(`  ${done} files`);
     }
   };
   await Promise.all(Array.from({ length: PARALLEL }, work));
-  console.log(`Done: ${done} file(s) written to ${BP3D.objDir}.`);
+  console.log(`Done: ${done} file(s) written to ${archive.objDir}.`);
+}
+
+async function fetchList(listUrl: string, listFile: string): Promise<void> {
+  if (existsSync(listFile)) return;
+  mkdirSync(dirname(listFile), { recursive: true });
+  const response = await fetch(listUrl, { headers: HEADERS });
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${listUrl}`);
+  writeFileSync(listFile, Buffer.from(await response.arrayBuffer()));
+}
+
+async function main(): Promise<void> {
+  await fetchList(BP3D.listUrl, BP3D.listFile);
+  const parts = loadPartFiles();
+  const wanted = new Set(requiredFiles(skeletonSources(), parts));
+  for (const { file } of muscleSources(parts)) wanted.add(file);
+  await fetchParts(BP3D, wanted);
+  await fetchParts(
+    BP3D,
+    new Set([...parts].flatMap(([name, file]) => (HEART_PARTS.test(name) ? [file] : []))),
+    true,
+  );
+
+  // Release 4.0: the vessels, and the bones that show how far each of them has to be moved.
+  await fetchList(BP3D4.listUrl, BP3D4.listFile);
+  const older = new Map([...parts].map(([name, file]) => [name.toLowerCase(), file]));
+  const bones = requiredFiles(skeletonSources(), parts);
+  const second = new Set<string>();
+  for (const [file, names] of loadNamesByFile()) {
+    const part = older.get((names[0] ?? '').toLowerCase());
+    if (vesselKind(names) !== undefined || (part && bones.has(part))) second.add(file);
+  }
+  await fetchParts(BP3D4, second);
 }
 
 await main();

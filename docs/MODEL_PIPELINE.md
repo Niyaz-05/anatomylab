@@ -435,3 +435,57 @@ file against the hierarchy.
 skeleton (`scripts/models/jointFit.ts`), adds the list of movements from
 `content-src/muscular/motions.ts` and writes `content/motions/muscular.json` (D-97). It takes a few
 seconds. Run it after a change of the skeleton or of the list.
+
+## 10. The heart and the vessels
+
+`pnpm models:vessels` puts the heart, the arteries and the veins on the finished skeleton (D-98 to
+D-103). Run `pnpm models:fetch` and `pnpm models:build` first.
+
+```powershell
+pnpm models:vessels
+```
+
+- The vessels come from **release 4.0** of BodyParts3D, the heart with its own vessels from
+  **release 3.0**; the licence is the same. The files were fetched with the owner's permission of
+  1 January 2027 and are not in the repository.
+- `content-src/vascular/vessels.ts` is the list: names, group, layer and parts.
+  `scripts/models/vesselSources.ts` finds the files and corrects the names that do not fit (D-101).
+- **Step 1**: every vessel is moved onto our skeleton (`warp.ts`). This takes some minutes and is kept
+  in `assets-src/bodyparts3d-3.0/cache/`; later runs take about three minutes in all.
+- **Step 2**: vessels are pushed out of the bones (`clear.ts`) and three breaks are closed
+  (`bridges.ts`), see D-102.
+- **Step 3**: three levels of detail and the light. A vessel is shaded by itself only, because what
+  lies round it may be off.
+- **Step 4**: the files and their entry in the manifest. The app fetches them when Arterial or Venous
+  is first shown.
+
+What comes out (`docs/measurements/vessel-build.json`): 522 meshes, which are 327 arteries, 186 veins
+and 9 parts of the heart.
+
+| Level | Triangles | Size of the file |
+| ----- | --------- | ---------------- |
+| 0     | 509,396   | 3.66 MB          |
+| 1     | 209,254   | 2.01 MB          |
+| 2     | 78,723    | 1.27 MB          |
+
+**How well the move fits.** Measured on 1 January 2027, before step 2, with vessels that exist in both
+releases: the distance from the surface of the moved one to ours, half of the points and nine of ten.
+
+| Vessel                                | Half within    | Nine of ten within |
+| ------------------------------------- | -------------- | ------------------ |
+| Arch of the aorta                     | 1.0 mm         | 2.8 mm             |
+| Descending aorta                      | 1.9 mm         | 5.1 mm             |
+| Inferior vena cava                    | 1.4 mm         | 3.9 mm             |
+| Common carotid artery, left and right | 1.1 and 4.0 mm | 9.4 and 9.7 mm     |
+| Subclavian artery, left and right     | 2.5 and 5.4 mm | 7.4 and 8.6 mm     |
+| External iliac artery, left and right | 3.2 and 6.4 mm | 7.4 and 15.1 mm    |
+| Renal artery, left and right          | 9.6 and 7.3 mm | 24.0 and 30.2 mm   |
+| Celiac artery                         | 12.4 mm        | 16.8 mm            |
+| Left gastric artery                   | 14.4 mm        | 16.4 mm            |
+
+Part of this is that the two releases end a vessel at different places. Still, far from any bone the
+move is a guess: for the left gastric and the celiac artery it made the distance larger than it was
+without it. For the vessels of the arms and legs there is nothing in release 3.0 to compare with.
+
+**Inside bones.** Before step 2, 15,345 points of the vessels lay inside a bone, after it 174. 16
+vessels still have more than 2 % of their points in one, most of them in a canal of the bone.

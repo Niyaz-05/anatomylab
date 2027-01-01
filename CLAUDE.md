@@ -120,6 +120,10 @@ site, without asking again.
   from the list in `content-src/muscular/motions.ts`; a muscle is bent by `viewer/motion/bend.ts`.
   After a change there look at the movement at both of its ends: the unit tests cannot see a muscle
   that sinks into the ribs.
+- **Heart and vessels** (Phase 9): one root of the tree, two buttons. What is shown is kept per button:
+  use `switchOf(node)` (`stores/visibility.ts`), never `node.systemId`, as the key (D-98). The list is
+  `content-src/vascular/vessels.ts`; the meshes come from `pnpm models:vessels`, which moves the vessels
+  of release 4.0 onto our skeleton (D-100), corrects names (D-101) and keeps them out of bones (D-102).
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on

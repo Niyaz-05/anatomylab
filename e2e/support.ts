@@ -28,9 +28,10 @@ if (!MODEL_FILES)
 
 /** Meshes of the skeleton model (docs/ASSET_SPEC.md, docs/MODEL_PIPELINE.md). */
 export const MESH_COUNT = String(MODEL_FILES.nodeIds.length);
-/** The muscles and tendons, which the model holds once they have been fetched (D-93). */
-const MUSCLE_MESH_IDS: readonly string[] =
-  MANIFEST.files.find((file) => file.systemId === 'system.muscular')?.nodeIds ?? [];
+/** The muscles, the heart and the vessels, which the model holds once they have been fetched (D-93). */
+const LATER_MESH_IDS: readonly string[] = MANIFEST.files
+  .filter(({ systemId }) => systemId === 'system.muscular' || systemId === 'system.cardiovascular')
+  .flatMap(({ nodeIds }) => nodeIds);
 /** Every mesh of the skeleton. */
 export const ALL_MESH_IDS: readonly string[] = MODEL_FILES.nodeIds;
 
@@ -398,7 +399,7 @@ export async function displayCounts(page: Page): Promise<Record<Display, number>
       }
       return counts;
     },
-    [...ALL_MESH_IDS, ...MUSCLE_MESH_IDS],
+    [...ALL_MESH_IDS, ...LATER_MESH_IDS],
   );
 }
 

@@ -33,6 +33,8 @@ export const viewportTokens = {
   tissue: {
     membrane: '#d9a58f',
     cell: '#5b3a2c',
+    /** The walls and valves of the heart: paler and browner than a muscle of the skeleton. */
+    organ: '#a8564a',
     artery: '#c8402f',
     vein: '#3f63b5',
     nerve: '#e2c043',
@@ -79,7 +81,10 @@ export interface CutLook {
  * marked structure has the colour of the selection.
  */
 export const cutTokens: Readonly<
-  Record<'bone' | 'marked' | 'tooth' | 'cartilage' | 'muscle' | 'tendon', CutLook> & {
+  Record<
+    'bone' | 'marked' | 'tooth' | 'cartilage' | 'muscle' | 'tendon' | 'artery' | 'vein',
+    CutLook
+  > & {
     line: string;
     /** The marked structure when it is a muscle: solid, without the pores of a bone. */
     markedFlesh: CutLook;
@@ -92,6 +97,8 @@ export const cutTokens: Readonly<
   cartilage: { inside: '#c3cfd6', rim: '#dbe3e7' },
   muscle: { inside: '#a4483f', rim: '#c07f72' },
   tendon: { inside: '#e2d6bb', rim: '#f1ead9' },
+  artery: { inside: '#8f2419', rim: '#d9604f' },
+  vein: { inside: '#2b4585', rim: '#6f8fd6' },
   markedFlesh: { inside: '#4aa8ff', rim: '#9ad0ff' },
   /** Between structures that touch. */
   line: '#2b211b',

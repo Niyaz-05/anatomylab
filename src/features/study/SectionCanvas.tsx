@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { table } from '@/features/anatomy/anatomy';
 import { useViewerAccess } from '@/features/viewport/viewerAccess';
-import { useVisibilityStore } from '@/stores/visibility';
+import { switchOf, useVisibilityStore } from '@/stores/visibility';
 import { schedulePicture } from './pictureQueue';
 import { drawSection } from './sectionPicture';
 import { sectionAt } from './slices';
@@ -71,11 +71,11 @@ export function SectionCanvas({
       canvas.width = Math.round(width * scale);
       canvas.height = Math.round(height * scale);
       const inCut = sectionAt(handle, level, revision).filter(({ meshId }) => {
-        const systemId = table.nodeForMesh(meshId)?.systemId;
+        const other = table.nodeForMesh(meshId);
         return (
-          systemId === undefined ||
-          systemId === node.systemId ||
-          systems[systemId]?.enabled === true
+          other === undefined ||
+          switchOf(other) === switchOf(node) ||
+          systems[switchOf(other)]?.enabled === true
         );
       });
       const drawn = drawSection(canvas, inCut, new Set(node.meshIds), round);

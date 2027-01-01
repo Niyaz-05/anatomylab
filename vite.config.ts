@@ -111,6 +111,16 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: true,
     chunkSizeWarningLimit: 1200,
+    rolldownOptions: {
+      output: {
+        // The names and places of all structures are as large as the rest of the app. In a
+        // file of their own neither outgrows what the service worker keeps for offline use
+        // (2 MiB a file), and a change of the code leaves them as they are.
+        codeSplitting: {
+          groups: [{ name: 'anatomy', test: /[\\/]content[\\/](?:hierarchy|index)/ }],
+        },
+      },
+    },
   },
   test: {
     restoreMocks: true,

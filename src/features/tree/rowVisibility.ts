@@ -1,6 +1,6 @@
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
-import { layerOf, structureIdsOf } from '@/features/anatomy/visibility';
-import { type OverrideMap, type Region, stepOf, type SystemMap } from '@/stores/visibility';
+import { layerIsShown, structureIdsOf } from '@/features/anatomy/visibility';
+import { type OverrideMap, type Region, type SystemMap } from '@/stores/visibility';
 
 /**
  * What the eye of a tree row shows (F-29). A row stands for every structure
@@ -45,9 +45,8 @@ export function rowVisibilityOf(
   if (structureIds.length === 0) {
     return { eye: 'none', allFaded: false, structureIds, hiddenIds: [] };
   }
-  const step = stepOf(systems, node.systemId);
   // As with a region, a layer that is not shown does not count.
-  const inLayers = structureIds.filter((id) => layerOf(id) <= step);
+  const inLayers = structureIds.filter((id) => layerIsShown(id, systems));
   if (inLayers.length === 0) {
     return { eye: 'off', allFaded: false, structureIds, hiddenIds: [] };
   }

@@ -1,0 +1,25 @@
+{
+  "source": "BodyParts3D 3.0 (95 %) and 4.0 (99 %)",
+  "meshes": 522,
+  "sourceFiles": 952,
+  "levels": [
+    {
+      "level": 0,
+      "file": "cardiovascular/vessels.lod0.4ff303a3.glb",
+      "sizeBytes": 3661716,
+      "triangles": 509396
+    },
+    {
+      "level": 1,
+      "file": "cardiovascular/vessels.lod1.01c4ff04.glb",
+      "sizeBytes": 2012512,
+      "triangles": 209254
+    },
+    {
+      "level": 2,
+      "file": "cardiovascular/vessels.lod2.e0c32656.glb",
+      "sizeBytes": 1271768,
+      "triangles": 78723
+    }
+  ]
+}

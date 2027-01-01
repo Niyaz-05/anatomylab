@@ -7,6 +7,7 @@ import {
   formatFacts,
   formatNodesFile,
   generateBoneTissue,
+  generateCardiovascular,
   generateContentIndex,
   generateMuscleFacts,
   generateMuscular,
@@ -19,6 +20,7 @@ import {
  *   content/hierarchy/systems.json   system roots and the system bar
  *   content/hierarchy/skeletal.json  every skeletal node
  *   content/hierarchy/muscular.json  every muscle and tendon
+ *   content/hierarchy/cardiovascular.json  the heart, the arteries and the veins
  *   content/hierarchy/bone-tissue.json  the detailed model "Bone Tissue"
  *   content/facts/muscular.json      Quick Facts of the muscles, in one file
  *   content/index.json               which tabs each content file switches on
@@ -28,12 +30,14 @@ function main(): void {
   const systems = generateSystems();
   const skeletal = generateSkeletal(contents);
   const muscular = generateMuscular();
+  const cardiovascular = generateCardiovascular();
   const boneTissue = generateBoneTissue();
   const muscleFacts = generateMuscleFacts();
   assertValidHierarchy([
     ...systems.nodes,
     ...skeletal.nodes,
     ...muscular.nodes,
+    ...cardiovascular.nodes,
     ...boneTissue.nodes,
   ]);
 
@@ -41,6 +45,7 @@ function main(): void {
     [PATHS.systems, formatNodesFile(systems)],
     [PATHS.skeletal, formatNodesFile(skeletal)],
     [PATHS.muscular, formatNodesFile(muscular)],
+    [PATHS.cardiovascular, formatNodesFile(cardiovascular)],
     [PATHS.boneTissue, formatNodesFile(boneTissue)],
     [PATHS.muscleFacts, formatFacts(muscleFacts)],
     [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents, muscleFacts))],
@@ -61,6 +66,11 @@ function main(): void {
   console.log(
     `muscular: ${muscular.nodes.length} nodes - ${count('muscle', muscular.nodes)} muscles, ` +
       `${count('tendon', muscular.nodes)} tendons, ${count('group', muscular.nodes)} groups`,
+  );
+  console.log(
+    `cardiovascular: ${cardiovascular.nodes.length} nodes - ` +
+      `${count('artery', cardiovascular.nodes)} arteries, ${count('vein', cardiovascular.nodes)} veins, ` +
+      `${count('organ', cardiovascular.nodes)} parts of the heart`,
   );
 }
 

@@ -41,6 +41,9 @@ const LOOK_BY_KIND: Readonly<Record<string, CutLook>> = {
   cartilage: cutTokens.cartilage,
   muscle: cutTokens.muscle,
   tendon: cutTokens.tendon,
+  artery: cutTokens.artery,
+  vein: cutTokens.vein,
+  organ: cutTokens.muscle,
 };
 
 const kindOf = (meshId: string): string => table.nodeForMesh(meshId)?.kind ?? 'bone';

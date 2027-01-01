@@ -1,10 +1,11 @@
-import type { AnatomyNode } from '@/domain/hierarchy/schema';
+import type { AnatomyNode, SystemBarEntry } from '@/domain/hierarchy/schema';
 import {
   type OthersPlan,
   type OverrideMap,
   type Region,
   type Reveal,
   stepOf,
+  switchOf,
   type SystemMap,
 } from '@/stores/visibility';
 import { hostOf, structureNodes, structuresOf, systemBar, table } from './anatomy';
@@ -57,14 +58,39 @@ export function visibilityIdsOf(nodeId: string): readonly string[] {
   return ids;
 }
 
+const structureIdsBySwitch = new Map<string, string[]>();
+for (const node of structureNodes) {
+  const ids = structureIdsBySwitch.get(switchOf(node));
+  if (ids) ids.push(node.id);
+  else structureIdsBySwitch.set(switchOf(node), [node.id]);
+}
+
+const switchOfStructure = (nodeId: string): string => {
+  const node = table.get(nodeId);
+  return node ? switchOf(node) : '';
+};
+
+/** What a button of the system bar switches: its system, or a part of it that has its own button. */
+export const switchOfEntry = (entry: SystemBarEntry): string =>
+  structureIdsBySwitch.has(entry.id) ? entry.id : entry.systemId;
+
+/** The switches the structures of a node answer to. Only the row of a whole system has two. */
+export const switchesOf = (nodeId: string): readonly string[] => [
+  ...new Set(structureIdsOf(nodeId).map(switchOfStructure)),
+];
+
 /** The step of the layer control that shows all of a system; 0 is "Off". */
 export function topStepOf(systemId: string): number {
   let top = 1;
   for (const entry of systemBar) {
-    if (entry.systemId === systemId) top = Math.max(top, entry.layers.length);
+    if (switchOfEntry(entry) === systemId) top = Math.max(top, entry.layers.length);
   }
   return top;
 }
+
+/** Whether the layer a structure lies in is switched on. */
+export const layerIsShown = (nodeId: string, systems: SystemMap): boolean =>
+  layerOf(nodeId) <= stepOf(systems, switchOfStructure(nodeId));
 
 /**
  * What has to change for a node to come into view when it is chosen (DR-27),
@@ -93,25 +119,33 @@ export function revealOf(
   const ownIds = leavesRegion ? allIds : heldIds;
   const showIds = visibilityIdsOf(node.id);
   const away = leavesRegion ? { leavesRegion } : {};
-  if (systems[node.systemId]?.enabled !== true) {
+  const switches = switchesOf(node.id);
+  if (!switches.some((id) => systems[id]?.enabled === true)) {
     const shown = new Set(showIds);
     return {
       ...away,
       showIds,
-      systems: [
-        {
-          systemId: node.systemId,
-          step: topStepOf(node.systemId),
-          hideIds: structureIdsOf(node.systemId).filter((id) => !shown.has(id)),
-        },
-      ],
+      systems: switches.map((systemId) => ({
+        systemId,
+        step: topStepOf(systemId),
+        hideIds: systemStructureIds(systemId).filter((id) => !shown.has(id)),
+      })),
     };
   }
-  const step = stepOf(systems, node.systemId);
-  if (ownIds.some((id) => layerOf(id) <= step && overrides[id] !== 'hidden')) {
+  if (ownIds.some((id) => layerIsShown(id, systems) && overrides[id] !== 'hidden')) {
     return leavesRegion ? { ...away, showIds: [], systems: [] } : undefined;
   }
-  return { ...away, showIds, systems: raisedFor(node.systemId, ownIds, step) };
+  return {
+    ...away,
+    showIds,
+    systems: switches.flatMap((systemId) =>
+      raisedFor(
+        systemId,
+        ownIds.filter((id) => switchOfStructure(id) === systemId),
+        stepOf(systems, systemId),
+      ),
+    ),
+  };
 }
 
 /** The layer a structure first appears in, counted from 1. */
@@ -146,7 +180,7 @@ export function othersPlanOf(
   const otherIds = structureNodes
     .filter(
       (node) =>
-        systems[node.systemId]?.enabled === true &&
+        systems[switchOf(node)]?.enabled === true &&
         !kept.has(node.id) &&
         (region === null || region.keepIds.has(node.id)),
     )
@@ -154,7 +188,7 @@ export function othersPlanOf(
   return { keepIds, otherIds };
 }
 
-/** Every structure of a system: what its layer control and the eye of its row act on. */
+/** Every structure of a switch of the system bar: what its layer control acts on. */
 export function systemStructureIds(systemId: string): readonly string[] {
-  return table.has(systemId) ? structureIdsOf(systemId) : [];
+  return structureIdsBySwitch.get(systemId) ?? [];
 }

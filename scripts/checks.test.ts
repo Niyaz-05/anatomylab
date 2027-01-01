@@ -15,6 +15,7 @@ const nodes: AnatomyNode[] = [
   ...systemsFileSchema.parse(readJson(PATHS.systems)).nodes,
   ...hierarchyFileSchema.parse(readJson(PATHS.skeletal)).nodes,
   ...hierarchyFileSchema.parse(readJson(PATHS.muscular)).nodes,
+  ...hierarchyFileSchema.parse(readJson(PATHS.cardiovascular)).nodes,
   ...hierarchyFileSchema.parse(readJson(PATHS.boneTissue)).nodes,
 ];
 const errors = (issues: CheckIssue[]): string[] =>

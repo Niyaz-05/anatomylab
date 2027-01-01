@@ -1,3 +1,4 @@
+import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { hostOf, structureNodes, table } from '@/features/anatomy/anatomy';
 import { type Cut, effectiveVisibility, type VisibilitySnapshot } from '@/stores/visibility';
 import type { CutShape, MeshDescriptor, MeshDisplayState, MeshRole } from '@/viewer';
@@ -13,7 +14,28 @@ const ROLE_BY_KIND: Readonly<Record<string, MeshRole>> = {
   feature: 'cartilage',
   muscle: 'muscle',
   tendon: 'tendon',
+  artery: 'artery',
+  vein: 'vein',
+  organ: 'organ',
 };
+
+/**
+ * The vessels of the lungs have the colour of the blood in them: the pulmonary
+ * arteries carry dark blood and are blue, the veins bright blood and are red. That
+ * is the usual code of anatomy books; ours (not observed).
+ */
+const ROLE_BY_GROUP: Readonly<Record<string, MeshRole>> = {
+  'group.pulmonary-arteries': 'vein',
+  'group.pulmonary-veins': 'artery',
+};
+const roleByGroup = (node: AnatomyNode): MeshRole | undefined => {
+  if (node.kind !== 'artery' && node.kind !== 'vein') return undefined;
+  for (const { id } of table.path(node.id)) if (ROLE_BY_GROUP[id]) return ROLE_BY_GROUP[id];
+  return undefined;
+};
+
+/** Further out than every muscle: a vessel that is hidden changes no light but its own. */
+const VESSEL_RANK = 20;
 
 /** The structures of the detailed model that are not bone (D-81). */
 const ROLE_BY_ID: Readonly<Record<string, MeshRole>> = {
@@ -30,7 +52,7 @@ export function createMeshDescriptors(systemId: string): MeshDescriptor[] {
   const descriptors: MeshDescriptor[] = [];
   for (const node of structureNodes) {
     if (node.systemId !== systemId) continue;
-    const role = ROLE_BY_ID[node.id] ?? ROLE_BY_KIND[node.kind] ?? 'bone';
+    const role = ROLE_BY_ID[node.id] ?? roleByGroup(node) ?? ROLE_BY_KIND[node.kind] ?? 'bone';
     let hostMeshId: string | undefined;
     let towardMeshIds: string[] | undefined;
     if (node.kind === 'feature') {
@@ -41,7 +63,13 @@ export function createMeshDescriptors(systemId: string): MeshDescriptor[] {
       );
     }
     // The light of a muscle was baked with the bones and the layers below it (D-92).
-    const rank = role === 'muscle' || role === 'tendon' ? node.layerDepth + 1 : undefined;
+    // That of a vessel was baked with the vessel alone.
+    const rank =
+      role === 'muscle' || role === 'tendon'
+        ? node.layerDepth + 1
+        : node.kind === 'artery' || node.kind === 'vein' || node.kind === 'organ'
+          ? VESSEL_RANK
+          : undefined;
     for (const meshId of node.meshIds) {
       descriptors.push({ meshId, role, rank, hostMeshId, towardMeshIds });
     }
