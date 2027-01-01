@@ -155,6 +155,8 @@ site, without asking again.
   prints its warnings only in development builds, so the end-to-end tests cannot see them.
   A test that expects an error spies on `console.error` itself.
 - The 3D view cannot render in jsdom; component tests replace it with a stand-in.
+- After a run of the browser tests file by file, compare the results with `ls e2e/*.spec.ts`: one file
+  was once missing from such a list for three releases (Phase 9).
 - Every change of what is shown is a fade of a quarter of a second (D-63). `settledPose`
   waits for it too, and `fadeCount` counts the fades. A test that needs the picture during
   a fade holds it (`holdFades` in `e2e/visibility.spec.ts`).
