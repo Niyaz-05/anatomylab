@@ -46,7 +46,7 @@ import type {
   StageTurn,
   SurfaceStroke,
   Vec3Tuple,
-  Verdict,
+  Mark,
   ViewerDebugApi,
   ViewerHandle,
   ViewerTheme,
@@ -65,7 +65,7 @@ export interface ViewerCanvasProps {
   displayStates: ReadonlyMap<string, MeshDisplayState>;
   selectedMeshIds: ReadonlySet<string>;
   /** Meshes marked as a right or a wrong answer; they lose the colour of the selection for it. */
-  verdicts?: ReadonlyMap<string, Verdict> | undefined;
+  marks?: ReadonlyMap<string, Mark> | undefined;
   /** The pose the view starts in, and the pose it is asked to move to. */
   pose: ViewPose;
   /** Raise this number to move the view to `pose`. */
@@ -137,7 +137,7 @@ const KEPT_PICTURE_STYLE = {
 } as const;
 
 const NO_MESHES: ReadonlySet<string> = new Set();
-const NO_VERDICTS: ReadonlyMap<string, Verdict> = new Map();
+const NO_MARKS: ReadonlyMap<string, Mark> = new Map();
 const NO_CUTS: readonly CutShape[] = [];
 const NO_STROKES: readonly SurfaceStroke[] = [];
 const NO_GUESTS: readonly GuestObject[] = [];
@@ -262,7 +262,7 @@ interface Shown {
   readonly model: Model | null;
   readonly states: ReadonlyMap<string, MeshDisplayState>;
   readonly selected: ReadonlySet<string>;
-  readonly verdicts: ReadonlyMap<string, Verdict>;
+  readonly marks: ReadonlyMap<string, Mark>;
   readonly stageKey: string | undefined;
   readonly turn: number | undefined;
   readonly paintKey: string | undefined;
@@ -507,7 +507,7 @@ function drawSnapshot(
   camera.near = near;
   takeBack();
   if (view.shown.model === model) {
-    model.apply(view.shown.states, view.shown.selected, view.shown.verdicts);
+    model.apply(view.shown.states, view.shown.selected, view.shown.marks);
   }
   view.painter.apply(view.paint);
   if (moved || request.motion) view.mover.apply(moved?.motion ?? null, moved?.angle);
@@ -521,7 +521,7 @@ function Scene({
   model,
   displayStates,
   selectedMeshIds,
-  verdicts = NO_VERDICTS,
+  marks = NO_MARKS,
   pose,
   moveRequest,
   pivot,
@@ -563,7 +563,7 @@ function Scene({
     model: null,
     states: displayStates,
     selected: selectedMeshIds,
-    verdicts,
+    marks,
     stageKey: undefined,
     turn: undefined,
     paintKey: undefined,
@@ -693,9 +693,9 @@ function Scene({
       was.model !== model ||
       was.states !== displayStates ||
       was.selected !== selectedMeshIds ||
-      was.verdicts !== verdicts
+      was.marks !== marks
     ) {
-      model.apply(displayStates, selectedMeshIds, verdicts);
+      model.apply(displayStates, selectedMeshIds, marks);
       invalidate();
     }
     // The places of a list are painted at once, without a fade: only colours change.
@@ -713,7 +713,7 @@ function Scene({
       model,
       states: displayStates,
       selected: selectedMeshIds,
-      verdicts,
+      marks,
       stageKey,
       turn: stageTurn?.request,
       paintKey: paint?.key,
@@ -961,7 +961,7 @@ function Scene({
         model.hit(camera, (x / size.width) * 2 - 1, 1 - (y / size.height) * 2)?.meshId ?? null,
       displayOf: (meshId) => model.displayOf(meshId) ?? null,
       marked: (meshId) => model.isMarked(meshId),
-      verdictOf: (meshId) => model.verdictOf(meshId),
+      markOf: (meshId) => model.markOf(meshId),
       project: (point) => {
         camera.updateMatrixWorld();
         const seen = new Vector3(...point).project(camera);

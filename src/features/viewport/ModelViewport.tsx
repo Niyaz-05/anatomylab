@@ -8,6 +8,7 @@ import { detailedModelArrived } from '@/features/models/open';
 import { clickInQuiz } from '@/features/quiz/open';
 import { useQuizStage } from '@/features/quiz/useQuizStage';
 import { useReducedMotion } from '@/features/settings/useReducedMotion';
+import { closeStudy } from '@/features/study/open';
 import { useStudyStage } from '@/features/study/useStudyStage';
 import { guestsOf, useImportedObjects } from '@/features/tools/importedObjects';
 import { actions, setCameraFramer, setCameraGestureFlusher } from '@/stores/actions';
@@ -335,6 +336,7 @@ export default function ModelViewport() {
   const quiz = useQuizStage();
   const stage = quiz ?? studyStage;
   const shownMeshIds = stage?.meshIds;
+  const fadedMeshIds = studyStage?.fadedMeshIds;
   const markedMeshIds = stage?.markedMeshIds;
   // The frame of the 3D view, once it is on the page.
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
@@ -342,9 +344,9 @@ export default function ModelViewport() {
   const displayStates = useMemo(
     () =>
       shownMeshIds
-        ? stageDisplayStates(shownMeshIds)
+        ? stageDisplayStates(shownMeshIds, fadedMeshIds)
         : createDisplayStates({ overrides, systems, others, region }),
-    [shownMeshIds, overrides, systems, others, region],
+    [shownMeshIds, fadedMeshIds, overrides, systems, others, region],
   );
   const selectedMeshIds = useMemo(
     () => (markedMeshIds ? new Set(markedMeshIds) : selectedMeshIdsOf(cutting ?? selectedIds)),
@@ -440,7 +442,7 @@ export default function ModelViewport() {
           fieldOfView={CAMERA_FOV}
           displayStates={displayStates}
           selectedMeshIds={selectedMeshIds}
-          verdicts={quiz?.verdicts}
+          marks={quiz ? quiz.verdicts : studyStage?.marks}
           pose={pose}
           moveRequest={moveRequest}
           pivot={pivot}
@@ -499,7 +501,9 @@ export default function ModelViewport() {
           failed={vessels.state.phase === 'error'}
           onCancel={() => {
             vessels.cancel();
-            switchOff(CARDIOVASCULAR_SYSTEM_ID, 'Hide Arterial and Venous');
+            // In the viewer of a muscle nothing was switched on: giving up leaves it (INT-163).
+            if (studyStage) closeStudy();
+            else switchOff(CARDIOVASCULAR_SYSTEM_ID, 'Hide Arterial and Venous');
           }}
           onRetry={vessels.retry}
         />

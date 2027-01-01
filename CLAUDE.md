@@ -124,6 +124,8 @@ site, without asking again.
   use `switchOf(node)` (`stores/visibility.ts`), never `node.systemId`, as the key (D-98). The list is
   `content-src/vascular/vessels.ts`; the meshes come from `pnpm models:vessels`, which moves the vessels
   of release 4.0 onto our skeleton (D-100), corrects names (D-101) and keeps them out of bones (D-102).
+- **Arteries of a muscle** (Phase 9, step B) is one more stage. Which artery feeds which muscle follows from
+  the text of its Quick Facts through `content-src/vascular/supply.ts` (D-104): change both together.
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on

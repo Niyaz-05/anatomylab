@@ -76,6 +76,7 @@ Three steps. Each is tested and goes live before the next one begins.
    Isolate Arterial Supply Path, with the list ARTERIAL SUPPLY. By a count of names, about 130 of
    the 221 muscles with Quick Facts have all their arteries in the data and about 40 have some of
    them. The others, mostly of the face and the buttocks, get no tab for now.
+   _Built: 109 have all of them, 43 have some, 67 have none and get no tab (D-104)._
 
 ### Step C: texts
 

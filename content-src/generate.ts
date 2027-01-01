@@ -1,5 +1,6 @@
 import { contentFromFacts, type FactsFile } from '../src/domain/content/facts';
 import type { NodeContent, RegionEntry } from '../src/domain/content/schema';
+import type { SupplyFile } from '../src/domain/content/supply';
 import { type ContentIndex, tabsOfContent } from '../src/domain/content/tabs';
 import type {
   AnatomyNode,
@@ -16,6 +17,7 @@ import { muscularSystem } from './muscular/muscles';
 import { appendicularSkeleton } from './skeletal/appendicular';
 import { axialSkeleton } from './skeletal/axial';
 import { BONE_TISSUE_ID, boneTissueRoot, boneTissueSpecs } from './tissue';
+import { ARTERIES_MISSING, BRANCHES_FROM, STEMS, SUPPLY_OF_TEXT } from './vascular/supply';
 import { cardiovascularSystem } from './vascular/vessels';
 
 const GENERATED_BY = 'pnpm content:build (content-src/build.ts) - do not edit by hand';
@@ -269,6 +271,60 @@ export function generateMuscleFacts(): FactsFile {
     },
     facts,
   };
+}
+
+/** Which arteries feed each muscle, from the words of its Quick Facts (F-53). */
+export function generateMuscleSupply(): SupplyFile {
+  const nodes = new Map(
+    generateCardiovascular()
+      .nodes.filter((node) => node.kind === 'artery')
+      .map((node) => [stripSide(node.id), node.name.replace(/ \((?:Left|Right)\)$/, '')]),
+  );
+  const nodeOf = (slug: string): string => {
+    const id = `artery.${slug}`;
+    if (!nodes.has(id)) throw new Error(`The model has no artery "${slug}"`);
+    return id;
+  };
+  const pathTo = (slug: string): string[] => {
+    const from: string[] = [];
+    for (let at = slug; !STEMS.has(at) || at === slug;) {
+      const before = BRANCHES_FROM[at];
+      if (!before) {
+        if (!STEMS.has(at)) throw new Error(`Nothing says where "${at}" branches from`);
+        break;
+      }
+      from.push(nodeOf(before));
+      at = before;
+    }
+    return from;
+  };
+  const arteries: SupplyFile['arteries'] = {};
+  const muscles: SupplyFile['muscles'] = {};
+  for (const node of generateMuscular().nodes) {
+    const text = node.kind === 'muscle' ? FACTS[node.id.split('.')[1] ?? '']?.[4] : undefined;
+    if (!text) continue;
+    const slugs = SUPPLY_OF_TEXT[text];
+    if (!slugs) throw new Error(`${node.id}: nothing says which arteries "${text}" are`);
+    muscles[stripSide(node.id)] = [...slugs];
+    for (const slug of slugs) {
+      const missing = ARTERIES_MISSING[slug];
+      arteries[slug] ??= missing
+        ? { name: missing, from: [] }
+        : { name: nodes.get(nodeOf(slug)) ?? slug, node: nodeOf(slug), from: pathTo(slug) };
+    }
+  }
+  return { schemaVersion: 1, generatedBy: GENERATED_BY, arteries, muscles };
+}
+
+export function formatSupply({ arteries, muscles, ...head }: SupplyFile): string {
+  const lines = (entries: object): string =>
+    Object.entries(entries)
+      .map(([key, value]) => `    ${JSON.stringify(key)}: ${JSON.stringify(value)}`)
+      .join(',\n');
+  return (
+    `${JSON.stringify(head, null, 2).replace(/\n}$/, '')},\n` +
+    `  "arteries": {\n${lines(arteries)}\n  },\n  "muscles": {\n${lines(muscles)}\n  }\n}\n`
+  );
 }
 
 export function formatFacts(file: FactsFile): string {

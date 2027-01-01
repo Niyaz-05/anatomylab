@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { AnatomyNode } from '@/domain/hierarchy/schema';
+import type { ViewDirection } from '@/viewer';
 import { type AttachmentItem, knownAttachments, loadAttachments } from './attachments';
+import { FROM_THE_FRONT } from './views';
 
 export type AttachmentsState =
   | { readonly status: 'loading' }
@@ -33,4 +35,11 @@ export function useAttachments(node: AnatomyNode | undefined): AttachmentsState 
   if (loaded?.id === node.id) return loaded.state;
   const items = knownAttachments(node.id);
   return items ? { status: 'ready', items } : LOADING;
+}
+
+/** The side a muscle is best looked at from, as it was measured (D-96); from the front until it is known. */
+export function useMuscleSide(node: AnatomyNode | undefined): ViewDirection {
+  const state = useAttachments(node);
+  const direction = state.status === 'ready' ? state.items[0]?.direction : undefined;
+  return direction ?? FROM_THE_FRONT;
 }

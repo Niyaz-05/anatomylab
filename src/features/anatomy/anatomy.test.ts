@@ -75,6 +75,7 @@ describe('anatomy data of the app', () => {
       'slices',
       'attachments',
       'models',
+      'arteries',
     ]);
     // A muscle none of whose joints can be moved yet (D-97).
     expect(tabsOf(table.require('muscle.iliacus.left'))).not.toContain('motion');

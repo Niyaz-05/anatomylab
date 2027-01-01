@@ -2,11 +2,12 @@ import { useMemo } from 'react';
 import { table } from '@/features/anatomy/anatomy';
 import { useNodeContent } from '@/features/anatomy/content';
 import type { StudyMode } from '@/stores/study';
+import { supplyStage } from './arteries';
 import { type AttachmentItem, attachmentStage } from './attachments';
 import { type MotionItem, motionStage } from './motion';
 import { paintOf, regionMeshIds, regionsOf } from './regions';
 import { isolateStage, type StudyStage } from './stage';
-import { useAttachments } from './useAttachments';
+import { useAttachments, useMuscleSide } from './useAttachments';
 import { useMotions } from './useMotions';
 
 const NO_ITEMS: readonly AttachmentItem[] = [];
@@ -28,6 +29,7 @@ export function useStudyStage(mode: StudyMode | null): StudyStage | null {
   const items = attached.status === 'ready' ? attached.items : NO_ITEMS;
   const moving = useMotions(mode?.kind === 'motion' ? node : undefined);
   const motions = moving.status === 'ready' ? moving.items : NO_MOTIONS;
+  const side = useMuscleSide(mode?.kind === 'arteries' ? node : undefined);
   return useMemo(() => {
     if (!mode || !node) return null;
     if (mode.kind === 'isolate') return isolateStage(node.id);
@@ -35,6 +37,7 @@ export function useStudyStage(mode: StudyMode | null): StudyStage | null {
     if (mode.kind === 'attachments') {
       return attachmentStage(node, items, mode.placeId, mode.bare);
     }
+    if (mode.kind === 'arteries') return supplyStage(node, mode.path, side, mode.bare);
     if (mode.kind === 'motion') return motionStage(node, motions, mode.motionId);
     const regions = regionsOf(node, content, mode.family);
     return {
@@ -44,5 +47,5 @@ export function useStudyStage(mode: StudyMode | null): StudyStage | null {
       markedMeshIds: [],
       paint: paintOf(node, regions, mode.regionId),
     };
-  }, [mode, node, content, items, motions]);
+  }, [mode, node, content, items, motions, side]);
 }

@@ -9,6 +9,7 @@ import { loadAnatomy } from '@/domain/hierarchy/load';
 import { type AnatomyNode, TREE_KINDS } from '@/domain/hierarchy/schema';
 import { contentKeyOf, stripSide } from '@/domain/ids';
 import { movingSlugs } from './motionFile';
+import { hasArteries } from './supplyFile';
 
 /**
  * The anatomy data of the app: the hierarchy and the content index, read from
@@ -152,6 +153,7 @@ export function tabsOf(node: AnatomyNode): TabId[] {
   const heads = headsOf(node);
   if (heads.length > 0) derived.push('attachments');
   if (heads.some((head) => movingSlugs.has(stripSide(head.id)))) derived.push('motion');
+  if (node.kind === 'muscle' && hasArteries(node.id)) derived.push('arteries');
   return getAvailableTabs({
     hasMeshes: node.kind !== 'system' && table.meshIds(node.id).length > 0,
     contentTabs: contentIndex.entries[contentKeyOf(node)]?.tabs,

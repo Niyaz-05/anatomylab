@@ -1,5 +1,6 @@
 import { table } from '@/features/anatomy/anatomy';
 import type { StudyMode } from '@/stores/study';
+import { ArteryViewer } from './ArteryViewer';
 import { AttachmentViewer } from './AttachmentViewer';
 import { IsolateMode } from './IsolateMode';
 import { MotionViewer } from './MotionViewer';
@@ -15,6 +16,8 @@ export function StudyScreen({ mode }: { mode: StudyMode }) {
   if (mode.kind === 'attachments') {
     return <AttachmentViewer node={node} placeId={mode.placeId} bare={mode.bare} />;
   }
+  if (mode.kind === 'arteries')
+    return <ArteryViewer node={node} path={mode.path} bare={mode.bare} />;
   if (mode.kind === 'motion') return <MotionViewer node={node} motionId={mode.motionId} />;
   return <RegionViewer node={node} family={mode.family} regionId={mode.regionId} />;
 }

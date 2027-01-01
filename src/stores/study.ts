@@ -12,6 +12,9 @@ import { create } from 'zustand';
 /** The lists of a bone whose entries are places on that bone. */
 export type RegionFamily = 'parts' | 'surfaces' | 'landmarks' | 'sutures' | 'craniometrics';
 
+/** The two ways to look at the arteries of a muscle (INT-172). */
+export type SupplyPath = 'isolate' | 'highlight';
+
 export type StudyMode =
   | { readonly kind: 'isolate'; readonly nodeId: string }
   | {
@@ -31,6 +34,14 @@ export type StudyMode =
     }
   /** A muscle at work: one of its movements. */
   | { readonly kind: 'motion'; readonly nodeId: string; readonly motionId: string }
+  /** What feeds a muscle with blood. */
+  | {
+      readonly kind: 'arteries';
+      readonly nodeId: string;
+      readonly path: SupplyPath;
+      /** The muscle is translucent, so that the arteries under it can be seen. */
+      readonly bare: boolean;
+    }
   | { readonly kind: 'slices'; readonly nodeId: string; readonly slice: number };
 
 /** A direction the view of a mode is sent to; `request` tells one sending from the next. */
@@ -45,12 +56,14 @@ export type RecentEntry =
   | { readonly nodeId: string; readonly regionId: string }
   | { readonly nodeId: string; readonly placeId: string }
   | { readonly nodeId: string; readonly motionId: string }
+  | { readonly nodeId: string; readonly path: SupplyPath }
   | { readonly nodeId: string; readonly slice: number };
 
 const recentOf = (mode: StudyMode | null): RecentEntry | null => {
   if (mode?.kind === 'regions') return { nodeId: mode.nodeId, regionId: mode.regionId };
   if (mode?.kind === 'attachments') return { nodeId: mode.nodeId, placeId: mode.placeId };
   if (mode?.kind === 'motion') return { nodeId: mode.nodeId, motionId: mode.motionId };
+  if (mode?.kind === 'arteries') return { nodeId: mode.nodeId, path: mode.path };
   if (mode?.kind === 'slices') return { nodeId: mode.nodeId, slice: mode.slice };
   return null;
 };
@@ -87,6 +100,8 @@ interface StudyState {
   setBare: (bare: boolean) => void;
   /** Shows another movement of the same muscle. */
   chooseMotion: (motionId: string) => void;
+  /** Shows the arteries of the same muscle the other way. */
+  choosePath: (path: SupplyPath) => void;
   chooseSlice: (slice: number) => void;
 }
 
@@ -137,11 +152,16 @@ export const useStudyStore = create<StudyState>()((set) => ({
   },
   setBare(bare) {
     set((state) =>
-      state.mode?.kind === 'attachments' ? { mode: { ...state.mode, bare } } : state,
+      state.mode?.kind === 'attachments' || state.mode?.kind === 'arteries'
+        ? { mode: { ...state.mode, bare } }
+        : state,
     );
   },
   chooseMotion(motionId) {
     set((state) => (state.mode?.kind === 'motion' ? { mode: { ...state.mode, motionId } } : state));
+  },
+  choosePath(path) {
+    set((state) => (state.mode?.kind === 'arteries' ? { mode: { ...state.mode, path } } : state));
   },
   chooseSlice(slice) {
     set((state) => (state.mode?.kind === 'slices' ? { mode: { ...state.mode, slice } } : state));

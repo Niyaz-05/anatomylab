@@ -6,10 +6,12 @@ import {
   formatContentIndex,
   formatFacts,
   formatNodesFile,
+  formatSupply,
   generateBoneTissue,
   generateCardiovascular,
   generateContentIndex,
   generateMuscleFacts,
+  generateMuscleSupply,
   generateMuscular,
   generateSkeletal,
   generateSystems,
@@ -23,6 +25,7 @@ import {
  *   content/hierarchy/cardiovascular.json  the heart, the arteries and the veins
  *   content/hierarchy/bone-tissue.json  the detailed model "Bone Tissue"
  *   content/facts/muscular.json      Quick Facts of the muscles, in one file
+ *   content/supply/muscular.json     which arteries feed each muscle
  *   content/index.json               which tabs each content file switches on
  */
 function main(): void {
@@ -48,6 +51,7 @@ function main(): void {
     [PATHS.cardiovascular, formatNodesFile(cardiovascular)],
     [PATHS.boneTissue, formatNodesFile(boneTissue)],
     [PATHS.muscleFacts, formatFacts(muscleFacts)],
+    [PATHS.muscleSupply, formatSupply(generateMuscleSupply())],
     [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents, muscleFacts))],
   ];
   for (const [path, text] of outputs) {

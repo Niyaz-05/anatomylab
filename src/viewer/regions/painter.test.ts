@@ -9,6 +9,7 @@ const THEME: ViewerTheme = {
   selection: '#3090ff',
   selectedFibres: { muscle: '#ff9900', tendon: '#ffee66' },
   verdict: { right: '#30c080', wrong: '#ff6050' },
+  supply: '#f050a0',
   bone: '#e0d8c0',
   cartilage: '#e8e8e0',
   jointCartilage: '#b0c0d0',

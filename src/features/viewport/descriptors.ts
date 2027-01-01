@@ -98,11 +98,17 @@ export function createDisplayStates({
  * everything else is not. What the user has hidden or faded in the main view
  * does not count here, and is as it was when the mode is left.
  */
-export function stageDisplayStates(meshIds: readonly string[]): Map<string, MeshDisplayState> {
+export function stageDisplayStates(
+  meshIds: readonly string[],
+  fadedMeshIds: readonly string[] = [],
+): Map<string, MeshDisplayState> {
   const shown = new Set(meshIds);
+  const faded = new Set(fadedMeshIds);
   const states = new Map<string, MeshDisplayState>();
   for (const node of structureNodes) {
-    for (const meshId of node.meshIds) if (!shown.has(meshId)) states.set(meshId, 'hidden');
+    for (const meshId of node.meshIds) {
+      if (!shown.has(meshId)) states.set(meshId, faded.has(meshId) ? 'faded' : 'hidden');
+    }
   }
   return states;
 }

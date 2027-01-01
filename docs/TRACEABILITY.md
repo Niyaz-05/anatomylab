@@ -305,33 +305,34 @@ The brief gives Phase 8 these references: DR-47 to DR-52 and F-49 to F-57; recor
 show them in INT-156 to INT-190. It was built in three steps: the muscles on the model, origin and
 insertion, and movement.
 
-| ID                            | What                                                                                   | Status                                                                                         |
-| ----------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| F-49, INT-156, INT-184        | Seven layers, from the deepest to the surface, with + and -                            | done (D-92); the layer of a muscle that no recording shows is ours                             |
-| F-50, INT-159, INT-182        | A chosen muscle is orange, its tendons yellow                                          | done in our own colours (D-91); where a tendon begins is an estimate                           |
-| INT-157, INT-158, INT-166     | The tree: regions, compartments, muscles, heads and parts                              | done; groups no recording opened follow Terminologia Anatomica                                 |
-| INT-160, INT-181, INT-182     | A click selects the part, with its Latin name, its tabs and its other names            | done for Description, Isolate, Slices and Models                                               |
-| F-54, INT-161                 | Quick Facts: origin, insertion, action, nerve, artery                                  | done in our own words, **not checked** by an anatomist (D-94); the longer sections are missing |
-| INT-176, INT-179, INT-180     | Fade and Hide uncover what lies below; the badge; one step for Undo each               | done                                                                                           |
-| INT-178                       | Isolate: the muscle in its own red with the bones it is attached to                    | done                                                                                           |
-| INT-188                       | A region keeps the layers                                                              | done                                                                                           |
-| F-57, DR-46                   | The download says how far it is and can be given up                                    | done (D-93)                                                                                    |
-| F-52, DR-50, INT-164          | Origin and insertion on the bones                                                      | done (D-95); where a place lies is measured on the model and approximate (D-96)                |
-| F-51, DR-51, INT-162, INT-163 | Movement: list, player, slider, angle, range of motion                                 | done for elbow, forearm, shoulder and knee (D-97); the other joints do not move yet            |
-| F-53, F-55                    | Nerves and arteries of a muscle; the detailed models Skeletal Muscle, Fiber and Tendon | not begun: they need the later systems and models of their own                                 |
+| ID                            | What                                                                                                 | Status                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| F-49, INT-156, INT-184        | Seven layers, from the deepest to the surface, with + and -                                          | done (D-92); the layer of a muscle that no recording shows is ours                             |
+| F-50, INT-159, INT-182        | A chosen muscle is orange, its tendons yellow                                                        | done in our own colours (D-91); where a tendon begins is an estimate                           |
+| INT-157, INT-158, INT-166     | The tree: regions, compartments, muscles, heads and parts                                            | done; groups no recording opened follow Terminologia Anatomica                                 |
+| INT-160, INT-181, INT-182     | A click selects the part, with its Latin name, its tabs and its other names                          | done for Description, Isolate, Slices and Models                                               |
+| F-54, INT-161                 | Quick Facts: origin, insertion, action, nerve, artery                                                | done in our own words, **not checked** by an anatomist (D-94); the longer sections are missing |
+| INT-176, INT-179, INT-180     | Fade and Hide uncover what lies below; the badge; one step for Undo each                             | done                                                                                           |
+| INT-178                       | Isolate: the muscle in its own red with the bones it is attached to                                  | done                                                                                           |
+| INT-188                       | A region keeps the layers                                                                            | done                                                                                           |
+| F-57, DR-46                   | The download says how far it is and can be given up                                                  | done (D-93)                                                                                    |
+| F-52, DR-50, INT-164          | Origin and insertion on the bones                                                                    | done (D-95); where a place lies is measured on the model and approximate (D-96)                |
+| F-51, DR-51, INT-162, INT-163 | Movement: list, player, slider, angle, range of motion                                               | done for elbow, forearm, shoulder and knee (D-97); the other joints do not move yet            |
+| F-53, F-55                    | Nerves of a muscle (its arteries: section 12); the detailed models Skeletal Muscle, Fiber and Tendon | not begun: they need the later systems and models of their own                                 |
 
 ## 12. Phase 9: the heart, the arteries and the veins
 
-Built in three steps (`docs/PHASE_9_PLAN.md`). Step A, the vessels on the model, is done.
+Built in three steps (`docs/PHASE_9_PLAN.md`). Steps A and B, the vessels on the model and the
+arteries of a muscle, are done.
 
-| ID                   | What                                                            | Status                                                |
-| -------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
-| ADD-06, INT-157      | One root, Cardiovascular System, for two buttons                | done (D-98); the order of the tree below it is ours   |
-| F-31, INT-051        | Arterial and Venous with five layers each                       | done (D-99); which vessel lies in which layer is ours |
-| F-57, DR-46          | The download says how far it is and can be given up             | done, as for the muscles (D-93)                       |
-| —                    | A vessel is chosen, named, hidden, faded, isolated and searched | done; no recording shows a chosen vessel              |
-| F-53, DR-50, INT-172 | Arteries of a muscle                                            | step B, not begun                                     |
-| —                    | Quick Facts of the vessels                                      | step C, not begun                                     |
+| ID                   | What                                                            | Status                                                        |
+| -------------------- | --------------------------------------------------------------- | ------------------------------------------------------------- |
+| ADD-06, INT-157      | One root, Cardiovascular System, for two buttons                | done (D-98); the order of the tree below it is ours           |
+| F-31, INT-051        | Arterial and Venous with five layers each                       | done (D-99); which vessel lies in which layer is ours         |
+| F-57, DR-46          | The download says how far it is and can be given up             | done, as for the muscles (D-93)                               |
+| —                    | A vessel is chosen, named, hidden, faded, isolated and searched | done; no recording shows a chosen vessel                      |
+| F-53, DR-50, INT-172 | Arteries of a muscle                                            | done (D-104) for the 152 muscles whose arteries the model has |
+| —                    | Quick Facts of the vessels                                      | step C, not begun                                             |
 
 ## 13. Deferred to later phases (nothing built)
 
@@ -340,4 +341,4 @@ Built in three steps (`docs/PHASE_9_PLAN.md`). Step A, the vessels on the model,
 | 5 · tools                 | F-36 and F-38b (Fracture, Growth, Spurs, Pain): waiting for the owner                       |
 | 6 · what is still missing | DR-12 (a female body), DR-07; recordings of the names, real videos, further detailed models |
 | 7 · what is still missing | questions written by the user; a check by an anatomist                                      |
-| 8 · what is still missing | F-53, F-55, and F-51 for the other joints; see section 11                                   |
+| 8 · what is still missing | F-53 (nerves), F-55, and F-51 for the other joints; see section 11                          |

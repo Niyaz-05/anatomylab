@@ -1,0 +1,271 @@
+/**
+ * Which arteries of the model feed a muscle (F-53, INT-172). The text of the
+ * Quick Facts says it in words; here every such text is taken apart into
+ * arteries. The facts are our own and nobody with training has checked them
+ * (D-94), so the same is true of this list.
+ */
+
+/** Texts of the Quick Facts, each with its arteries: the slug of one in the model, or a name of ARTERIES_MISSING. */
+export const SUPPLY_OF_TEXT: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  Object.entries({
+    'Anterior interosseous and ulnar arteries': 'anterior-interosseous-artery ulnar-artery',
+    'Anterior interosseous artery': 'anterior-interosseous-artery',
+    'Anterior tibial artery': 'anterior-tibial-artery',
+    'Ascending cervical and ascending pharyngeal arteries':
+      'ascending-cervical-artery ascending-pharyngeal-artery',
+    'Ascending cervical and superficial cervical arteries':
+      'ascending-cervical-artery superficial-cervical-artery',
+    'Ascending cervical artery': 'ascending-cervical-artery',
+    'Brachial and radial recurrent arteries': 'brachial-artery radial-recurrent-artery',
+    'Branches of the brachial artery': 'brachial-artery',
+    'Branches of the facial artery': 'facial-artery',
+    'Branches of the facial, superficial temporal and ophthalmic arteries':
+      'facial-artery superficial-temporal-artery ophthalmic-artery',
+    'Branches of the femoral artery': 'femoral-artery',
+    'Branches of the inferior gluteal artery': 'inferior-gluteal-artery',
+    'Branches of the internal pudendal and inferior gluteal arteries':
+      'internal-pudendal-artery inferior-gluteal-artery',
+    'Branches of the ophthalmic and facial arteries': 'ophthalmic-artery facial-artery',
+    'Buccal and facial arteries': 'buccal-artery facial-artery',
+    'Circumflex scapular and posterior circumflex humeral arteries':
+      'circumflex-scapular-artery posterior-circumflex-humeral-artery',
+    'Circumflex scapular and thoracodorsal arteries':
+      'circumflex-scapular-artery thoracodorsal-artery',
+    'Clavicular branch of the thoraco-acromial artery':
+      'clavicular-branch-of-thoraco-acromial-artery',
+    'Deep brachial and recurrent interosseous arteries':
+      'deep-brachial-artery recurrent-interosseous-artery',
+    'Deep brachial artery': 'deep-brachial-artery',
+    'Deep cervical, vertebral and occipital arteries':
+      'deep-cervical-artery vertebral-artery occipital-artery',
+    'Deep femoral and obturator arteries': 'deep-femoral-artery obturator-artery',
+    'Deep palmar arch': 'deep-palmar-arch',
+    'Deep palmar branch of the ulnar artery': 'deep-palmar-branch-of-ulnar-artery',
+    'Deep plantar arch': 'deep-plantar-arch',
+    'Deep temporal and middle temporal arteries': 'deep-temporal-arteries middle-temporal-artery',
+    'Deltoid branch of the thoraco-acromial artery': 'deltoid-branch-of-thoraco-acromial-artery',
+    'Dorsal and palmar metacarpal arteries':
+      'dorsal-metacarpal-arteries palmar-metacarpal-arteries',
+    'Dorsal and plantar metatarsal arteries':
+      'dorsal-metatarsal-arteries plantar-metatarsal-arteries',
+    'Dorsal branches of the posterior intercostal and lumbar arteries':
+      'posterior-intercostal-arteries lumbar-arteries',
+    'Dorsal scapular artery': 'dorsal-scapular-artery',
+    'Dorsalis pedis artery': 'dorsalis-pedis-artery',
+    'Facial and infraorbital arteries': 'facial-artery infraorbital-artery',
+    'Facial and occipital arteries': 'facial-artery occipital-artery',
+    'Facial and transverse facial arteries': 'facial-artery transverse-facial-artery',
+    'Facial artery': 'facial-artery',
+    'Femoral and descending genicular arteries': 'femoral-artery descending-genicular-artery',
+    'Fibular and anterior tibial arteries': 'fibular-artery anterior-tibial-artery',
+    'Fibular artery': 'fibular-artery',
+    'Iliolumbar artery': 'iliolumbar-artery',
+    'Inferior and superior gluteal arteries': 'inferior-gluteal-artery superior-gluteal-artery',
+    'Inferior and superior phrenic, musculophrenic and pericardiacophrenic arteries':
+      'inferior-phrenic-artery superior-phrenic-arteries musculophrenic-artery pericardiacophrenic-artery',
+    'Inferior epigastric artery': 'inferior-epigastric-artery',
+    'Inferior genicular arteries':
+      'inferior-lateral-genicular-artery inferior-medial-genicular-artery',
+    'Inferior gluteal artery': 'inferior-gluteal-artery',
+    'Inferior labial and mental arteries': 'inferior-labial-artery mental-artery',
+    'Inferior labial artery': 'inferior-labial-artery',
+    'Inferior rectal artery': 'inferior-rectal-artery',
+    'Inferior thyroid and vertebral arteries': 'inferior-thyroid-artery vertebral-artery',
+    'Inferior thyroid, vertebral and ascending pharyngeal arteries':
+      'inferior-thyroid-artery vertebral-artery ascending-pharyngeal-artery',
+    'Intercostal arteries': 'posterior-intercostal-arteries',
+    'Internal pudendal and obturator arteries': 'internal-pudendal-artery obturator-artery',
+    'Internal thoracic artery': 'internal-thoracic-artery',
+    'Lateral circumflex femoral and deep femoral arteries':
+      'lateral-circumflex-femoral-artery deep-femoral-artery',
+    'Lateral circumflex femoral and superior gluteal arteries':
+      'lateral-circumflex-femoral-artery superior-gluteal-artery',
+    'Lateral circumflex femoral artery': 'lateral-circumflex-femoral-artery',
+    'Lateral plantar artery': 'lateral-plantar-artery',
+    'Lateral thoracic and thoracodorsal arteries': 'lateral-thoracic-artery thoracodorsal-artery',
+    'Lower posterior intercostal, epigastric and deep circumflex iliac arteries':
+      'posterior-intercostal-arteries superior-epigastric-artery inferior-epigastric-artery deep-circumflex-iliac-artery',
+    'Lower posterior intercostal, subcostal and deep circumflex iliac arteries':
+      'posterior-intercostal-arteries subcostal-artery deep-circumflex-iliac-artery',
+    'Lumbar and iliolumbar arteries': 'lumbar-arteries iliolumbar-artery',
+    'Masseteric artery': 'masseteric-artery',
+    'Masseteric artery and branches of the facial artery': 'masseteric-artery facial-artery',
+    'Medial and lateral plantar arteries': 'medial-plantar-artery lateral-plantar-artery',
+    'Medial circumflex femoral and obturator arteries':
+      'medial-circumflex-femoral-artery obturator-artery',
+    'Medial circumflex femoral artery': 'medial-circumflex-femoral-artery',
+    'Medial plantar artery': 'medial-plantar-artery',
+    'Mylohyoid and submental arteries': 'mylohyoid-artery submental-artery',
+    'Obturator and medial circumflex femoral arteries':
+      'obturator-artery medial-circumflex-femoral-artery',
+    'Obturator, deep femoral and popliteal arteries':
+      'obturator-artery deep-femoral-artery popliteal-artery',
+    'Occipital and posterior auricular arteries': 'occipital-artery posterior-auricular-artery',
+    'Occipital and superior thyroid arteries': 'occipital-artery superior-thyroid-artery',
+    'Palmar metacarpal arteries': 'palmar-metacarpal-arteries',
+    'Pectoral branches of the thoraco-acromial and internal thoracic arteries':
+      'pectoral-branch-of-thoraco-acromial-artery internal-thoracic-artery',
+    'Pectoral branches of the thoraco-acromial artery':
+      'pectoral-branch-of-thoraco-acromial-artery',
+    'Perforating branches of the deep femoral artery': 'perforating-arteries-of-thigh',
+    'Plantar metatarsal arteries': 'plantar-metatarsal-arteries',
+    'Posterior auricular and occipital arteries': 'posterior-auricular-artery occipital-artery',
+    'Posterior circumflex humeral artery': 'posterior-circumflex-humeral-artery',
+    'Posterior intercostal and subcostal arteries':
+      'posterior-intercostal-arteries subcostal-artery',
+    'Posterior intercostal arteries': 'posterior-intercostal-arteries',
+    'Posterior interosseous and ulnar arteries': 'posterior-interosseous-artery ulnar-artery',
+    'Posterior interosseous artery': 'posterior-interosseous-artery',
+    'Posterior tibial and fibular arteries': 'posterior-tibial-artery fibular-artery',
+    'Posterior tibial artery': 'posterior-tibial-artery',
+    'Pterygoid branches of the maxillary artery': 'pterygoid-branches-of-maxillary-artery',
+    'Radial and radial recurrent arteries': 'radial-artery radial-recurrent-artery',
+    'Radial recurrent and posterior interosseous arteries':
+      'radial-recurrent-artery posterior-interosseous-artery',
+    'Radial recurrent artery': 'radial-recurrent-artery',
+    'Sublingual artery': 'sublingual-artery',
+    'Submental and suprascapular arteries': 'submental-artery suprascapular-artery',
+    'Submental artery': 'submental-artery',
+    'Subscapular and suprascapular arteries': 'subscapular-artery suprascapular-artery',
+    'Superficial and deep palmar arches': 'superficial-palmar-arch deep-palmar-arch',
+    'Superficial palmar branch of the radial artery': 'superficial-palmar-branch-of-radial-artery',
+    'Superficial temporal and occipital arteries': 'superficial-temporal-artery occipital-artery',
+    'Superficial temporal artery': 'superficial-temporal-artery',
+    'Superior and inferior epigastric arteries':
+      'superior-epigastric-artery inferior-epigastric-artery',
+    'Superior and inferior gluteal arteries': 'superior-gluteal-artery inferior-gluteal-artery',
+    'Superior and inferior labial arteries': 'superior-labial-artery inferior-labial-artery',
+    'Superior and inferior thyroid arteries': 'superior-thyroid-artery inferior-thyroid-artery',
+    'Superior gluteal artery': 'superior-gluteal-artery',
+    'Superior labial and infraorbital arteries': 'superior-labial-artery infraorbital-artery',
+    'Superior labial artery': 'superior-labial-artery',
+    'Superior thyroid artery': 'superior-thyroid-artery',
+    'Supraorbital and supratrochlear arteries': 'supraorbital-artery supratrochlear-artery',
+    'Suprascapular and circumflex scapular arteries':
+      'suprascapular-artery circumflex-scapular-artery',
+    'Suprascapular artery': 'suprascapular-artery',
+    'Sural and popliteal arteries': 'sural-arteries popliteal-artery',
+    'Sural arteries': 'sural-arteries',
+    'Thoracodorsal artery': 'thoracodorsal-artery',
+    'Transverse cervical and dorsal scapular arteries':
+      'transverse-cervical-artery dorsal-scapular-artery',
+    'Transverse cervical and occipital arteries': 'transverse-cervical-artery occipital-artery',
+    'Ulnar and radial arteries': 'ulnar-artery radial-artery',
+    'Ulnar artery': 'ulnar-artery',
+    'Vertebral and ascending pharyngeal arteries': 'vertebral-artery ascending-pharyngeal-artery',
+    'Vertebral and occipital arteries': 'vertebral-artery occipital-artery',
+  }).map(([text, slugs]) => [text, slugs.split(' ')]),
+);
+
+/** Arteries the data set does not have (D-103). They are named in the list and marked as missing. */
+export const ARTERIES_MISSING: Readonly<Record<string, string>> = {
+  'ascending-cervical-artery': 'Ascending Cervical Artery',
+  'ascending-pharyngeal-artery': 'Ascending Pharyngeal Artery',
+  'buccal-artery': 'Buccal Artery',
+  'clavicular-branch-of-thoraco-acromial-artery': 'Clavicular Branch of Thoraco-Acromial Artery',
+  'deep-circumflex-iliac-artery': 'Deep Circumflex Iliac Artery',
+  'deep-palmar-branch-of-ulnar-artery': 'Deep Palmar Branch of Ulnar Artery',
+  'deep-temporal-arteries': 'Deep Temporal Arteries',
+  'dorsal-metatarsal-arteries': 'Dorsal Metatarsal Arteries',
+  'facial-artery': 'Facial Artery',
+  'iliolumbar-artery': 'Iliolumbar Artery',
+  'inferior-gluteal-artery': 'Inferior Gluteal Artery',
+  'inferior-labial-artery': 'Inferior Labial Artery',
+  'inferior-rectal-artery': 'Inferior Rectal Artery',
+  'infraorbital-artery': 'Infraorbital Artery',
+  'internal-pudendal-artery': 'Internal Pudendal Artery',
+  'masseteric-artery': 'Masseteric Artery',
+  'medial-circumflex-femoral-artery': 'Medial Circumflex Femoral Artery',
+  'mental-artery': 'Mental Artery',
+  'middle-temporal-artery': 'Middle Temporal Artery',
+  'mylohyoid-artery': 'Mylohyoid Artery',
+  'obturator-artery': 'Obturator Artery',
+  'occipital-artery': 'Occipital Artery',
+  'pericardiacophrenic-artery': 'Pericardiacophrenic Artery',
+  'posterior-auricular-artery': 'Posterior Auricular Artery',
+  'posterior-interosseous-artery': 'Posterior Interosseous Artery',
+  'pterygoid-branches-of-maxillary-artery': 'Pterygoid Branches of Maxillary Artery',
+  'sublingual-artery': 'Sublingual Artery',
+  'submental-artery': 'Submental Artery',
+  'superficial-palmar-branch-of-radial-artery': 'Superficial Palmar Branch of Radial Artery',
+  'superficial-temporal-artery': 'Superficial Temporal Artery',
+  'superior-gluteal-artery': 'Superior Gluteal Artery',
+  'superior-labial-artery': 'Superior Labial Artery',
+  'superior-phrenic-arteries': 'Superior Phrenic Arteries',
+  'superior-thyroid-artery': 'Superior Thyroid Artery',
+  'supraorbital-artery': 'Supraorbital Artery',
+  'supratrochlear-artery': 'Supratrochlear Artery',
+  'sural-arteries': 'Sural Arteries',
+  'transverse-facial-artery': 'Transverse Facial Artery',
+};
+
+/** The artery each one branches from, as in textbooks. What it ends at is a large artery, listed in STEMS. */
+export const BRANCHES_FROM: Readonly<Record<string, string>> = {
+  'anterior-interosseous-artery': 'common-interosseous-artery',
+  'circumflex-scapular-artery': 'subscapular-artery',
+  'common-interosseous-artery': 'ulnar-artery',
+  'costocervical-trunk': 'subclavian-artery',
+  'deep-brachial-artery': 'brachial-artery',
+  'deep-cervical-artery': 'costocervical-trunk',
+  'deep-femoral-artery': 'femoral-artery',
+  'deep-palmar-arch': 'radial-artery',
+  'deep-plantar-arch': 'lateral-plantar-artery',
+  'deltoid-branch-of-thoraco-acromial-artery': 'thoraco-acromial-artery',
+  'descending-genicular-artery': 'femoral-artery',
+  'dorsal-carpal-branch-of-radial-artery': 'radial-artery',
+  'dorsal-metacarpal-arteries': 'dorsal-carpal-branch-of-radial-artery',
+  'dorsal-scapular-artery': 'subclavian-artery',
+  'dorsalis-pedis-artery': 'anterior-tibial-artery',
+  'fibular-artery': 'posterior-tibial-artery',
+  'inferior-epigastric-artery': 'external-iliac-artery',
+  'inferior-lateral-genicular-artery': 'popliteal-artery',
+  'inferior-medial-genicular-artery': 'popliteal-artery',
+  'inferior-phrenic-artery': 'abdominal-aorta',
+  'inferior-thyroid-artery': 'thyrocervical-trunk',
+  'internal-thoracic-artery': 'subclavian-artery',
+  'lateral-circumflex-femoral-artery': 'deep-femoral-artery',
+  'lateral-plantar-artery': 'posterior-tibial-artery',
+  'lateral-thoracic-artery': 'axillary-artery',
+  'lumbar-arteries': 'abdominal-aorta',
+  'medial-plantar-artery': 'posterior-tibial-artery',
+  'musculophrenic-artery': 'internal-thoracic-artery',
+  'ophthalmic-artery': 'internal-carotid-artery',
+  'palmar-metacarpal-arteries': 'deep-palmar-arch',
+  'pectoral-branch-of-thoraco-acromial-artery': 'thoraco-acromial-artery',
+  'perforating-arteries-of-thigh': 'deep-femoral-artery',
+  'plantar-metatarsal-arteries': 'deep-plantar-arch',
+  'posterior-circumflex-humeral-artery': 'axillary-artery',
+  'posterior-intercostal-arteries': 'thoracic-aorta',
+  'radial-recurrent-artery': 'radial-artery',
+  // From the posterior interosseous artery, which the data set lacks.
+  'recurrent-interosseous-artery': 'common-interosseous-artery',
+  'subcostal-artery': 'thoracic-aorta',
+  'subscapular-artery': 'axillary-artery',
+  'superficial-cervical-artery': 'transverse-cervical-artery',
+  'superficial-palmar-arch': 'ulnar-artery',
+  'superior-epigastric-artery': 'internal-thoracic-artery',
+  'suprascapular-artery': 'thyrocervical-trunk',
+  'thoraco-acromial-artery': 'axillary-artery',
+  'thoracodorsal-artery': 'subscapular-artery',
+  'thyrocervical-trunk': 'subclavian-artery',
+  'transverse-cervical-artery': 'thyrocervical-trunk',
+  'vertebral-artery': 'subclavian-artery',
+};
+
+/** The large arteries a path begins with, and the ones that are large enough to begin with themselves. */
+export const STEMS: ReadonlySet<string> = new Set([
+  'abdominal-aorta',
+  'anterior-tibial-artery',
+  'axillary-artery',
+  'brachial-artery',
+  'external-iliac-artery',
+  'femoral-artery',
+  'internal-carotid-artery',
+  'internal-thoracic-artery',
+  'popliteal-artery',
+  'posterior-tibial-artery',
+  'radial-artery',
+  'subclavian-artery',
+  'thoracic-aorta',
+  'ulnar-artery',
+]);

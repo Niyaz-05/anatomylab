@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createNodeTable } from '../../src/domain/hierarchy/nodeTable';
 import { validateHierarchy } from '../../src/domain/hierarchy/validate';
-import { generateCardiovascular, generateSkeletal, generateSystems } from '../generate';
+import {
+  generateCardiovascular,
+  generateMuscleFacts,
+  generateMuscleSupply,
+  generateSkeletal,
+  generateSystems,
+} from '../generate';
 import { VESSEL_PARTS } from './vessels';
 
 const systems = generateSystems();
@@ -56,5 +62,35 @@ describe('generated cardiovascular hierarchy', () => {
       const key = node.id.replace(/\.(left|right)$/, '');
       expect(VESSEL_PARTS.get(key)?.length ?? 0, node.id).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('the arteries of the muscles (F-53)', () => {
+  const supply = generateMuscleSupply();
+
+  it('has arteries for every muscle whose facts name some', () => {
+    const facts = generateMuscleFacts().facts;
+    const named = Object.keys(facts).filter(
+      (key) => key.startsWith('muscle.') && facts[key]?.arterialSupply,
+    );
+    expect(Object.keys(supply.muscles).sort()).toEqual(named.sort());
+  });
+
+  it('points at arteries of the model only, and says which the model lacks', () => {
+    const inModel = (key: string): boolean =>
+      [key, `${key}.left`, `${key}.right`].some((id) => table.has(id));
+    for (const [slug, { node, from }] of Object.entries(supply.arteries)) {
+      for (const key of [...(node ? [node] : []), ...from]) expect(inModel(key), key).toBe(true);
+      if (!node) expect(inModel(`artery.${slug}`), slug).toBe(false);
+    }
+  });
+
+  it('leads every branch back to a large artery', () => {
+    expect(supply.arteries['plantar-metatarsal-arteries']?.from).toEqual([
+      'artery.deep-plantar-arch',
+      'artery.lateral-plantar-artery',
+      'artery.posterior-tibial-artery',
+    ]);
+    expect(supply.arteries['femoral-artery']?.from).toEqual([]);
   });
 });

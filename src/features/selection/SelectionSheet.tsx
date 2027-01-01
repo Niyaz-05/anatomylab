@@ -7,6 +7,7 @@ import type { AnatomyNode } from '@/domain/hierarchy/schema';
 import { tabsOf } from '@/features/anatomy/anatomy';
 import { ClinicalList } from '@/features/media/ClinicalList';
 import { ModelsTab } from '@/features/models/ModelsTab';
+import { ArteryList } from '@/features/study/ArteryList';
 import { AttachmentList } from '@/features/study/AttachmentList';
 import { openStudy, tabNamed } from '@/features/study/open';
 import { MotionList } from '@/features/study/MotionList';
@@ -107,6 +108,8 @@ export function SelectionSheet({ node, placement }: SelectionSheetProps) {
         <MotionList node={node} />
       ) : shown === 'attachments' ? (
         <AttachmentList node={node} />
+      ) : shown === 'arteries' ? (
+        <ArteryList node={node} />
       ) : shown === 'models' ? (
         <ModelsTab node={node} />
       ) : isClinicalTab(shown) ? (

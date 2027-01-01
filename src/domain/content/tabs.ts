@@ -15,6 +15,7 @@ export const TAB_IDS = [
   'slices',
   'attachments',
   'models',
+  'arteries',
   'sutures',
   'craniometrics',
   'treatments',
@@ -36,6 +37,7 @@ export const TAB_LABELS: Readonly<Record<TabId, string>> = {
   // As the reference calls it: origin and insertion (INT-164).
   attachments: 'O/I',
   models: 'Models',
+  arteries: 'Arteries',
   sutures: 'Sutures',
   craniometrics: 'Craniometrics',
   treatments: 'Treatments',
@@ -60,6 +62,8 @@ export function tabsOfContent(content: NodeContent): TabId[] {
     // Measured on the model as well (attachments.ts).
     attachments: false,
     models: content.relatedModels.length > 0,
+    // Said by the list of what feeds each muscle (supply.ts).
+    arteries: false,
     sutures: content.sutures.length > 0,
     craniometrics: content.craniometricPoints.length > 0,
     treatments: content.treatments.length > 0,

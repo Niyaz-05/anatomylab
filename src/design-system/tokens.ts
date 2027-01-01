@@ -19,6 +19,8 @@ export const viewportTokens = {
    * and the panel beside it names both (never by colour alone). Our own values.
    */
   verdict: { right: '#2fc27f', wrong: '#ff5f50' },
+  /** The arteries that feed the muscle in view: neither the red of an artery nor a colour of the selection. Our own value. */
+  supply: '#f0509c',
   /** Materials of the 3D view: bone ivory, cartilage, enamel. Our own values. */
   bone: '#e3dbc8',
   /** Cartilage that is a structure of its own (costal cartilage): pale, a little cooler than bone. */

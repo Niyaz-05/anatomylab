@@ -5,10 +5,12 @@ import {
   formatContentIndex,
   formatFacts,
   formatNodesFile,
+  formatSupply,
   generateBoneTissue,
   generateCardiovascular,
   generateContentIndex,
   generateMuscleFacts,
+  generateMuscleSupply,
   generateMuscular,
   generateSkeletal,
   generateSystems,
@@ -92,6 +94,7 @@ export function checkContent(): CheckIssue[] {
     [PATHS.cardiovascular, formatNodesFile(cardiovascular)],
     [PATHS.boneTissue, formatNodesFile(boneTissue)],
     [PATHS.muscleFacts, formatFacts(muscleFacts)],
+    [PATHS.muscleSupply, formatSupply(generateMuscleSupply())],
     [PATHS.contentIndex, formatContentIndex(generateContentIndex(contents.items, muscleFacts))],
   ];
   for (const [path, expected] of generated) {

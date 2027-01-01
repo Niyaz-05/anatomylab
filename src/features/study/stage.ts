@@ -1,6 +1,6 @@
 import { table } from '@/features/anatomy/anatomy';
 import { structureIdsOf, visibilityIdsOf } from '@/features/anatomy/visibility';
-import type { StageMotion, StagePaint, ViewDirection } from '@/viewer';
+import type { Mark, StageMotion, StagePaint, ViewDirection } from '@/viewer';
 
 /**
  * What the 3D view shows while a study mode is open: the stage. The view is
@@ -12,6 +12,10 @@ export interface StudyStage {
   readonly key: string;
   /** The meshes in view. Everything else is out of view while the mode is open. */
   readonly meshIds: readonly string[];
+  /** Meshes that are in view as well, but translucent. */
+  readonly fadedMeshIds?: readonly string[] | undefined;
+  /** Meshes in a colour that says something of its own, such as the arteries of a muscle. */
+  readonly marks?: ReadonlyMap<string, Mark> | undefined;
   /** The meshes that keep the colour of the selection. */
   readonly markedMeshIds: readonly string[];
   /** The places painted on the stage: those of one list of a bone (see regions.ts). */

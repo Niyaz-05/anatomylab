@@ -38,6 +38,8 @@ export type MeshDisplayState = 'visible' | 'faded' | 'hidden';
 
 /** What an answer has turned out to be: a mesh can be marked with it in place of the selection. */
 export type Verdict = 'right' | 'wrong';
+/** What the colour of a mesh can say: a verdict, or that an artery feeds the muscle in view. */
+export type Mark = Verdict | 'supply';
 
 export type Vec3Tuple = readonly [number, number, number];
 
@@ -249,6 +251,8 @@ export interface ViewerTheme {
   /** A selected muscle: its red part and its tendons. */
   readonly selectedFibres: Readonly<Record<FibredRole, string>>;
   readonly verdict: Readonly<Record<Verdict, string>>;
+  /** The arteries that feed a muscle. */
+  readonly supply: string;
   readonly bone: string;
   /** Cartilage that is a mesh of its own, such as a costal cartilage. */
   readonly cartilage: string;
@@ -388,7 +392,7 @@ export interface ViewerDebugApi {
   /** Whether the mesh is drawn in the colour of the selection at the moment. */
   marked(meshId: string): boolean;
   /** Whether the mesh is marked as a right or a wrong answer at the moment. */
-  verdictOf(meshId: string): Verdict | null;
+  markOf(meshId: string): Mark | null;
   /** How much of a mesh is left after the cuts, 0 to 1, by the area of its surface. */
   leftOf(meshId: string): number | null;
   /** Where a point of the model is drawn (CSS pixels from the top-left corner of the canvas); null behind the eye. */

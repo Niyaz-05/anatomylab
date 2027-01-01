@@ -1758,6 +1758,22 @@ shows the layers one by one, a chosen vessel, or the system opened in the tree.
   them. Whether we draw them ourselves is for the owner to decide.
 - A region shows bones and muscles only, as before; vessels do not appear in it yet.
 
+### D-104 The arteries of a muscle
+
+- The tab **Arteries** of a muscle has the two rows of the reference, Isolate and Highlight Arterial
+  Supply Path, and its viewer the list ARTERIAL SUPPLY (F-53, INT-172).
+- **Which arteries** comes from the line "Arterial supply" of the Quick Facts of the muscle
+  (`content-src/vascular/supply.ts` gives the artery for each of its texts), so that the text and the
+  picture cannot disagree. Like those facts it is **not checked by an anatomist**.
+- The arteries of the muscle are pink, the larger ones that lead to them red, back to a large trunk.
+- **A muscle has the tab when the model has at least one of its arteries**: 152 of 219 muscles (109
+  with all of them, 43 with some). An artery the model lacks is still in the list, with "(not in the
+  model)", and a line below says so.
+- **Highlight** makes the skeleton and the outer two layers of muscles translucent. With all seven
+  layers the body became a solid red.
+- **See through the muscle** makes the muscle itself translucent, because most arteries run under it.
+- Cancel of the download leaves the viewer: without the vessels it has nothing to show.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
@@ -1867,6 +1883,7 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-99  | **Which vessel lies in which of the five layers; the colours of the pulmonary vessels**                                                           | Only the number of layers was read                                                                                  |
 | D-101 | **Corrected names of seventeen files; the mirrored arteries of the left sole**                                                                    | Errors and a gap of the data set                                                                                    |
 | D-102 | **Vessels pushed out of bones; three computed pieces on each side**                                                                               | A consequence of moving them                                                                                        |
+| D-104 | **Which muscles have the tab Arteries, the vessels that lead there, "not in the model", "See through the muscle"**                                | One muscle was recorded, seen from one side (INT-172)                                                               |
 
 ## Open questions
 

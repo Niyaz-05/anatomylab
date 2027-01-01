@@ -15,6 +15,7 @@ export const PATHS = {
   boneTissue: join(ROOT, 'content', 'hierarchy', 'bone-tissue.json'),
   muscleFacts: join(ROOT, 'content', 'facts', 'muscular.json'),
   muscleAttachments: join(ROOT, 'content', 'attachments', 'muscular.json'),
+  muscleSupply: join(ROOT, 'content', 'supply', 'muscular.json'),
   motions: join(ROOT, 'content', 'motions', 'muscular.json'),
   contentIndex: join(ROOT, 'content', 'index.json'),
   nodes: join(ROOT, 'content', 'nodes'),

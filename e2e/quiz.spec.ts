@@ -21,7 +21,7 @@ import {
 const stageKey = (page: Page): Promise<string | null> =>
   page.evaluate(() => window.__ANATOMY_TEST__?.stage() ?? null);
 const verdictOf = (page: Page, meshId: string): Promise<string | null> =>
-  page.evaluate((id) => window.__ANATOMY_TEST__?.verdictOf(id) ?? null, meshId);
+  page.evaluate((id) => window.__ANATOMY_TEST__?.markOf(id) ?? null, meshId);
 const marked = (page: Page, meshId: string): Promise<boolean> =>
   page.evaluate((id) => window.__ANATOMY_TEST__?.marked(id) ?? false, meshId);
 const button = (page: Page, name: string): Locator =>
