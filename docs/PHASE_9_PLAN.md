@@ -1,7 +1,7 @@
 # Phase 9 plan — arteries, veins and the heart
 
-Date: 2027-01-01 · Status: **approved on 1 January 2027** ("go ahead"; "Yes, download"). Step A is
-built; steps B and C follow. Chosen by the owner on 1 January 2027 ("Arteries and veins").
+Date: 2027-01-01 · Status: **approved on 1 January 2027** ("go ahead"; "Yes, download"). All three
+steps are built (`docs/PHASE_9_REPORT.md`). Chosen by the owner on 1 January 2027 ("Arteries and veins").
 
 **What came out differently from this plan.** 52 more files of the vessels (5.9 MB) had been
 overlooked in the count and were fetched from the same archive. The fibular artery is there after
