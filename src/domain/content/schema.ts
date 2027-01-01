@@ -205,6 +205,11 @@ export const modelPresetSchema = z.strictObject({
   summary: z.string().min(1),
   /** Node IDs shown; everything else is left out. */
   visibleNodeIds: z.array(z.string().min(1)).min(1),
+  /**
+   * What else belongs to a region, but does not decide how it is framed: its
+   * vessels, which are fetched later than the bones and may reach beyond them.
+   */
+  alsoNodeIds: z.array(z.string().min(1)).optional(),
   /** From which side a region is shown when it opens; the front without it (ADD-100). */
   view: z.enum(['front', 'back']).optional(),
   /** The view of the whole of a detailed model: where the eye is and what it looks at, in metres. */

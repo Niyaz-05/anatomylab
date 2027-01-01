@@ -148,7 +148,7 @@ test.describe('one vessel', () => {
     await expect(facts).toContainText('Sample text');
   });
 
-  test('of the finest layer says that it has no text yet', async ({ page }) => {
+  test('of the finest layer has its facts too', async ({ page }) => {
     await openModel(page);
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.keyboard.type('appendicular artery');
@@ -160,7 +160,7 @@ test.describe('one vessel', () => {
       .click();
     const sheet = page.getByRole('region', { name: 'Appendicular Artery', exact: true });
     await sheet.getByRole('tab', { name: 'Description', exact: true }).click();
-    await expect(sheet.getByRole('tabpanel')).toContainText(/no description/i);
+    await expect(sheet.getByRole('tabpanel')).toContainText('Ileocolic artery');
   });
 
   test('chosen in the tree comes into view alone; the other button stays off', async ({ page }) => {

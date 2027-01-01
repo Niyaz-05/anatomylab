@@ -23,7 +23,7 @@ export const detailedModels = all.filter((model) => model.kind === 'detailed');
 export const FULL_BODY = {
   id: BODY,
   title: 'Full Body',
-  summary: 'The whole skeleton.',
+  summary: 'The whole body.',
 } as const;
 
 const byId = new Map(all.map((model) => [model.id, model]));
@@ -45,7 +45,8 @@ const keptIds = new Map<string, ReadonlySet<string>>();
 export function keepIdsOf(model: ModelPreset): ReadonlySet<string> {
   let ids = keptIds.get(model.id);
   if (!ids) {
-    ids = new Set(model.visibleNodeIds.flatMap((id) => [...visibilityIdsOf(id)]));
+    const nodeIds = [...model.visibleNodeIds, ...(model.alsoNodeIds ?? [])];
+    ids = new Set(nodeIds.flatMap((id) => [...visibilityIdsOf(id)]));
     keptIds.set(model.id, ids);
   }
   return ids;

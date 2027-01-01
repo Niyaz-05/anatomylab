@@ -106,10 +106,9 @@ describe('the Quick Facts of the heart and the vessels (D-105)', () => {
     ...Object.keys(VEIN_FACTS).map((slug) => `vein.${slug}`),
   ];
 
-  it('are written for the first four layers, and for nothing the model lacks', () => {
+  it('are written for every one of them, and for nothing the model lacks', () => {
     expect(Object.keys(facts).sort()).toEqual(written.sort());
-    expect(written).toHaveLength(234);
-    expect(facts['artery.appendicular-artery']).toBeUndefined();
+    expect(written).toHaveLength(314);
   });
 
   it('say that nobody has checked them', () => {
@@ -124,7 +123,8 @@ describe('the Quick Facts of the heart and the vessels (D-105)', () => {
   });
 
   it('agree with the arteries of the muscles on where an artery branches from', () => {
-    const plain = (text: string): string => text.toLowerCase().replaceAll('-', ' ');
+    const plain = (text: string): string =>
+      text.toLowerCase().replaceAll('-', ' ').replaceAll(' the ', ' ');
     const other = Object.entries(BRANCHES_FROM).filter(([slug, from]) => {
       const text = facts[`artery.${slug}`]?.arisesFrom;
       return text !== undefined && !plain(text).includes(plain(from).replace(/ artery$/, ''));

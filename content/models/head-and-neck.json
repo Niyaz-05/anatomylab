@@ -7,12 +7,37 @@
     "holder": "AnatomyLab project"
   },
   "title": "Head & Neck",
-  "summary": "The skull with the teeth and the ossicles of the ear, the hyoid bone, the seven cervical vertebrae and the muscles of the head and the neck.",
+  "summary": "The skull with the teeth and the ossicles of the ear, the hyoid bone, the seven cervical vertebrae, and the muscles and vessels of the head and the neck.",
   "visibleNodeIds": [
     "group.bones-of-head",
     "bone.hyoid-bone",
     "group.cervical-vertebrae",
     "group.muscles-of-head",
     "group.muscles-of-neck"
+  ],
+  "alsoNodeIds": [
+    "artery.common-carotid-artery.left",
+    "artery.common-carotid-artery.right",
+    "artery.internal-carotid-artery.left",
+    "artery.internal-carotid-artery.right",
+    "artery.ophthalmic-artery.left",
+    "artery.ophthalmic-artery.right",
+    "artery.vertebral-artery.left",
+    "artery.vertebral-artery.right",
+    "artery.thyrocervical-trunk.left",
+    "artery.thyrocervical-trunk.right",
+    "artery.inferior-thyroid-artery.left",
+    "artery.inferior-thyroid-artery.right",
+    "artery.transverse-cervical-artery.left",
+    "artery.transverse-cervical-artery.right",
+    "artery.superficial-cervical-artery.left",
+    "artery.superficial-cervical-artery.right",
+    "artery.costocervical-trunk.left",
+    "artery.costocervical-trunk.right",
+    "artery.deep-cervical-artery.left",
+    "artery.deep-cervical-artery.right",
+    "group.arteries-of-brain",
+    "vein.internal-jugular-vein.left",
+    "vein.internal-jugular-vein.right"
   ]
 }

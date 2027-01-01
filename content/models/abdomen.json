@@ -7,7 +7,7 @@
     "holder": "AnatomyLab project"
   },
   "title": "Abdomen",
-  "summary": "The bones that border the abdomen, the lumbar vertebrae and the last ribs among them, with the muscles of its wall and the diaphragm.",
+  "summary": "The bones that border the abdomen, the lumbar vertebrae and the last ribs among them, with the muscles of its wall, the diaphragm and the vessels.",
   "visibleNodeIds": [
     "group.lumbar-vertebrae",
     "bone.thoracic-vertebra-11",
@@ -18,5 +18,14 @@
     "group.rib-12.right",
     "group.muscles-of-abdomen",
     "muscle.diaphragm"
+  ],
+  "alsoNodeIds": [
+    "artery.abdominal-aorta",
+    "group.arteries-of-abdomen",
+    "artery.subcostal-artery.left",
+    "artery.subcostal-artery.right",
+    "group.veins-of-abdomen",
+    "vein.subcostal-vein.left",
+    "vein.subcostal-vein.right"
   ]
 }

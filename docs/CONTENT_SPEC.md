@@ -16,7 +16,7 @@ Everything that currently ships is **sample content**, written for development a
 | `content/hierarchy/skeletal.json`    | Every skeletal node (groups, bones, teeth, features, regions)       | generated  |
 | `content/hierarchy/muscular.json`    | Every muscle, its groups, layer and attachments                     | generated  |
 | `content/facts/muscular.json`        | Quick Facts of every muscle, in one file (section 3.3)              | generated  |
-| `content/facts/cardiovascular.json`  | Quick Facts of the heart and the vessels of layers 1 to 4           | generated  |
+| `content/facts/cardiovascular.json`  | Quick Facts of the heart and the vessels                            | generated  |
 | `content/attachments/muscular.json`  | Where every muscle lies on its bones, measured on the model (D-96)  | generated  |
 | `content/supply/muscular.json`       | Which arteries feed each muscle, and where they branch from (D-104) | generated  |
 | `content/motions/muscular.json`      | The movements, their muscles, and the axes of the joints (D-97)     | generated  |
@@ -196,7 +196,8 @@ system, `content/facts/muscular.json` (D-94). It is generated: the author writes
   optional `poster`, `durationSeconds`, `captions[]`, `alt`. A video without a caption track
   and an image without alt text are rejected.
 - **Models** (`model.<name>`): `kind`, `title`, `summary`, `order`, `visibleNodeIds[]`. A
-  `region` names the groups of the body it keeps, and `view` says from which side it opens
+  `region` names the groups of the body it keeps; `alsoNodeIds[]` adds its vessels, which do not
+  decide how it is framed (D-106); and `view` says from which side it opens
   (front, if left out). A `detailed` model names the root of its own tree and its `home` view;
   its meshes are listed in the asset manifest under that root (D-80, D-81).
 - **Screens** (`screen.<name>`): `title`, `description`, `regionId`, the `nodeIds` the view is

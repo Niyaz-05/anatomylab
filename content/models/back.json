@@ -7,12 +7,38 @@
     "holder": "AnatomyLab project"
   },
   "title": "Back",
-  "summary": "The vertebral column with the scapulae and the muscles of the back, seen from behind.",
+  "summary": "The vertebral column with the scapulae, the muscles and the vessels of the back, seen from behind.",
   "visibleNodeIds": [
     "group.vertebral-column",
     "group.scapula.left",
     "group.scapula.right",
     "group.muscles-of-back"
+  ],
+  "alsoNodeIds": [
+    "artery.thoracic-aorta",
+    "artery.vertebral-artery.left",
+    "artery.vertebral-artery.right",
+    "artery.deep-cervical-artery.left",
+    "artery.deep-cervical-artery.right",
+    "artery.dorsal-scapular-artery.left",
+    "artery.dorsal-scapular-artery.right",
+    "artery.suprascapular-artery.left",
+    "artery.suprascapular-artery.right",
+    "artery.circumflex-scapular-artery.left",
+    "artery.circumflex-scapular-artery.right",
+    "artery.lumbar-arteries.left",
+    "artery.lumbar-arteries.right",
+    "vein.azygos-vein",
+    "vein.hemiazygos-vein",
+    "vein.accessory-hemiazygos-vein",
+    "vein.lumbar-veins.left",
+    "vein.lumbar-veins.right",
+    "vein.ascending-lumbar-vein.left",
+    "vein.ascending-lumbar-vein.right",
+    "vein.suprascapular-vein.left",
+    "vein.suprascapular-vein.right",
+    "vein.circumflex-scapular-vein.left",
+    "vein.circumflex-scapular-vein.right"
   ],
   "view": "back"
 }

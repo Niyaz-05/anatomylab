@@ -330,9 +330,10 @@ model, the arteries of a muscle, and the facts of the vessels.
 | ADD-06, INT-157      | One root, Cardiovascular System, for two buttons                | done (D-98); the order of the tree below it is ours           |
 | F-31, INT-051        | Arterial and Venous with five layers each                       | done (D-99); which vessel lies in which layer is ours         |
 | F-57, DR-46          | The download says how far it is and can be given up             | done, as for the muscles (D-93)                               |
+| ADD-100              | The vessels of a region                                         | done (D-106)                                                  |
 | —                    | A vessel is chosen, named, hidden, faded, isolated and searched | done; no recording shows a chosen vessel                      |
 | F-53, DR-50, INT-172 | Arteries of a muscle                                            | done (D-104) for the 152 muscles whose arteries the model has |
-| —                    | Quick Facts of the vessels                                      | done for layers 1 to 4 (D-105); **not checked**               |
+| —                    | Quick Facts of the vessels                                      | done (D-105); **not checked**                                 |
 
 ## 13. Deferred to later phases (nothing built)
 

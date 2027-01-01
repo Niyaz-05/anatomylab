@@ -7,12 +7,25 @@
     "holder": "AnatomyLab project"
   },
   "title": "Thorax",
-  "summary": "The sternum, the ribs with their cartilages, the thoracic vertebrae and the muscles of the chest wall.",
+  "summary": "The sternum, the ribs with their cartilages, the thoracic vertebrae, the muscles of the chest wall, and the heart with the large vessels.",
   "visibleNodeIds": [
     "group.bones-of-thorax",
     "group.thoracic-vertebrae",
     "group.muscles-of-thorax",
     "group.muscles-of-pectoral-region.left",
     "group.muscles-of-pectoral-region.right"
+  ],
+  "alsoNodeIds": [
+    "group.heart",
+    "group.pulmonary-arteries",
+    "group.coronary-arteries",
+    "artery.ascending-aorta",
+    "artery.arch-of-aorta",
+    "artery.thoracic-aorta",
+    "artery.brachiocephalic-trunk",
+    "group.arteries-of-thorax",
+    "group.pulmonary-veins",
+    "group.veins-of-heart",
+    "group.superior-vena-cava-and-tributaries"
   ]
 }

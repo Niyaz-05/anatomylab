@@ -278,14 +278,11 @@ function factsFile(facts: FactsFile['facts']): FactsFile {
   };
 }
 
-/** The last layer whose vessels have texts; the finest branches have none yet (D-105). */
-const LAYERS_WITH_FACTS = 4;
-
 /** The Quick Facts of the heart and of the vessels, in one file like those of the muscles (D-105). */
 export function generateVesselFacts(): FactsFile {
   const facts: FactsFile['facts'] = {};
   for (const node of generateCardiovascular().nodes) {
-    if (node.meshIds.length === 0 || node.layerDepth >= LAYERS_WITH_FACTS) continue;
+    if (node.meshIds.length === 0) continue;
     const slug = node.id.split('.')[1] ?? '';
     const key = contentKeyOf(node);
     const heart = node.kind === 'organ' ? HEART_FACTS[slug] : undefined;

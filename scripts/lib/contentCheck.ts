@@ -198,7 +198,7 @@ export function checkContent(): CheckIssue[] {
   }
 
   for (const model of models.items) {
-    for (const id of model.visibleNodeIds) {
+    for (const id of [...model.visibleNodeIds, ...(model.alsoNodeIds ?? [])]) {
       if (!nodeIds.has(id)) error(`model ${model.id}: unknown node ${id}`);
     }
   }

@@ -82,6 +82,26 @@ for (const { prefix, width, height } of SIZES) {
       await save(page, '11-tree');
     });
 
+    test('regions', async ({ page }) => {
+      test.skip(prefix !== '', 'one size is enough');
+      await openModel(page);
+      await showLayers(page, 'Arterial', 0, 5);
+      await page.keyboard.press('Escape');
+      await showLayers(page, 'Venous', 0, 5);
+      await page.keyboard.press('Escape');
+      // ADD-100: everything outside the region is left out.
+      const regions = ['Head & Neck', 'Thorax', 'Abdomen', 'Pelvis & Perineum', 'Back'];
+      for (const [at, title] of [...regions, 'Upper Limb (Left)', 'Lower Limb (Left)'].entries()) {
+        await page.getByRole('button', { name: 'Models', exact: true }).click();
+        const picker = page.getByRole('region', { name: 'Models', exact: true });
+        await picker.getByRole('button', { name: title, exact: true }).click();
+        await expect(page.getByText(`Region: ${title}`)).toBeVisible();
+        if (await picker.count()) await page.keyboard.press('Escape');
+        await settledPose(page);
+        await save(page, `3${at}-region`);
+      }
+    });
+
     test('the arteries of a muscle', async ({ page }) => {
       await openModel(page);
       // INT-172, `16_08`: the two rows.

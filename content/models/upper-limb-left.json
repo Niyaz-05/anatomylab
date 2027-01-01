@@ -7,9 +7,7 @@
     "holder": "AnatomyLab project"
   },
   "title": "Upper Limb (Left)",
-  "summary": "The bones and muscles of the left arm, forearm and hand, with the clavicle and the scapula.",
-  "visibleNodeIds": [
-    "group.bones-of-upper-limb.left",
-    "group.muscles-of-upper-limb.left"
-  ]
+  "summary": "The bones, muscles and vessels of the left arm, forearm and hand, with the clavicle and the scapula.",
+  "visibleNodeIds": ["group.bones-of-upper-limb.left", "group.muscles-of-upper-limb.left"],
+  "alsoNodeIds": ["group.arteries-of-upper-limb.left", "group.veins-of-upper-limb.left"]
 }

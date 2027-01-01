@@ -39,6 +39,25 @@ describe('the models of the picker (F-24, ADD-99)', () => {
 });
 
 describe('a region (ADD-100)', () => {
+  it('holds its vessels, and is framed by its bones and muscles', () => {
+    const fitted: (readonly string[])[] = [];
+    setCameraFramer((ids) => {
+      fitted.push(ids);
+      return { pose: framed, centre: [0, 1.2, 0] };
+    });
+    showModel('model.thorax');
+    expect(region()?.keepIds.has('artery.ascending-aorta')).toBe(true);
+    expect(region()?.keepIds.has('organ.wall-of-heart')).toBe(true);
+    expect(region()?.keepIds.has('artery.abdominal-aorta')).toBe(false);
+    expect(fitted).toEqual([modelById('model.thorax')?.visibleNodeIds]);
+    expect(fitted.flat()).not.toContain('group.heart');
+    for (const model of regionModels)
+      expect(
+        [...keepIdsOf(model)].some((id) => id.startsWith('artery.')),
+        model.id,
+      ).toBe(true);
+  });
+
   it('leaves the rest out in one step that Undo takes back', () => {
     actions.commitCameraGesture(moved);
     showModel('model.thorax');

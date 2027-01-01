@@ -100,6 +100,22 @@ test.describe('the models picker', () => {
     await expect(page.getByText('Region: Thorax')).toHaveCount(0);
   });
 
+  test('shows its vessels when Arterial is switched on, and stands still', async ({ page }) => {
+    await openModel(page);
+    await tile(await openPicker(page), 'Thorax').click();
+    await page.keyboard.press('Escape');
+    const region = await settledPose(page);
+    await page.getByRole('button', { name: 'Arterial, Off', exact: true }).click();
+    await page.getByRole('button', { name: 'Show more layers' }).click();
+    await expect
+      .poll(() => displayOf(page, 'organ.wall-of-heart'), { timeout: 60_000 })
+      .toBe('visible');
+    expectPoseClose(await settledPose(page), region);
+    expect(await displayOf(page, 'artery.ascending-aorta')).toBe('visible');
+    expect(await displayOf(page, 'artery.abdominal-aorta')).toBe('hidden');
+    await expect(page.getByText('Region: Thorax')).toBeVisible();
+  });
+
   test('goes to a region that was chosen while the model was still loading', async ({ page }) => {
     let release = (): void => undefined;
     const held = new Promise<void>((resolve) => {
