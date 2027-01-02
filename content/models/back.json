@@ -7,7 +7,7 @@
     "holder": "AnatomyLab project"
   },
   "title": "Back",
-  "summary": "The vertebral column with the scapulae, the muscles and the vessels of the back, seen from behind.",
+  "summary": "The vertebral column with the scapulae, the muscles and the vessels of the back and the spinal cord, seen from behind.",
   "visibleNodeIds": [
     "group.vertebral-column",
     "group.scapula.left",
@@ -38,7 +38,8 @@
     "vein.suprascapular-vein.left",
     "vein.suprascapular-vein.right",
     "vein.circumflex-scapular-vein.left",
-    "vein.circumflex-scapular-vein.right"
+    "vein.circumflex-scapular-vein.right",
+    "group.parts-of-spinal-cord"
   ],
   "view": "back"
 }

@@ -335,7 +335,23 @@ model, the arteries of a muscle, and the facts of the vessels.
 | F-53, DR-50, INT-172 | Arteries of a muscle                                            | done (D-104) for the 152 muscles whose arteries the model has |
 | —                    | Quick Facts of the vessels                                      | done (D-105); **not checked**                                 |
 
-## 13. Deferred to later phases (nothing built)
+## 13. Phase 10: the brain, the spinal cord and the nerves
+
+Built in three steps (`docs/PHASE_10_PLAN.md`). Step A is done: the brain, the spinal cord, the
+nerves of the eye socket and the button.
+
+| ID                   | What                                                | Status                                                                     |
+| -------------------- | --------------------------------------------------- | -------------------------------------------------------------------------- |
+| `06_18`, `14_34`     | The button Nervous with five layers                 | done (D-107); what lies in which layer is ours                             |
+| INT-134              | Nervous System › Central Nervous System › Brain     | done; the rows below are ours                                              |
+| `06_18`              | The brain in the cut of a skull bone                | done (D-108); skin, blood vessels of the skin and fat are not in the model |
+| F-57, DR-46          | The download says how far it is and can be given up | done, as for the muscles (D-93)                                            |
+| ADD-100              | The brain and the spinal cord in a region           | done: Head & Neck and Back                                                 |
+| —                    | The nerves of face, trunk, arms and legs            | step B, drawn by us                                                        |
+| F-53, DR-50, INT-171 | Nerves of a muscle                                  | step C                                                                     |
+| —                    | Quick Facts of the brain and the nerves             | step C                                                                     |
+
+## 14. Deferred to later phases (nothing built)
 
 | Phase                     | IDs                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------- |

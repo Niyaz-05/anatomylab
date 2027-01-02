@@ -401,9 +401,9 @@ test.describe('model view', () => {
   test('tells the user which parts are still to come', async ({ page }) => {
     await openModel(page);
     // These buttons are announced as unavailable, yet answer a click with an explanation.
-    const nervous = page.getByRole('button', { name: 'Nervous, Off' });
-    await expect(nervous).toHaveAttribute('aria-disabled', 'true');
-    await nervous.click({ force: true });
-    await expect(page.getByText('Nervous: not available yet', { exact: true })).toBeVisible();
+    const respiratory = page.getByRole('button', { name: 'Respiratory, Off' });
+    await expect(respiratory).toHaveAttribute('aria-disabled', 'true');
+    await respiratory.click({ force: true });
+    await expect(page.getByText('Respiratory: not available yet', { exact: true })).toBeVisible();
   });
 });

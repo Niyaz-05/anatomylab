@@ -14,8 +14,20 @@ export type { CutPlane, CutRegion, CutShape, PaintArea, PaintPlace, SectionOutli
 export type MeshRole = 'bone' | 'tooth' | 'cartilage' | FibredRole | TissueRole;
 /** What has fibres: a muscle, and a tendon or band that is a mesh of its own. */
 export type FibredRole = 'muscle' | 'tendon';
-/** What a detailed model shows besides bone: soft layers, cells, vessels and nerves. */
-export type TissueRole = 'membrane' | 'cell' | 'organ' | 'artery' | 'vein' | 'nerve';
+/** What there is besides bone, cartilage and muscle: organs, vessels, nerves, soft layers, cells. */
+export type TissueRole =
+  | 'membrane'
+  | 'cell'
+  | 'organ'
+  | 'artery'
+  | 'vein'
+  | 'nerve'
+  // The brain and the spinal cord.
+  | 'grey'
+  | 'white'
+  | 'fluid'
+  | 'plexus'
+  | 'gland';
 
 export interface MeshDescriptor {
   /** Name of the mesh. By convention it equals the ID of the structure that owns it. */
@@ -28,6 +40,11 @@ export interface MeshDescriptor {
    * the ranks below, so whether a mesh further out is shown changes nothing for it.
    */
   readonly rank?: number | undefined;
+  /**
+   * The lowest of those ranks, 0 by default. The brain was shaded with itself alone:
+   * its furrows stay dark when the skull is taken off.
+   */
+  readonly shadedFrom?: number | undefined;
   /** Surface patches only: the mesh the patch lies on. */
   readonly hostMeshId?: string | undefined;
   /** Surface patches only: the meshes the patch faces (its joint partners). */

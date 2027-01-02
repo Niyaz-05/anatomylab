@@ -31,6 +31,7 @@
     "models:build": "NODE_OPTIONS=--max-old-space-size=3584 tsx scripts/models/build.ts",
     "models:muscles": "NODE_OPTIONS=--max-old-space-size=3072 tsx scripts/models/muscles.ts",
     "models:vessels": "NODE_OPTIONS=--max-old-space-size=3072 tsx scripts/models/vessels.ts",
+    "models:nerves": "NODE_OPTIONS=--max-old-space-size=3072 tsx scripts/models/nerves.ts",
     "models:attachments": "tsx scripts/models/attachments.ts",
     "models:joints": "tsx scripts/models/joints.ts",
     "models:detail": "tsx scripts/models/detail.ts",

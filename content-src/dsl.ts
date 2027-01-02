@@ -1,4 +1,4 @@
-import type { AnatomyNode, NodeKind } from '../src/domain/hierarchy/schema';
+import type { AnatomyNode, NodeKind, Stuff } from '../src/domain/hierarchy/schema';
 import { SIDE_LABEL, SIDE_SUFFIX, type Side } from '../src/domain/ids';
 
 /**
@@ -35,6 +35,7 @@ export interface Spec {
     | 'tendon'
     | 'artery'
     | 'vein'
+    | 'nerve'
     | 'organ';
   slug: string;
   /** Name without the side label. */
@@ -53,11 +54,13 @@ export interface Spec {
   features?: readonly FeatureSpec[];
   /**
    * The layer the structure first appears in, from 1: for muscles 1 is the deepest and 7 the
-   * surface; for vessels 1 holds the large trunks and 5 the finest branches.
+   * surface; for vessels and nerves 1 holds what is largest and 5 the finest branches.
    */
   layer?: number;
   /** The button of the system bar, where the system has more than one. */
   barId?: string;
+  /** Parts of the brain and the spinal cord: what they are made of. */
+  stuff?: Stuff;
   /** Muscles: whether the layer was read off the recordings; false for our own reading. */
   layerSeen?: boolean;
 }
@@ -143,6 +146,7 @@ export interface NodeInput {
   /** 0 is the first layer shown (default). */
   layerDepth?: number;
   barId?: string | undefined;
+  stuff?: Stuff | undefined;
 }
 
 /** Builds a node with a fixed key order so that the generated JSON is stable. */
@@ -160,6 +164,7 @@ export function makeNode(input: NodeInput): AnatomyNode {
     systemId: input.systemId,
     ...(input.barId ? { barId: input.barId } : {}),
     layerDepth: input.layerDepth ?? 0,
+    ...(input.stuff ? { stuff: input.stuff } : {}),
     meshIds: [...(input.meshIds ?? [])],
     ...(input.status ? { status: input.status } : {}),
     ...(input.sample ? { sample: true } : {}),
@@ -256,6 +261,7 @@ export function emitSystem(systemId: string, specs: readonly Spec[]): AnatomyNod
         systemId,
         meshIds: [structureId],
         barId: spec.barId,
+        stuff: spec.stuff,
         ...(spec.layer === undefined ? {} : { layerDepth: spec.layer - 1 }),
       }),
     );

@@ -15,6 +15,7 @@ import { attach } from './muscular/attach';
 import { FACTS } from './muscular/facts';
 import { ARTERY_FACTS, HEART_FACTS, VEIN_FACTS } from './vascular/facts';
 import { muscularSystem } from './muscular/muscles';
+import { nervousSystem } from './nervous/nerves';
 import { appendicularSkeleton } from './skeletal/appendicular';
 import { axialSkeleton } from './skeletal/axial';
 import { BONE_TISSUE_ID, boneTissueRoot, boneTissueSpecs } from './tissue';
@@ -30,6 +31,9 @@ const MUSCLE_LAYERS = 7;
 export const CARDIOVASCULAR_SYSTEM_ID = 'system.cardiovascular';
 /** Arterial and Venous read "Layer 5" at their top step (INT-051, screenshot 06_18). */
 const VESSEL_LAYERS = 5;
+export const NERVOUS_SYSTEM_ID = 'system.nervous';
+/** "Nervous, Layer 5" can be read on the button in screenshots 06_18 and 14_34. */
+const NERVE_LAYERS = 5;
 
 const layers = (count: number): SystemBarEntry['layers'] =>
   Array.from({ length: count }, (_, depth) => ({ depth, label: `Layer ${depth + 1}` }));
@@ -39,6 +43,7 @@ const AVAILABLE: ReadonlySet<string> = new Set([
   SKELETAL_SYSTEM_ID,
   MUSCULAR_SYSTEM_ID,
   CARDIOVASCULAR_SYSTEM_ID,
+  NERVOUS_SYSTEM_ID,
 ]);
 
 /** System roots, in tree order. */
@@ -103,7 +108,13 @@ const SYSTEM_BAR: readonly SystemBarEntry[] = [
     icon: 'lymphatic',
     layers: [],
   },
-  { id: 'bar.nervous', label: 'Nervous', systemId: 'system.nervous', icon: 'nervous', layers: [] },
+  {
+    id: 'bar.nervous',
+    label: 'Nervous',
+    systemId: 'system.nervous',
+    icon: 'nervous',
+    layers: layers(NERVE_LAYERS),
+  },
   {
     id: 'bar.respiratory',
     label: 'Respiratory',
@@ -233,6 +244,15 @@ export function generateCardiovascular(): HierarchyFile {
     schemaVersion: 1,
     generatedBy: GENERATED_BY,
     nodes: emitSystem(CARDIOVASCULAR_SYSTEM_ID, cardiovascularSystem),
+  };
+}
+
+/** The brain, the spinal cord and the nerves. */
+export function generateNervous(): HierarchyFile {
+  return {
+    schemaVersion: 1,
+    generatedBy: GENERATED_BY,
+    nodes: emitSystem(NERVOUS_SYSTEM_ID, nervousSystem),
   };
 }
 

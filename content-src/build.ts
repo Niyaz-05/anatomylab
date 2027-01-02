@@ -13,6 +13,7 @@ import {
   generateMuscleFacts,
   generateMuscleSupply,
   generateMuscular,
+  generateNervous,
   generateSkeletal,
   generateSystems,
   generateVesselFacts,
@@ -24,6 +25,7 @@ import {
  *   content/hierarchy/skeletal.json  every skeletal node
  *   content/hierarchy/muscular.json  every muscle and tendon
  *   content/hierarchy/cardiovascular.json  the heart, the arteries and the veins
+ *   content/hierarchy/nervous.json  the brain, the spinal cord and the nerves
  *   content/hierarchy/bone-tissue.json  the detailed model "Bone Tissue"
  *   content/facts/muscular.json      Quick Facts of the muscles, in one file
  *   content/facts/cardiovascular.json  Quick Facts of the heart and the vessels
@@ -36,6 +38,7 @@ function main(): void {
   const skeletal = generateSkeletal(contents);
   const muscular = generateMuscular();
   const cardiovascular = generateCardiovascular();
+  const nervous = generateNervous();
   const boneTissue = generateBoneTissue();
   const muscleFacts = generateMuscleFacts();
   const vesselFacts = generateVesselFacts();
@@ -44,6 +47,7 @@ function main(): void {
     ...skeletal.nodes,
     ...muscular.nodes,
     ...cardiovascular.nodes,
+    ...nervous.nodes,
     ...boneTissue.nodes,
   ]);
 
@@ -52,6 +56,7 @@ function main(): void {
     [PATHS.skeletal, formatNodesFile(skeletal)],
     [PATHS.muscular, formatNodesFile(muscular)],
     [PATHS.cardiovascular, formatNodesFile(cardiovascular)],
+    [PATHS.nervous, formatNodesFile(nervous)],
     [PATHS.boneTissue, formatNodesFile(boneTissue)],
     [PATHS.muscleFacts, formatFacts(muscleFacts)],
     [PATHS.vesselFacts, formatFacts(vesselFacts)],
@@ -82,6 +87,11 @@ function main(): void {
     `cardiovascular: ${cardiovascular.nodes.length} nodes - ` +
       `${count('artery', cardiovascular.nodes)} arteries, ${count('vein', cardiovascular.nodes)} veins, ` +
       `${count('organ', cardiovascular.nodes)} parts of the heart`,
+  );
+  console.log(
+    `nervous: ${nervous.nodes.length} nodes - ` +
+      `${count('organ', nervous.nodes)} parts of the brain and the spinal cord, ` +
+      `${count('nerve', nervous.nodes)} nerves`,
   );
 }
 

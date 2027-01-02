@@ -210,8 +210,9 @@ test.describe('pages', () => {
     await page.goto('/about');
     await expect(page.getByRole('heading', { level: 1, name: 'Help & About' })).toBeVisible();
     await expect(page.getByText('AnatomyLab collects no usage data')).toBeVisible();
-    // Once for the bones, once for the muscles, and once for the heart and vessels.
-    await expect(page.getByText(MODEL_CREDIT)).toHaveCount(3);
+    // Once for the bones, once for the muscles, once for the heart and vessels, and once
+    // for the brain and nerves.
+    await expect(page.getByText(MODEL_CREDIT)).toHaveCount(4);
     await expect(page.getByText(MODEL_CREDIT).first()).toBeVisible();
     await expect(page.getByText(/Sample content - replace before release/).first()).toBeVisible();
 

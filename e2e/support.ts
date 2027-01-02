@@ -28,9 +28,11 @@ if (!MODEL_FILES)
 
 /** Meshes of the skeleton model (docs/ASSET_SPEC.md, docs/MODEL_PIPELINE.md). */
 export const MESH_COUNT = String(MODEL_FILES.nodeIds.length);
-/** The muscles, the heart and the vessels, which the model holds once they have been fetched (D-93). */
+/** The muscles, the heart, the vessels and the nerves, which the model holds once they have been fetched (D-93). */
 const LATER_MESH_IDS: readonly string[] = MANIFEST.files
-  .filter(({ systemId }) => systemId === 'system.muscular' || systemId === 'system.cardiovascular')
+  .filter(({ systemId }) =>
+    ['system.muscular', 'system.cardiovascular', 'system.nervous'].includes(systemId),
+  )
   .flatMap(({ nodeIds }) => nodeIds);
 /** Every mesh of the skeleton. */
 export const ALL_MESH_IDS: readonly string[] = MODEL_FILES.nodeIds;
@@ -40,9 +42,14 @@ interface HierarchyNode {
   parentId: string | null;
   meshIds: string[];
 }
-const HIERARCHY = (
-  JSON.parse(readFileSync('content/hierarchy/skeletal.json', 'utf8')) as { nodes: HierarchyNode[] }
-).nodes;
+const HIERARCHY = ['skeletal', 'nervous'].flatMap(
+  (file) =>
+    (
+      JSON.parse(readFileSync(`content/hierarchy/${file}.json`, 'utf8')) as {
+        nodes: HierarchyNode[];
+      }
+    ).nodes,
+);
 
 /** The meshes of a structure and of everything below it: what the app highlights and frames. */
 export function meshIdsOf(nodeId: string): string[] {

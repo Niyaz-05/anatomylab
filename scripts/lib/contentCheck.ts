@@ -12,6 +12,7 @@ import {
   generateMuscleFacts,
   generateMuscleSupply,
   generateMuscular,
+  generateNervous,
   generateSkeletal,
   generateSystems,
   generateVesselFacts,
@@ -86,6 +87,7 @@ export function checkContent(): CheckIssue[] {
   const skeletal = generateSkeletal(contents.items);
   const muscular = generateMuscular();
   const cardiovascular = generateCardiovascular();
+  const nervous = generateNervous();
   const boneTissue = generateBoneTissue();
   const muscleFacts = generateMuscleFacts();
   const vesselFacts = generateVesselFacts();
@@ -94,6 +96,7 @@ export function checkContent(): CheckIssue[] {
     [PATHS.skeletal, formatNodesFile(skeletal)],
     [PATHS.muscular, formatNodesFile(muscular)],
     [PATHS.cardiovascular, formatNodesFile(cardiovascular)],
+    [PATHS.nervous, formatNodesFile(nervous)],
     [PATHS.boneTissue, formatNodesFile(boneTissue)],
     [PATHS.muscleFacts, formatFacts(muscleFacts)],
     [PATHS.vesselFacts, formatFacts(vesselFacts)],
@@ -113,6 +116,7 @@ export function checkContent(): CheckIssue[] {
     ...skeletal.nodes,
     ...muscular.nodes,
     ...cardiovascular.nodes,
+    ...nervous.nodes,
     ...boneTissue.nodes,
   ];
   for (const issue of validateHierarchy(nodes)) {

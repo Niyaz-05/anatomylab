@@ -256,7 +256,7 @@ describe('anatomy tree panel', () => {
     expect(overrides()).toEqual({});
     expect(useSelectionStore.getState().selectedIds).toEqual([]);
     // A system that is still planned has no controls at all.
-    expect(within(item('Nervous System Planned')).queryByRole('button')).toBeNull();
+    expect(within(item('Respiratory System Planned')).queryByRole('button')).toBeNull();
   });
 
   it('brings a row out of a system that is switched off (ADD-66)', async () => {
@@ -396,7 +396,7 @@ describe('anatomy tree panel', () => {
       expect(vomer).toHaveFocus();
     });
     // A planned system has no menu to open.
-    item('Nervous System Planned').focus();
+    item('Respiratory System Planned').focus();
     await user.keyboard('{ContextMenu}');
     expect(screen.queryByRole('menu')).toBeNull();
   });

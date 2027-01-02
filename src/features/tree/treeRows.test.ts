@@ -28,7 +28,8 @@ describe('anatomy tree rows', () => {
     // Systems without structures are listed, dimmed and marked.
     expect(rows[2]).toMatchObject({ hasChildren: true, muted: false, hint: undefined });
     expect(rows[3]).toMatchObject({ hasChildren: true, muted: false, hint: undefined });
-    expect(rows[5]).toMatchObject({ hasChildren: false, muted: true, hint: 'Planned' });
+    expect(rows[5]).toMatchObject({ hasChildren: true, muted: false, hint: undefined });
+    expect(rows[6]).toMatchObject({ hasChildren: false, muted: true, hint: 'Planned' });
   });
 
   it('shows a bone as a group with the bone and its articular surfaces inside', () => {
@@ -59,8 +60,8 @@ describe('anatomy tree rows', () => {
   });
 
   it('ignores an expanded mark on a row that has no children', () => {
-    const rows = buildTreeRows({ 'system.nervous': true });
-    expect(rows.find((row) => row.id === 'system.nervous')?.expanded).toBe(false);
+    const rows = buildTreeRows({ 'system.respiratory': true });
+    expect(rows.find((row) => row.id === 'system.respiratory')?.expanded).toBe(false);
     expect(rows).toHaveLength(11);
   });
 });

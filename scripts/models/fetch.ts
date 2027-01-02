@@ -3,15 +3,17 @@ import { dirname, join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { BP3D, loadPartFiles, requiredFiles, skeletonSources } from './bodyparts3d';
 import { muscleSources } from './muscleSources';
+import { isBrainPart, isNerveFile } from './nerveFiles';
 import { BP3D4, HEART_PARTS, loadNamesByFile, vesselKind } from './vesselFiles';
 
 /**
  * pnpm models:fetch
  *
- * Downloads the BodyParts3D files the skeleton, the muscles and the vessels are
- * built from. Only the files of the parts that are needed are read out of the
- * archives with HTTP range requests: about 41 MB for the skeleton, 390 MB for the
- * muscles, and 50 MB for the heart and the vessels.
+ * Downloads the BodyParts3D files the skeleton, the muscles, the vessels, the brain
+ * and a few nerves are built from. Only the files of the parts that are needed are
+ * read out of the archives with HTTP range requests: about 41 MB for the skeleton,
+ * 390 MB for the muscles, 50 MB for the heart and the vessels, and 38 MB for the
+ * brain and the nerves.
  * Nothing is sent to the server except the requests themselves.
  */
 
@@ -139,18 +141,24 @@ async function main(): Promise<void> {
   await fetchParts(BP3D, wanted);
   await fetchParts(
     BP3D,
-    new Set([...parts].flatMap(([name, file]) => (HEART_PARTS.test(name) ? [file] : []))),
+    new Set(
+      [...parts].flatMap(([name, file]) =>
+        HEART_PARTS.test(name) || isBrainPart(name) ? [file] : [],
+      ),
+    ),
     true,
   );
 
-  // Release 4.0: the vessels, and the bones that show how far each of them has to be moved.
+  // Release 4.0: the vessels, a few nerves, and the bones that show how far each of them has to be moved.
   await fetchList(BP3D4.listUrl, BP3D4.listFile);
   const older = new Map([...parts].map(([name, file]) => [name.toLowerCase(), file]));
   const bones = requiredFiles(skeletonSources(), parts);
   const second = new Set<string>();
   for (const [file, names] of loadNamesByFile()) {
     const part = older.get((names[0] ?? '').toLowerCase());
-    if (vesselKind(names) !== undefined || (part && bones.has(part))) second.add(file);
+    if (vesselKind(names) !== undefined || isNerveFile(names) || (part && bones.has(part))) {
+      second.add(file);
+    }
   }
   await fetchParts(BP3D4, second);
 }

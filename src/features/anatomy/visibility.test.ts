@@ -40,7 +40,8 @@ describe('what hiding and showing act on', () => {
   it('knows every structure of a system', () => {
     expect(systemStructureIds('system.skeletal')).toHaveLength(skeleton.length);
     expect(systemStructureIds('system.muscular')).toHaveLength(449);
-    expect(systemStructureIds('system.nervous')).toEqual([]);
+    expect(systemStructureIds('system.nervous')).toHaveLength(126);
+    expect(systemStructureIds('system.respiratory')).toEqual([]);
     expect(systemStructureIds('system.unknown')).toEqual([]);
     expect(visibilityIdsOf('system.skeletal')).toHaveLength(skeleton.length);
   });
@@ -48,6 +49,7 @@ describe('what hiding and showing act on', () => {
   it('knows the step that shows all of a system', () => {
     expect(topStepOf('system.skeletal')).toBe(1);
     expect(topStepOf('system.muscular')).toBe(7);
+    expect(topStepOf('system.nervous')).toBe(5);
   });
 });
 
@@ -100,7 +102,7 @@ describe('bringing a chosen node into view (DR-27)', () => {
   });
 
   it('has nothing to show for a system without structures', () => {
-    expect(revealOf(table.require('system.nervous'), {}, DEFAULT_SYSTEMS)).toBeUndefined();
+    expect(revealOf(table.require('system.respiratory'), {}, DEFAULT_SYSTEMS)).toBeUndefined();
   });
 
   it('shows everything under a row for the sign of "shown in part" (ADD-67)', () => {

@@ -16,6 +16,7 @@ const ROLE_BY_KIND: Readonly<Record<string, MeshRole>> = {
   tendon: 'tendon',
   artery: 'artery',
   vein: 'vein',
+  nerve: 'nerve',
   organ: 'organ',
 };
 
@@ -36,6 +37,8 @@ const roleByGroup = (node: AnatomyNode): MeshRole | undefined => {
 
 /** Further out than every muscle: a vessel that is hidden changes no light but its own. */
 const VESSEL_RANK = 20;
+/** The parts of the brain and the spinal cord, which are shaded with one another and nothing else. */
+const BRAIN_RANK = 30;
 
 /** The structures of the detailed model that are not bone (D-81). */
 const ROLE_BY_ID: Readonly<Record<string, MeshRole>> = {
@@ -47,12 +50,15 @@ const ROLE_BY_ID: Readonly<Record<string, MeshRole>> = {
   'tissue.nerve-fibres': 'nerve',
 };
 
+const ALONE: ReadonlySet<string> = new Set(['artery', 'vein', 'nerve', 'organ']);
+
 /** One descriptor for every mesh of a system of the body, or of the detailed model with the given root. */
 export function createMeshDescriptors(systemId: string): MeshDescriptor[] {
   const descriptors: MeshDescriptor[] = [];
   for (const node of structureNodes) {
     if (node.systemId !== systemId) continue;
-    const role = ROLE_BY_ID[node.id] ?? roleByGroup(node) ?? ROLE_BY_KIND[node.kind] ?? 'bone';
+    const role =
+      ROLE_BY_ID[node.id] ?? node.stuff ?? roleByGroup(node) ?? ROLE_BY_KIND[node.kind] ?? 'bone';
     let hostMeshId: string | undefined;
     let towardMeshIds: string[] | undefined;
     if (node.kind === 'feature') {
@@ -63,15 +69,17 @@ export function createMeshDescriptors(systemId: string): MeshDescriptor[] {
       );
     }
     // The light of a muscle was baked with the bones and the layers below it (D-92).
-    // That of a vessel was baked with the vessel alone.
+    // That of a vessel or a nerve was baked with itself alone.
+    const shadedFrom = node.stuff ? BRAIN_RANK : undefined;
     const rank =
-      role === 'muscle' || role === 'tendon'
+      shadedFrom ??
+      (role === 'muscle' || role === 'tendon'
         ? node.layerDepth + 1
-        : node.kind === 'artery' || node.kind === 'vein' || node.kind === 'organ'
+        : ALONE.has(node.kind)
           ? VESSEL_RANK
-          : undefined;
+          : undefined);
     for (const meshId of node.meshIds) {
-      descriptors.push({ meshId, role, rank, hostMeshId, towardMeshIds });
+      descriptors.push({ meshId, role, rank, shadedFrom, hostMeshId, towardMeshIds });
     }
   }
   return descriptors;

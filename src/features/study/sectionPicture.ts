@@ -43,10 +43,16 @@ const LOOK_BY_KIND: Readonly<Record<string, CutLook>> = {
   tendon: cutTokens.tendon,
   artery: cutTokens.artery,
   vein: cutTokens.vein,
+  nerve: cutTokens.nerve,
   organ: cutTokens.muscle,
 };
 
 const kindOf = (meshId: string): string => table.nodeForMesh(meshId)?.kind ?? 'bone';
+/** The parts of the brain look like what they are made of; everything else like its kind. */
+const lookOf = (meshId: string): CutLook => {
+  const stuff = table.nodeForMesh(meshId)?.stuff;
+  return stuff ? cutTokens[stuff] : (LOOK_BY_KIND[kindOf(meshId)] ?? cutTokens.bone);
+};
 const isFlesh = (kind: string): boolean => kind === 'muscle' || kind === 'tendon';
 
 export interface DrawnSection {
@@ -133,7 +139,7 @@ export function drawSection(
       ? isFlesh(kind)
         ? cutTokens.markedFlesh
         : cutTokens.marked
-      : (LOOK_BY_KIND[kind] ?? cutTokens.bone);
+      : lookOf(outline.meshId);
     const { x, y, width: w, height: h, mask } = filled;
 
     // The shape first; everything after it is drawn only where the shape is.

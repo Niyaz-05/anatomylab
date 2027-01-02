@@ -1797,6 +1797,48 @@ shows the layers one by one, a chosen vessel, or the system opened in the tree.
   fetched later, and the view must not jump when they arrive. In the abdomen some reach beyond the
   edge of the window.
 
+## Brain, spinal cord and nerves (Phase 10)
+
+The owner chose the system and said "Yes, draw and download" on 2 January 2027: the brain and the
+nerves of the eye socket come from the data set, the spinal cord and the other nerves are drawn by
+us. No recording shows the system opened below "Brain", a chosen part of it, or its layers.
+
+### D-107 One button, five layers
+
+- **As in the reference**: "Nervous, Layer 5" can be read in screenshots `06_18` and `14_34`, and the
+  tree begins Nervous System › Central Nervous System › Brain (INT-134).
+- **Ours**: the brain and the spinal cord lie in the first layer, then the trunks of the nerves, their
+  branches, the small branches and the finest ones. The rows below "Brain" follow Terminologia
+  Anatomica.
+
+### D-108 What the brain is made of
+
+- A part of the brain or the spinal cord says what it is made of (`stuff` in the hierarchy: grey, white,
+  fluid, plexus, gland). Its colour on the model and in a cut follow from it. The colours are **ours**.
+- In a cut of the head the brain is grey outside and white inside, as in screenshot `06_18`.
+- **Ours**: Slices are offered for the parts of the brain and the spinal cord as well.
+- The brain is shaded with itself alone. Its furrows stay dark when the skull is taken off, and it is
+  not black inside the skull.
+
+### D-109 The spinal cord is a drawing
+
+- Release 3.0 lists a spinal cord but has no file of it. Ours (`scripts/models/cord.ts`) runs from the
+  medulla down the middle of the canal, which is measured at every vertebra. It has its two thicker
+  parts, the groove in front, the butterfly of grey matter and the central canal, and ends between the
+  first and the second lumbar vertebra. Its sizes are usual textbook values, **not checked** by an
+  anatomist.
+- The credit line of the model file says that it is drawn by us. A test makes sure that no point of it
+  lies in a bone.
+
+### D-110 Corrected names of the brain
+
+- The part that release 3.0 calls "accessory short gyrus" lies where release 4.0 has its inferior
+  frontal gyrus, and is called that here. The plan wanted that fold from release 4.0; its two files
+  are not used.
+- The two sides of the brachium of the superior colliculus have each other's names in the data set, and
+  the right stria terminalis holds pieces of the left one. Both are put right.
+- "Anterior limb of internal capsule" reaches over the whole capsule and is called Internal Capsule.
+
 ## Our designs (not observed)
 
 These fill gaps the research could not answer. Each is small and easy to change.
@@ -1909,6 +1951,9 @@ These fill gaps the research could not answer. Each is small and easy to change.
 | D-104 | **Which muscles have the tab Arteries, the vessels that lead there, "not in the model", "See through the muscle"**                                | One muscle was recorded, seen from one side (INT-172)                                                               |
 | D-105 | **The headings of the facts of a vessel**                                                                                                         | No chosen vessel was recorded                                                                                       |
 | D-106 | **Which vessels belong to a region, and that they do not decide its frame**                                                                       | No vessels were noted in a region there (ADD-100)                                                                   |
+| D-107 | **What lies in which of the five layers of Nervous; the rows below "Brain"**                                                                      | Only the number of layers and the first rows were read                                                              |
+| D-108 | **The colours of the brain and the nerves; Slices of the parts of the brain**                                                                     | Hard rule 4; no chosen part was recorded                                                                            |
+| D-109 | **The spinal cord**                                                                                                                               | Not in the data set                                                                                                 |
 
 ## Open questions
 

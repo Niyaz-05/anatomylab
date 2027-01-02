@@ -48,6 +48,7 @@ describe('generated skeletal hierarchy', () => {
       'system.skeletal',
       'system.muscular',
       'system.cardiovascular',
+      'system.nervous',
     ]);
     expect(systems.systemBar).toHaveLength(12);
     for (const entry of systems.systemBar) expect(table.has(entry.systemId)).toBe(true);

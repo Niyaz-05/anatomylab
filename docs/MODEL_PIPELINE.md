@@ -489,3 +489,39 @@ without it. For the vessels of the arms and legs there is nothing in release 3.0
 
 **Inside bones.** Before step 2, 15,345 points of the vessels lay inside a bone, after it 174. 16
 vessels still have more than 2 % of their points in one, most of them in a canal of the bone.
+
+## 11. The brain, the spinal cord and the nerves
+
+`pnpm models:nerves` builds them (D-107 to D-110). Run `pnpm models:fetch` and `pnpm models:build` first.
+
+```powershell
+pnpm models:nerves
+```
+
+- The **brain** is release 3.0 of BodyParts3D (89 files) and fits our skull as it is. The **nerves of
+  the eye socket** are release 4.0 and are moved onto our skull like the vessels (`warp.ts`); 41 files
+  were fetched for them and for a piece of the dura, and two for a fold of the brain that is not
+  needed (D-110). The licence is the same. The files were fetched with the owner's permission of 2 January 2027 and are
+  not in the repository.
+- The **spinal cord** is drawn by us (`cord.ts`, with the tubes of `loft.ts`): the middle of the canal is
+  measured at every vertebra, and the outline follows the region of the cord.
+- `content-src/nervous/nerves.ts` is the list: names, group, layer, what a part is made of, and where its
+  shape comes from.
+- The brain is shaded with itself only; the cord and every nerve alone.
+
+What comes out (`docs/measurements/nerve-build.json`): 126 meshes, which are 89 parts of the brain, 3 of the
+spinal cord and 34 nerves.
+
+| Level | Triangles | Size of the file |
+| ----- | --------- | ---------------- |
+| 0     | 627,206   | 3.74 MB          |
+| 1     | 236,026   | 1.59 MB          |
+| 2     | 89,816    | 0.74 MB          |
+
+**Inside bones.** Measured on 2 January 2027 on level 1: no point of the spinal cord. Of the nerves, the
+ethmoidal ones have a quarter to a third of their points in the frontal bone, up to 3 mm deep: they leave
+the eye socket through it. The optic nerve has a tenth in the sphenoid, where its canal is narrow in our
+model. The lower edge of the pons lies up to 1 mm in the bone under it.
+
+**Not fetched**: twelve small files, among them the mammillary body, the geniculate bodies, the habenula,
+the posterior commissure and the eyeball.

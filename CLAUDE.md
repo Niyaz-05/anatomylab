@@ -128,6 +128,9 @@ site, without asking again.
   the text of its Quick Facts through `content-src/vascular/supply.ts` (D-104): change both together.
   The facts of the vessels are in `content-src/vascular/facts.ts` (D-105), the vessels of a region in
   `alsoNodeIds` of its file (D-106).
+- **Brain and nerves** (Phase 10): the list is `content-src/nervous/nerves.ts`, the meshes come from
+  `pnpm models:nerves`. A part of the brain says what it is made of (`stuff`), and its colour and its look
+  in a cut follow from that (D-108). The spinal cord is drawn by us, not data (`scripts/models/cord.ts`, D-109).
 - Component files export components only; put constants and helpers in a `.ts` file.
 
 ## Conventions that the linter insists on

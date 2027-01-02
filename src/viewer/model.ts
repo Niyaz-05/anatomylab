@@ -86,7 +86,7 @@ const PATCH_OCCLUSION = 0.55;
  */
 type Surface = MeshRole | 'patch';
 
-/** The tissues of a detailed model: how rough and how patchy each of them is. */
+/** Everything but bone, cartilage and muscle: how rough and how patchy each of them is. */
 const TISSUES: Readonly<Record<TissueRole, { roughness: number; variation: number }>> = {
   membrane: { roughness: 0.5, variation: 0.6 },
   cell: { roughness: 0.7, variation: 0 },
@@ -94,6 +94,11 @@ const TISSUES: Readonly<Record<TissueRole, { roughness: number; variation: numbe
   artery: { roughness: 0.35, variation: 0.2 },
   vein: { roughness: 0.35, variation: 0.2 },
   nerve: { roughness: 0.45, variation: 0.2 },
+  grey: { roughness: 0.42, variation: 0.7 },
+  white: { roughness: 0.48, variation: 0.5 },
+  fluid: { roughness: 0.3, variation: 0 },
+  plexus: { roughness: 0.45, variation: 0.6 },
+  gland: { roughness: 0.42, variation: 0.6 },
 };
 const TISSUE_ROLES = Object.keys(TISSUES) as TissueRole[];
 /** One material for every tissue. */
@@ -366,6 +371,8 @@ export class Model {
   private readonly roles = new Map<string, MeshRole>();
   /** How far out each mesh lies; one that is not listed belongs to the skeleton (rank 0). */
   private readonly ranks = new Map<string, number>();
+  /** The lowest rank that had a part in the shade of a mesh; one that is not listed: 0. */
+  private readonly shadedFrom = new Map<string, number>();
   /** Surface patches, and the mesh each one lies on. */
   private readonly patches = new Map<string, string | undefined>();
   private readonly coarse = new Map<string, BufferGeometry>();
@@ -417,6 +424,7 @@ export class Model {
       this.meshes.set(descriptor.meshId, mesh);
       this.roles.set(descriptor.meshId, descriptor.role);
       if (descriptor.rank) this.ranks.set(descriptor.meshId, descriptor.rank);
+      if (descriptor.shadedFrom) this.shadedFrom.set(descriptor.meshId, descriptor.shadedFrom);
       this.coarse.set(descriptor.meshId, geometry);
       if (isPatch) this.patches.set(descriptor.meshId, descriptor.hostMeshId);
       this.group.add(mesh);
@@ -897,11 +905,15 @@ export class Model {
       }
       const own = this.coarse.get(meshId)?.boundingBox;
       const rank = this.ranks.get(meshId) ?? 0;
+      const from = this.shadedFrom.get(meshId) ?? 0;
       const lit = this.cuts.has(meshId)
         ? this.materials.cut
         : own &&
             gone.some(
-              (other) => other.rank <= rank && distanceBetween(other.box, own) < NEIGHBOUR_REACH,
+              (other) =>
+                other.rank <= rank &&
+                other.rank >= from &&
+                distanceBetween(other.box, own) < NEIGHBOUR_REACH,
             )
           ? this.materials.alone
           : this.materials.among;

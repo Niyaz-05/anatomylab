@@ -14,12 +14,14 @@ function main(): void {
   const skeletal = hierarchyFileSchema.parse(readJson(PATHS.skeletal));
   const muscular = hierarchyFileSchema.parse(readJson(PATHS.muscular));
   const cardiovascular = hierarchyFileSchema.parse(readJson(PATHS.cardiovascular));
+  const nervous = hierarchyFileSchema.parse(readJson(PATHS.nervous));
   const boneTissue = hierarchyFileSchema.parse(readJson(PATHS.boneTissue));
   const nodes = [
     ...systems.nodes,
     ...skeletal.nodes,
     ...muscular.nodes,
     ...cardiovascular.nodes,
+    ...nervous.nodes,
     ...boneTissue.nodes,
   ];
 

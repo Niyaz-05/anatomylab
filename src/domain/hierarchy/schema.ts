@@ -23,7 +23,8 @@ export const NODE_KINDS = [
   'tendon',
   'artery',
   'vein',
-  // A part of an organ that has a mesh of its own, such as the wall of the heart.
+  'nerve',
+  // A part of an organ that has a mesh of its own, such as the wall of the heart or a fold of the brain.
   'organ',
   // A structure of a detailed model, which is no part of the body model (D-81).
   'tissue',
@@ -42,6 +43,7 @@ export const STRUCTURE_KINDS: ReadonlySet<NodeKind> = new Set<NodeKind>([
   'tendon',
   'artery',
   'vein',
+  'nerve',
   'organ',
   'tissue',
 ]);
@@ -66,18 +68,26 @@ export const TREE_KINDS: ReadonlySet<NodeKind> = new Set<NodeKind>([
   'tendon',
   'artery',
   'vein',
+  'nerve',
   'organ',
   'tissue',
 ]);
 
 const ID_PATTERN =
-  /^(?:system|group|bone|tooth|cartilage|part|landmark|surface|feature|joint|muscle|tendon|artery|vein|organ|tissue)(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){1,3}$/;
+  /^(?:system|group|bone|tooth|cartilage|part|landmark|surface|feature|joint|muscle|tendon|artery|vein|nerve|organ|tissue)(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){1,3}$/;
 
 export const nodeIdSchema = z
   .string()
   .regex(ID_PATTERN, 'Expected "<kind>.<slug>[.<slug>][.left|.right]" in lower-case kebab-case');
 
 export const barIdSchema = z.string().regex(/^bar\.[a-z]+(?:-[a-z]+)*$/);
+
+/**
+ * What a part of an organ is made of, where its kind does not say it. The parts of
+ * the brain and the spinal cord are grey or white matter, or chambers filled with fluid.
+ */
+export const stuffSchema = z.enum(['grey', 'white', 'fluid', 'plexus', 'gland']);
+export type Stuff = z.infer<typeof stuffSchema>;
 
 export const sideSchema = z.enum(['L', 'R', 'none']);
 
@@ -109,6 +119,7 @@ export const anatomyNodeSchema = z.strictObject({
    * (INT-156, INT-184).
    */
   layerDepth: z.int().min(0),
+  stuff: stuffSchema.optional(),
   /** Meshes owned by this node. Mesh names equal node IDs (docs/ASSET_SPEC.md). */
   meshIds: z.array(z.string().min(1)),
   /** Overrides the default content key (the node ID without its side). */

@@ -7,7 +7,7 @@
     "holder": "AnatomyLab project"
   },
   "title": "Head & Neck",
-  "summary": "The skull with the teeth and the ossicles of the ear, the hyoid bone, the seven cervical vertebrae, and the muscles and vessels of the head and the neck.",
+  "summary": "The skull with the teeth and the ossicles of the ear, the hyoid bone, the seven cervical vertebrae, the muscles and vessels of the head and the neck, the brain, and the nerves of the eye socket.",
   "visibleNodeIds": [
     "group.bones-of-head",
     "bone.hyoid-bone",
@@ -38,6 +38,8 @@
     "artery.deep-cervical-artery.right",
     "group.arteries-of-brain",
     "vein.internal-jugular-vein.left",
-    "vein.internal-jugular-vein.right"
+    "vein.internal-jugular-vein.right",
+    "group.brain",
+    "group.cranial-nerves"
   ]
 }

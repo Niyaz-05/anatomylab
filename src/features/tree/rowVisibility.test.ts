@@ -13,7 +13,7 @@ const MANDIBLE = table.require('bone.mandible');
 const FEMUR = table.require('bone.femur.left');
 const VISCEROCRANIUM = table.require('group.bones-of-viscerocranium');
 const SKELETAL = table.require('system.skeletal');
-const NERVOUS = table.require('system.nervous');
+const RESPIRATORY = table.require('system.respiratory');
 
 const now = (nodeId: string) => {
   const { overrides, systems } = useVisibilityStore.getState();
@@ -58,7 +58,7 @@ describe('what the eye of a tree row shows', () => {
       eye: 'off',
       hiddenIds: [],
     });
-    expect(rowVisibilityOf(NERVOUS, {}, DEFAULT_SYSTEMS)).toMatchObject({
+    expect(rowVisibilityOf(RESPIRATORY, {}, DEFAULT_SYSTEMS)).toMatchObject({
       eye: 'none',
       structureIds: [],
     });

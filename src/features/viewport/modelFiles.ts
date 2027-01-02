@@ -11,6 +11,7 @@ export const MODEL_SYSTEM_ID = 'system.skeletal';
 /** Systems that are added to it when they are first shown (useLaterSystem.ts). */
 export const MUSCULAR_SYSTEM_ID = 'system.muscular';
 export const CARDIOVASCULAR_SYSTEM_ID = 'system.cardiovascular';
+export const NERVOUS_SYSTEM_ID = 'system.nervous';
 
 /**
  * Whether this device gets the lightest model only. It does when the quality

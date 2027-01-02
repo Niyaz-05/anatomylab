@@ -122,10 +122,10 @@ describe('search of the anatomy tree', () => {
   });
 
   it('lists a system that is still planned, dimmed and marked', () => {
-    const found = searchTree('nervous system');
+    const found = searchTree('respiratory system');
     expect(found.rows).toHaveLength(1);
     expect(found.rows[0]).toMatchObject({
-      id: 'system.nervous',
+      id: 'system.respiratory',
       muted: true,
       hint: 'Planned',
       hasChildren: false,

@@ -112,8 +112,8 @@ describe('app shell', () => {
 
   it('says so when something that is not built yet is pressed', async () => {
     const user = await renderApp();
-    await user.click(screen.getByRole('button', { name: 'Nervous, Off' }));
-    expect(await screen.findByText('Nervous: not available yet')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Respiratory, Off' }));
+    expect(await screen.findByText('Respiratory: not available yet')).toBeInTheDocument();
   });
 
   it('selects a structure from the tree and shows its path and its sheet', async () => {

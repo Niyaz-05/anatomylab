@@ -78,7 +78,7 @@ describe('node schema', () => {
     expect(anatomyNodeSchema.safeParse(boneNode).success).toBe(true);
     expect(anatomyNodeSchema.safeParse({ ...boneNode, colour: 'red' }).success).toBe(false);
     expect(anatomyNodeSchema.safeParse({ ...boneNode, id: 'Bone.Humerus' }).success).toBe(false);
-    expect(anatomyNodeSchema.safeParse({ ...boneNode, id: 'nerve.radial' }).success).toBe(false);
+    expect(anatomyNodeSchema.safeParse({ ...boneNode, id: 'spleen.radial' }).success).toBe(false);
   });
 });
 

@@ -104,8 +104,9 @@ export function SlicesMode({ node, slice }: { node: AnatomyNode; slice: number }
         </div>
       </div>
       <p className={styles.computed}>
-        The outlines are cut from the model, which has bones, teeth, rib cartilages and muscles. The
-        model knows no inside of a bone: the spongy filling is a drawing, the same for every bone.
+        The outlines are cut from the model, which has bones, teeth, rib cartilages, muscles,
+        vessels, the brain and the spinal cord. The model knows no inside of a bone: the spongy
+        filling is a drawing, the same for every bone.
       </p>
       <div inert>
         <SystemBar />

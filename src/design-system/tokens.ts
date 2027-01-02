@@ -40,6 +40,15 @@ export const viewportTokens = {
     artery: '#c8402f',
     vein: '#3f63b5',
     nerve: '#e2c043',
+    /**
+     * The brain: folds of a pale greyish pink, as a fresh brain has, and ivory fibres under
+     * them; its chambers are blue, which is the usual code for the fluid. Our own values.
+     */
+    grey: '#cfa49b',
+    white: '#eadcc4',
+    fluid: '#6f9fce',
+    plexus: '#b4534d',
+    gland: '#c98a6a',
   },
   /** Colour that hollows and crevices tend to: a warm dark brown, never black. */
   shade: '#3b2d25',
@@ -84,7 +93,20 @@ export interface CutLook {
  */
 export const cutTokens: Readonly<
   Record<
-    'bone' | 'marked' | 'tooth' | 'cartilage' | 'muscle' | 'tendon' | 'artery' | 'vein',
+    | 'bone'
+    | 'marked'
+    | 'tooth'
+    | 'cartilage'
+    | 'muscle'
+    | 'tendon'
+    | 'artery'
+    | 'vein'
+    | 'nerve'
+    | 'grey'
+    | 'white'
+    | 'fluid'
+    | 'plexus'
+    | 'gland',
     CutLook
   > & {
     line: string;
@@ -101,6 +123,13 @@ export const cutTokens: Readonly<
   tendon: { inside: '#e2d6bb', rim: '#f1ead9' },
   artery: { inside: '#8f2419', rim: '#d9604f' },
   vein: { inside: '#2b4585', rim: '#6f8fd6' },
+  nerve: { inside: '#d9b93f', rim: '#efdb8a' },
+  // Grey outside and white inside, as in the cut of a head (screenshot 06_18).
+  grey: { inside: '#a58c88', rim: '#b59d98' },
+  white: { inside: '#ebe2d2', rim: '#f3ecdf' },
+  fluid: { inside: '#3d5f86', rim: '#5f86b3' },
+  plexus: { inside: '#8f3f3a', rim: '#b4655e' },
+  gland: { inside: '#a86c4e', rim: '#c98a6a' },
   markedFlesh: { inside: '#4aa8ff', rim: '#9ad0ff' },
   /** Between structures that touch. */
   line: '#2b211b',

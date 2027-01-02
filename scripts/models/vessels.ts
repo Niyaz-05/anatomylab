@@ -1,19 +1,17 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
-import { PATHS, ROOT } from '../../content-src/files';
+import { ROOT } from '../../content-src/files';
 import { BP3D, loadPartFiles } from './bodyparts3d';
 import { bridge, BRIDGES } from './bridges';
 import { type CachedPiece, loadLevels, saveLevels } from './cache';
+import { log, mirrored, thinTo, totalOf, writeSystem } from './levels';
 import { bakeLight } from './light';
-import { otherFiles } from './manifest';
 import {
   bendOf,
-  boundsOf,
   compensate,
   computeNormals,
-  diagonalOf,
   fromBodyParts3d,
   measure,
   merge,
@@ -24,7 +22,6 @@ import {
   toLimit,
   translate,
   type TriMesh,
-  triangleCount,
   vertexCount,
   weld,
   withoutFragments,
@@ -35,7 +32,6 @@ import { readSkeleton } from './skeletonMeshes';
 import { BP3D4 } from './vesselFiles';
 import { directoryOf, MIRROR, type VesselSource, vesselSources } from './vesselSources';
 import { warpFromBones } from './warp';
-import { writeGlb } from './writeGlb';
 
 /**
  * pnpm models:vessels
@@ -70,8 +66,6 @@ const VERSION = 2;
 const KEPT = 0.00003;
 
 const CACHE = join(ROOT, BP3D.dir, 'cache', 'vessels.bin');
-const OUT_DIR = join(ROOT, 'public', 'assets', 'cardiovascular');
-const REPORT = join(ROOT, 'docs', 'measurements', 'vessel-build.json');
 
 const LICENCE = {
   name: 'Creative Commons Attribution 4.0 International',
@@ -86,17 +80,6 @@ const LICENCE = {
     'the vessels of release 4.0 moved by calculation onto the skeleton of release 3.0; ' +
     'breaks in the course of a few large vessels closed with computed pieces that are not part of BodyParts3D.',
 };
-
-const log = (message: string): void => {
-  console.log(`[${new Date().toISOString().slice(11, 19)}] ${message}`);
-};
-const total = (meshes: Iterable<TriMesh>): number => {
-  let sum = 0;
-  for (const mesh of meshes) sum += triangleCount(mesh);
-  return sum;
-};
-const sizeFactor = (mesh: TriMesh): number =>
-  Math.min(1, Math.max(0.3, diagonalOf(boundsOf(mesh)) / 0.1));
 
 /** Step 1. */
 function prepare(
@@ -143,35 +126,6 @@ function close(meshes: Map<string, TriMesh>): void {
   }
 }
 
-function mirrored({ positions, indices }: TriMesh): TriMesh {
-  return {
-    positions: positions.map((value, i) => (i % 3 === 0 ? -value : value)),
-    // The other way round, so that the outside stays outside.
-    indices: indices.map((_, i) => indices[i - (i % 3) + [0, 2, 1][i % 3]!] ?? 0),
-  };
-}
-
-/** The meshes with one tolerance for all, chosen so that they add up to about `budget` triangles. */
-function thinTo(meshes: ReadonlyMap<string, TriMesh>, budget: number): Map<string, TriMesh> {
-  const thin = (tolerance: number): Map<string, TriMesh> =>
-    new Map([...meshes].map(([id, mesh]) => [id, simplify(mesh, tolerance * sizeFactor(mesh))]));
-  if (total(meshes.values()) <= budget) return new Map(meshes);
-  let low = 5e-6;
-  let high = 4e-3;
-  let best = thin(high);
-  for (let round = 0; round < 8; round += 1) {
-    const middle = Math.sqrt(low * high);
-    const result = thin(middle);
-    if (total(result.values()) > budget) low = middle;
-    else {
-      high = middle;
-      best = result;
-    }
-  }
-  log(`  tolerance ${(high * 1000).toFixed(3)} mm -> ${total(best.values())} triangles`);
-  return best;
-}
-
 async function main(): Promise<void> {
   if (!existsSync(BP3D.objDir)) throw new Error('Run "pnpm models:fetch" first.');
   await Promise.all([simplifierReady(), MeshoptEncoder.ready, MeshoptDecoder.ready]);
@@ -195,7 +149,7 @@ async function main(): Promise<void> {
     saveLevels(CACHE, key, [pieces]);
   }
   const finest = new Map(pieces.map((piece) => [piece.key, piece.mesh]));
-  log(`Step 1: ${finest.size} structures, ${total(finest.values())} triangles`);
+  log(`Step 1: ${finest.size} structures, ${totalOf(finest.values())} triangles`);
 
   // Step 2.
   const left = clearOfBones(finest, await readSkeleton(1));
@@ -218,52 +172,18 @@ async function main(): Promise<void> {
   const level2 = thinTo(level1, BUDGET[2]);
 
   // Step 4.
-  rmSync(OUT_DIR, { recursive: true, force: true });
-  mkdirSync(OUT_DIR, { recursive: true });
-  const lods = [];
-  for (const [level, meshes] of [level0, level1, level2].entries()) {
-    const bytes = await writeGlb(meshes, 'vessels');
-    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
-    const file = `cardiovascular/vessels.lod${level}.${hash}.glb`;
-    writeFileSync(join(ROOT, 'public', 'assets', file), bytes);
-    const triangles = total(meshes.values());
-    lods.push({ level, file, sizeBytes: bytes.byteLength, triangles });
-    log(`Wrote ${file}: ${(bytes.byteLength / 1e6).toFixed(2)} MB, ${triangles} triangles`);
-  }
-  const manifest = {
-    schemaVersion: 1,
-    units: 'metres',
-    upAxis: 'Y',
-    forwardAxis: '+Z',
-    files: [
-      ...otherFiles('cardiovascular'),
-      {
-        id: 'cardiovascular',
-        systemId: 'system.cardiovascular',
-        nodeIds: [...level0.keys()].sort(),
-        lods,
-        geometryCompression: 'meshopt',
-        textureCompression: 'none',
-        // Fetched when the first vessel is shown, and kept for offline use then.
-        core: false,
-        licence: LICENCE,
-      },
-    ],
-  };
-  writeFileSync(PATHS.assetManifest, `${JSON.stringify(manifest, null, 2)}\n`);
-  mkdirSync(dirname(REPORT), { recursive: true });
-  writeFileSync(
-    REPORT,
-    `${JSON.stringify(
-      {
+  await writeSystem(
+    {
+      id: 'cardiovascular',
+      systemId: 'system.cardiovascular',
+      name: 'vessels',
+      licence: LICENCE,
+      report: {
         source: `BodyParts3D ${BP3D.release} (${BP3D.reduction}) and ${BP3D4.release} (${BP3D4.reduction})`,
-        meshes: level0.size,
         sourceFiles: sources.reduce((sum, { files }) => sum + files.length, 0),
-        levels: lods,
       },
-      null,
-      2,
-    )}\n`,
+    },
+    [level0, level1, level2],
   );
   log('Done.');
 }

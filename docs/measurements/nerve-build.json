@@ -1,0 +1,25 @@
+{
+  "source": "BodyParts3D 3.0 (95 %) and 4.0 (99 %)",
+  "drawn": 3,
+  "meshes": 126,
+  "levels": [
+    {
+      "level": 0,
+      "file": "nervous/nerves.lod0.f04a6069.glb",
+      "sizeBytes": 3742336,
+      "triangles": 627206
+    },
+    {
+      "level": 1,
+      "file": "nervous/nerves.lod1.57a614d0.glb",
+      "sizeBytes": 1589936,
+      "triangles": 236026
+    },
+    {
+      "level": 2,
+      "file": "nervous/nerves.lod2.5afdb46a.glb",
+      "sizeBytes": 741580,
+      "triangles": 89816
+    }
+  ]
+}

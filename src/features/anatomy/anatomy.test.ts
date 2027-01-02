@@ -14,10 +14,11 @@ import {
 describe('anatomy data of the app', () => {
   it('loads the hierarchy with the skeletal system in place', () => {
     expect(table.roots.map((node) => node.id)).toContain('system.skeletal');
-    // 715 of the skeleton, 449 muscles and tendons, 522 of the heart and vessels.
-    expect(bodyStructures).toHaveLength(1686);
+    // 715 of the skeleton, 449 muscles and tendons, 522 of the heart and vessels, 126 of the
+    // brain, the spinal cord and the nerves.
+    expect(bodyStructures).toHaveLength(1812);
     // And the parts of the bone tissue (D-81).
-    expect(structureNodes).toHaveLength(1697);
+    expect(structureNodes).toHaveLength(1823);
     expect(systemBar).toHaveLength(12);
   });
 
@@ -91,7 +92,7 @@ describe('anatomy data of the app', () => {
   it('does not offer a whole system for isolation', () => {
     expect(tabsOf(table.require('system.skeletal'))).not.toContain('isolate');
     expect(tabsOf(table.require('system.muscular'))).not.toContain('isolate');
-    expect(tabsOf(table.require('system.nervous'))).toEqual(['description']);
+    expect(tabsOf(table.require('system.respiratory'))).toEqual(['description']);
     expect(tabsOf(table.require('group.appendicular-skeleton'))).toContain('isolate');
   });
 
@@ -123,7 +124,8 @@ describe('anatomy data of the app', () => {
     expect(structuresOf('bone.femur.left').map((node) => node.id)).toEqual(['bone.femur.left']);
     expect(structuresOf('system.skeletal')).toHaveLength(715);
     expect(structuresOf('system.muscular')).toHaveLength(449);
-    expect(structuresOf('system.nervous')).toEqual([]);
+    expect(structuresOf('system.nervous')).toHaveLength(126);
+    expect(structuresOf('system.respiratory')).toEqual([]);
     expect(structuresOf('no.such.node')).toEqual([]);
   });
 
@@ -133,7 +135,8 @@ describe('anatomy data of the app', () => {
       'Appendicular Skeleton',
     ]);
     expect(isPlanned(table.require('system.muscular'))).toBe(false);
-    expect(isPlanned(table.require('system.nervous'))).toBe(true);
+    expect(isPlanned(table.require('system.nervous'))).toBe(false);
+    expect(isPlanned(table.require('system.respiratory'))).toBe(true);
     expect(isPlanned(table.require('bone.femur.left'))).toBe(false);
   });
 });

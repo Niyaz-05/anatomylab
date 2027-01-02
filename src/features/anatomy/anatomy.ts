@@ -95,11 +95,16 @@ export function jointSurfacesOf(node: AnatomyNode): readonly AnatomyNode[] {
 /**
  * Whether Slices are offered for a node: for every bone but the ones the rules
  * name, and for every muscle and tendon (INT-160, INT-182). The cuts are worked
- * out from the model, so no content is needed (D-71).
+ * out from the model, so no content is needed (D-71). For the parts of the brain
+ * and the spinal cord it is our design (not observed): the recordings show the
+ * brain in the cut of a skull bone (screenshot 06_18), and no tabs of its own.
  */
 export function hasSlices(node: AnatomyNode): boolean {
   return (
-    (node.kind === 'bone' || node.kind === 'muscle' || node.kind === 'tendon') &&
+    (node.kind === 'bone' ||
+      node.kind === 'muscle' ||
+      node.kind === 'tendon' ||
+      node.stuff !== undefined) &&
     node.meshIds.length > 0 &&
     !sectionRules.without.includes(contentKeyOf(node))
   );

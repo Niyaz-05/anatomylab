@@ -1,7 +1,7 @@
 # Phase 10 plan — brain, spinal cord and nerves
 
-Date: 2027-01-02 · Status: **waiting for the owner's go**. Chosen by the owner on 2 January 2027
-("Nerves"). Nothing is built yet and no model file was downloaded.
+Date: 2027-01-02 · Status: **way A, approved** ("Yes, draw and download", 2 January 2027). Step A is built.
+Chosen by the owner on 2 January 2027 ("Nerves").
 
 The rules of the project ask for this list before a new system is begun: what will be built, what
 is not certain, and which recordings would help.

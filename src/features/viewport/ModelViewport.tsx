@@ -46,6 +46,7 @@ import {
   CARDIOVASCULAR_SYSTEM_ID,
   MODEL_SYSTEM_ID,
   MUSCULAR_SYSTEM_ID,
+  NERVOUS_SYSTEM_ID,
   planModel,
   wantsLightModel,
 } from './modelFiles';
@@ -65,6 +66,7 @@ const THE_BODY: ModelTarget = {
 };
 const MUSCLES = createMeshDescriptors(MUSCULAR_SYSTEM_ID);
 const VESSELS = createMeshDescriptors(CARDIOVASCULAR_SYSTEM_ID);
+const NERVES = createMeshDescriptors(NERVOUS_SYSTEM_ID);
 const switchOff = (systemNodeId: string, label: string): void => {
   actions.setSystemSteps(
     switchesOf(systemNodeId).map((systemId) => ({
@@ -366,6 +368,11 @@ export default function ModelViewport() {
     [displayStates],
   );
   const vessels = useLaterSystem(CARDIOVASCULAR_SYSTEM_ID, VESSELS, body, light, vesselsWanted);
+  const nervesWanted = useMemo(
+    () => NERVES.some(({ meshId }) => displayStates.get(meshId) !== 'hidden'),
+    [displayStates],
+  );
+  const nerves = useLaterSystem(NERVOUS_SYSTEM_ID, NERVES, body, light, nervesWanted);
   const cutShapes = useMemo(() => cutShapesOf(stage ? NO_CUTS : cuts), [stage, cuts]);
   const strokes = useMemo(
     () =>
@@ -506,6 +513,18 @@ export default function ModelViewport() {
             else switchOff(CARDIOVASCULAR_SYSTEM_ID, 'Hide Arterial and Venous');
           }}
           onRetry={vessels.retry}
+        />
+      ) : nerves.state.phase !== 'rest' ? (
+        <ModelLoader
+          key={NERVOUS_SYSTEM_ID}
+          name="the brain and nerves"
+          progress={nerves.state.phase === 'loading' ? nerves.state.progress : 1}
+          failed={nerves.state.phase === 'error'}
+          onCancel={() => {
+            nerves.cancel();
+            switchOff(NERVOUS_SYSTEM_ID, 'Hide Nervous');
+          }}
+          onRetry={nerves.retry}
         />
       ) : null}
     </div>
